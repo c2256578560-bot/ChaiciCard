@@ -19,7 +19,7 @@ function dayKey(offset=0){
 function today(){return profile.days[dayKey()] ||= {fresh:[],correct:[]};}
 function balance(){
   const earned=collection.size*2+Object.values(profile.days).reduce((n,d)=>n+d.correct.length*5,0);
-  return earned-(profile.packSpend||0)-skinCatalog.filter(s=>profile.owned.includes(s.id)).reduce((n,s)=>n+s.price,0);
+  return earned+(profile.towerGold||0)-(profile.towerSpend||0)-(profile.packSpend||0)-skinCatalog.filter(s=>profile.owned.includes(s.id)).reduce((n,s)=>n+s.price,0);
 }
 const badges=[
   {id:'first',name:'第一张藏品',goal:1,unit:'张',value:()=>collection.size},
@@ -82,10 +82,12 @@ function tile(title,desc){
   const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=desc;el.append(h,p);return el;
 }
 function albumMode(mode){
+  window.ChaiciTowerAlbum?.reset();
   $('learningFilters').querySelector('[data-status="'+mode+'"]').click();
   $('filters').firstElementChild.click();show('album');
 }
 function renderStudy(){
+  if(window.ChaiciTowerStudy) return window.ChaiciTowerStudy.render();
   const d=today(), due=dueWords(), wrong=words.filter(e=>profile.history[e.key]?.wrong);
   $('newGoal').value=profile.newGoal;$('reviewGoal').value=profile.reviewGoal;
   $('goalProgress').replaceChildren();
@@ -119,6 +121,7 @@ function renderAwards(){
     el.classList.toggle('earned',done);
     const bar=document.createElement('progress');bar.max=b.goal;bar.value=done?b.goal:b.value();el.append(bar);return el;
   }));
+  window.ChaiciTowerAwards?.render();
 }
 function applyPack(){
   const pack=decks[profile.deck];
@@ -129,6 +132,7 @@ function applyPack(){
   document.querySelector('.intro .kicker').textContent=pack.title+'词汇收藏';
   document.querySelector('.intro p').textContent=profile.deck==='cet4'?'撕开一包，翻出 5 个四级单词。考频越高，卡阶越高。':'每包 5 张不重复词卡，收集日常、出行、校园和风景主题。';
   document.querySelectorAll('.tiers span').forEach((span,i)=>span.textContent=profile.deck==='cet4'?tiers[i].label:themes[3-i]);
+  if (typeof window.updateQuota === 'function' && window.ChaiciTowerMarket) window.updateQuota();
 }
 function selectDeck(id){
   if(opening)return;
@@ -162,6 +166,7 @@ function renderMarket(){
     const el=tile(d.title,(d.rows?d.rows.length:1250)+' 词形 · '+d.note);
     el.append(button('选择卡包',()=>selectDeck(id)));return el;
   }));
+  window.ChaiciTowerMarket?.render();
 }
 for(const [name,render] of [['study',renderStudy],['market',renderMarket],['awards',renderAwards]]){
   $(name+'Nav').onclick=()=>{if(opening)return;render();show(name);};

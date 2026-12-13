@@ -102,5 +102,31 @@ const tearSound = (() => {
       osc.onended = () => {osc.disconnect();amp.disconnect();};
     });
   }
-  return { prepare, play, flip };
+  const cues={
+    hit:[[174,.09,.065],[392,.09,.028]],
+    miss:[[196,.12,.04],[139,.16,.036]],
+    combo:[[440,.15,.048],[554,.18,.045],[698,.27,.04]],
+    spell:[[392,.21,.05],[523,.25,.05],[659,.28,.045],[784,.36,.04],[1047,.43,.032]],
+    loot:[[523,.19,.047],[659,.23,.045],[784,.36,.04]],
+    win:[[392,.25,.055],[523,.22,.055],[659,.3,.05],[784,.38,.045],[1047,.52,.03]],
+    item:[[330,.12,.041],[523,.18,.045]],
+    return:[[131,.18,.055]]
+  };
+  function battle(event) {
+    if(!cues[event]||!prepare())return;
+    const now=context.currentTime+.01;
+    cues[event].forEach(([hz,len,vol],i)=>{
+      const t=now+i*(event==='spell'?.065:.052);
+      const osc=context.createOscillator(),g=context.createGain();
+      osc.type=event==='return'?'triangle':'sine';
+      osc.frequency.setValueAtTime(hz,t);
+      g.gain.setValueAtTime(.001,t);
+      g.gain.exponentialRampToValueAtTime(vol,t+.011);
+      g.gain.exponentialRampToValueAtTime(.001,t+len);
+      osc.connect(g);g.connect(output);
+      osc.start(t);osc.stop(t+len+.012);
+      osc.onended=()=>{osc.disconnect();g.disconnect();};
+    });
+  }
+  return { prepare, play, flip, battle };
 })();

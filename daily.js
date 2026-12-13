@@ -1,21 +1,45 @@
 const freeLimit = 50;
-const extraPrice = 40;
+const extraPrice = 15;
 const remaining = () => Math.max(0, freeLimit - (today().freeUsed || 0));
 const extras = () => profile.extraPacks || 0;
+const shinyStock = () => profile.shinyPacks || 0;
+const paidLimit = 50;
+const paidToday = () => (today().shinyBought || 0) + (today().extraBought || 0);
+let shinySelected = false;
+function selectShinyPack() {
+  if(opening)return;
+  draw=[];
+  shinySelected=true;
+  show('home');
+  updateQuota();
+  $('pack').focus({preventScroll:true});
+}
+$('shinyToggle').onclick=()=>{
+  if(opening)return;
+  shinySelected=!shinySelected;
+  updateQuota();
+};
 
 function updateQuota() {
-  const summary = '今日免费 '+remaining()+' / '+freeLimit+' 包 · 加购库存 '+extras()+' 包';
+  const summary = '今日免费 '+remaining()+' / '+freeLimit+' 包 · 普通库存 '+extras()+' · 炫包库存 '+shinyStock();
   $('quota').textContent = summary;
-  $('stock').textContent = summary;
-  const canOpen = remaining() || extras();
-  $('pack').setAttribute('aria-label', canOpen
-    ? '横向拖动顶部封条撕包，或按回车键、空格键开启'+(remaining() ? '' : '加购包')
-    : '卡包已用完，横向拖动封条或按回车键前往加购');
-  document.querySelector('#pack > .foil-head .seal-copy').textContent = !canOpen
-    ? '去加购' : remaining() ? '横向撕开' : '撕开加购包';
-  $('buyExtra').disabled = balance() < extraPrice;
-  $('buyExtra').textContent = balance() < extraPrice
-    ? '还差 '+(extraPrice-balance())+' 金币' : '40 金币购买 1 包';
+  $('stock').textContent = summary+' · 今日限购 '+paidToday()+'/'+paidLimit;
+  const canOpen = shinySelected ? shinyStock() : remaining() || extras();
+  const pack=$('pack');
+  pack.dataset.kind=shinySelected?'shiny':'standard';
+  pack.setAttribute('aria-label', canOpen
+    ? '横向拖动顶部封条撕开'+(shinySelected?'炫卡包':'卡包')+'，也可按回车键或空格键'
+    : (shinySelected?'炫卡包':'普通包')+'已用完，横向拖动封条或按回车键前往商店');
+  $('shinyToggle').setAttribute('aria-pressed',String(shinySelected));
+  $('shinyToggle').textContent = shinySelected ? '炫包 · 切回普通' : '炫卡包 ('+shinyStock()+')';
+  pack.querySelector('.pack-title').textContent=shinySelected?'星潮炫卡包':'拆词Card';
+  if(shinySelected) pack.querySelector('.pack-foot span').textContent='保底一张 SR 或 SSR';
+  else pack.querySelector('.pack-foot span').textContent=decks[$('deckSelect').value]?.note||'真题词汇收藏包';
+  pack.querySelector('.foil-head .seal-copy').textContent = !canOpen
+    ? '去加购' : shinySelected ? '撕开炫卡包' : remaining() ? '横向撕开' : '撕开加购包';
+  $('buyExtra').disabled = paidToday() >= paidLimit || balance() < extraPrice;
+  $('buyExtra').textContent = paidToday() >= paidLimit ? '今日已限购 50 包' : balance() < extraPrice
+    ? '还差 '+(extraPrice-balance())+' 金币' : extraPrice+' 金币购买 1 包';
 }
 
 function transactPack(action) {
@@ -38,7 +62,7 @@ function weightedPick(candidates) {
   return candidates[0];
 }
 
-function choosePack(deck,day,date) {
+function choosePack(deck,day,date,shiny=false) {
   const candidates = words.filter(entry=>entry.deck===deck);
   const exposures = day.exposures || {};
   const seen = new Set([...day.fresh,...day.correct,...Object.keys(exposures)]);
@@ -51,8 +75,20 @@ function choosePack(deck,day,date) {
     const options = pool.filter(e=>!chosen.includes(e));
     if(options.length) chosen.push(weightedPick(options));
   }
-  take(mistakes.length ? mistakes : due);
-  if(mistakes.length && due.length>1) take(due);
+  // The first free English pack gives a playable sentence hand, not borrowed cards.
+  if(!shiny && deck==='cet4' && ![...collection].some(key=>byKey.get(key)?.deck==='cet4')) {
+    for(const key of ['read','books','learn','english']) {
+      const card=byKey.get(key);
+      if(card) chosen.push(card);
+    }
+  }
+  if(shiny) {
+    const high = candidates.filter(e=>['SR','SSR'].includes(e.tier.id));
+    const newHigh = high.filter(e=>!collection.has(e.key));
+    take(newHigh.length?newHigh:high);
+  }
+  if(chosen.length<5) take(mistakes.length ? mistakes : due);
+  if(chosen.length<5 && mistakes.length && due.length>1) take(due);
   for(const pool of [fresh,due,unseen]) {
     while(chosen.length<5 && pool.some(e=>!chosen.includes(e))) take(pool);
   }
@@ -73,13 +109,14 @@ function choosePack(deck,day,date) {
 }
 
 function reservePack() {
-  const deck = $('deckSelect').value;
+  const deck = $('deckSelect').value, shiny = shinySelected;
   return transactPack(()=>{
-    if(!remaining() && !extras()) return null;
+    if(shiny ? !shinyStock() : !remaining() && !extras()) return null;
     const day = today(), date = dayKey();
-    const cards = choosePack(deck,day,date);
+    const cards = choosePack(deck,day,date,shiny);
     const fresh = new Set(cards.filter(e=>!collection.has(e.key)).map(e=>e.key));
-    if(remaining()) day.freeUsed=(day.freeUsed || 0)+1;
+    if(shiny) profile.shinyPacks=shinyStock()-1;
+    else if(remaining()) day.freeUsed=(day.freeUsed || 0)+1;
     else profile.extraPacks--;
     day.exposures ||= {};
     day.lastPack = cards.map(e=>e.key);
@@ -96,7 +133,7 @@ function reservePack() {
     for(const key of day.lastPack) collection.add(key);
     localStorage.setItem(storageKey,JSON.stringify([...collection]));
     save();
-    return {cards,fresh};
+    return {cards,fresh,shiny};
   });
 }
 
@@ -104,8 +141,10 @@ $('buyExtra').onclick=async()=>{
   $('buyExtra').disabled=true;
   try {
     await transactPack(()=>{
+      if(paidToday()>=paidLimit){toast('今天已买满 50 包，明天可再买');return;}
       if(balance()<extraPrice) return;
       profile.extraPacks=extras()+1;
+      today().extraBought=(today().extraBought||0)+1;
       profile.packSpend=(profile.packSpend||0)+extraPrice;
       localStorage.setItem(clubKey,JSON.stringify(profile));
       save();
@@ -124,3 +163,5 @@ updateQuota();
 window.addEventListener('storage',updateQuota);
 window.addEventListener('focus',updateQuota);
 setInterval(updateQuota,30000);
+
+document.addEventListener('DOMContentLoaded',()=>show('battle'),{once:true});

@@ -16,6 +16,7 @@ for (const [deck,pack] of Object.entries(decks)) {
 const $ = id => document.getElementById(id);
 const storageKey = 'cet4-packs-collection-v1';
 const learnedKey = 'cet4-packs-learned-v1';
+const wordKeys = new Set(words.map(e=>e.key));
 const collection = loadWords(storageKey);
 const learned = loadWords(learnedKey);
 let draw = [];
@@ -31,7 +32,7 @@ let battleUI;
 function loadWords(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    return new Set(words.filter(entry => Array.isArray(saved) && saved.includes(entry.key)).map(entry => entry.key));
+    return new Set(Array.isArray(saved) ? saved.filter(key => wordKeys.has(key)) : []);
   } catch {
     return new Set();
   }
@@ -41,14 +42,15 @@ function refreshCount() {
   $('navCount').textContent = collection.size;
 }
 
-function show(name) {
+function show(name, options) {
+  document.body.dataset.view=name;
   for (const view of ['home','result','album','study','market','awards','battle']) $(view).hidden = name !== view;
   for (const view of ['home','album','study','market','awards','battle']) {
     const nav = $(view+'Nav');
     if (view === name || (view==='home' && name==='result')) nav.setAttribute('aria-current','page');
     else nav.removeAttribute('aria-current');
   }
-  if (name === 'battle') battleUI?.show();
+  if (name === 'battle') battleUI?.show(options);
   window.scrollTo(0, 0);
 }
 
@@ -79,6 +81,22 @@ function buildCard(entry, review = true) {
   art.className = 'specimen';
   art.append(wordArt.create(entry));
   card.append(top, art, title, ipa, meaning, rank);
+  const core=window.ChaiciBattleCore;
+  const combo=window.ChaiciTowerCombos;
+  const skill=core?.preview(entry, Number(profile.towerLevels?.[entry.key]) || 0);
+  if(skill) {
+    const tile=document.createElement('div');
+    const categories={strike:'⚔',guard:'◈',drain:'✚',boost:'✦',haste:'ϟ',link:'✧'};
+    tile.className='word-skill';
+    tile.dataset.kind=skill.kind;
+    const badge=document.createElement('b');
+    const pos=combo?.posLabel(entry);
+    badge.textContent=[categories[skill.kind]||'✦',pos||'未标注',skill.label+(skill.level?' +'+skill.level:'')].filter(Boolean).join(' · ');
+    const effect=document.createElement('span');
+    effect.textContent=[skill.cost+' 能量',skill.damage?skill.damage+' 伤害':'',skill.block?skill.block+' 护盾':'',skill.heal?skill.heal+' 回复':'',skill.boost?'强化下张伤害':'',skill.refund?'回充能量':''].filter(Boolean).join(' · ');
+    tile.append(badge,effect);
+    meaning.after(tile);
+  }
   if ('speechSynthesis' in window) {
     const speak = document.createElement('button');
     speak.textContent = '听发音';
@@ -103,10 +121,11 @@ function buildCard(entry, review = true) {
 }
 
 function renderAlbum() {
-  const list = words.filter(entry => {
+  let list = words.filter(entry => {
     if (!collection.has(entry.key) || (filter !== 'all' && entry.tier.id !== filter)) return false;
     return learningFilter === 'all' || learned.has(entry.key) === (learningFilter === 'learned');
   });
+  if(window.ChaiciTowerAlbum) list=window.ChaiciTowerAlbum.select(list);
   $('progressText').textContent = `已收集 ${collection.size} / ${words.length} 个单词 · 已学过 ${learned.size} 个`;
   $('progress').max = words.length;
   $('progress').value = collection.size;
@@ -128,6 +147,7 @@ function renderAlbum() {
   $('empty').textContent = collection.size ? '当前筛选下没有单词。' : '图鉴还没有单词，拆一包试试。';
   $('empty').hidden = list.length > 0;
   for (const button of $('filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+  window.ChaiciTowerAlbum?.decorate(visible,list);
 }
 
 function openQuiz(entry, opener) {
@@ -215,9 +235,72 @@ for (const [id, offset] of [['albumPrev', -1], ['albumNext', 1]]) {
   });
 }
 $('homeNav').addEventListener('click', () => show(draw.length ? 'result' : 'home'));
+// Wallet, item use and the run checkpoint commit in one localStorage write.
+let towerRevision = 0;
+function readTowerRun() {
+  const saved=readProfile();
+  towerRevision=saved.towerRevision||0;
+  return saved.towerRun||null;
+}
+function saveTowerRun(next,{coins=0,item=null}={}) {
+  const fresh=readProfile();
+  if((fresh.towerRevision||0)!==towerRevision) {
+    toast('另一页面更新了战斗，请刷新后继续。');
+    return false;
+  }
+  if(item && !window.ChaiciTowerMarket?.consume(fresh,item)) {
+    toast('道具不足');
+    return false;
+  }
+  const previous=fresh.towerRun;
+  const earned=Number.isSafeInteger(coins)?Math.max(0,Math.min(coins,100)):0;
+  fresh.towerGold=(fresh.towerGold||0)+earned;
+  const career=fresh.towerCareer={...fresh.towerCareer};
+  const add=(key,value)=>{if(value>0)career[key]=(career[key]||0)+value;};
+  if(previous && next?.stats && previous.stats && next.stats.correct>=previous.stats.correct) {
+    for(const key of ['kills','correct','wrong','combos','ultimates']) {
+      add(key,(next.stats[key]||0)-(previous.stats[key]||0));
+    }
+  }
+  if(earned) {
+    add('coins',earned);
+    if(next.enemy.elite)add('elite',1);
+    if(next.phase==='complete')add('wins',1);
+  }
+  if(previous?.phase==='question' && next?.lastAnswer && next.lastAnswer.correct===false) {
+    const key=next.lastAnswer.key;
+    if(collection.has(key)) {
+      const history=fresh.history[key] ||= {};
+      history.wrong=true;
+      history.misses=(history.misses||0)+1;
+      history.battleMisses=(history.battleMisses||0)+1;
+      history.due=dayKey();
+      history.streak=0;
+    }
+  }
+  fresh.towerRun=next;
+  fresh.towerRevision=towerRevision+1;
+  try { localStorage.setItem(clubKey,JSON.stringify(fresh)); }
+  catch { toast('无法保存战斗，请检查浏览器存储'); return false; }
+  towerRevision=fresh.towerRevision;
+  profile=fresh;
+  $('wallet').textContent='◉ '+balance();
+  if(next?.lastUltimate && !previous?.lastUltimate) tearSound.battle('spell');
+  else if(earned) tearSound.battle(next.phase==='complete'?'win':'loot');
+  else if(item) tearSound.battle('item');
+  else if(previous?.phase==='question'&&next?.lastAnswer) {
+    tearSound.battle(next.lastAnswer.correct?(next.lastCombo?'combo':'hit'):'miss');
+  } else if(previous?.stage===next?.stage && next.turn>previous.turn) tearSound.battle('return');
+  return true;
+}
 battleUI = window.ChaiciBattle.mount({
   root: $('battle'),
-  getFirstKeys: () => draw.map(entry => entry.key),
+  getFirstKeys: () => draw.length ? draw.map(entry => entry.key) : (profile.lastReceipt || []),
+  getLevels: () => profile.towerLevels || {},
+  getItems: () => profile.towerItems || {},
+  loadRun: readTowerRun,
+  saveRun: saveTowerRun,
+  goMarket: () => { $('marketNav').click(); window.ChaiciTowerMarket?.focusForge?.(); },
   getEntries: () => {
     const fresh = draw.filter(entry => collection.has(entry.key));
     const keys = new Set(fresh.map(entry => entry.key));
@@ -230,9 +313,9 @@ battleUI = window.ChaiciBattle.mount({
     $('pack').focus({preventScroll:true});
   },
 });
-for (const id of ['battleNav','battleFromPack']) {
+for (const id of ['battleNav','battleFromPack','battleFromReader']) {
   $(id).addEventListener('click', () => {
-    if (!opening) show('battle');
+    if (!opening) show('battle', {fromPack:id!=='battleNav'});
   });
 }
 $('albumNav').addEventListener('click', () => {
