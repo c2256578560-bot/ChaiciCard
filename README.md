@@ -16,7 +16,7 @@
 
 ## 本地运行
 
-在仓库根目录执行 `python3 -m http.server 3000 --directory docs`，然后访问 <http://localhost:3000/>。网站使用原生 HTML、CSS 和 JavaScript，无需构建。GitHub Pages 从 main 分支的 docs 目录发布。
+在仓库根目录执行 `python3 -m http.server 3000 --directory docs`，然后访问 <http://localhost:3000/>。网站使用原生 HTML、CSS 和 JavaScript，无需构建。GitHub Pages 从 `gh-pages` 分支的根目录发布。更新 main 分支的 docs 目录后，需将该目录的内容同步到 gh-pages 分支根目录。
 
 ## 宣传片
 
