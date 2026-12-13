@@ -1,0 +1,44 @@
+#result.reading>:not(#reader),#result.airborne #reader{display:none}
+#result.reading{padding:8px 14px 24px}
+#reader{max-width:440px;margin:auto}
+.read-head,.read-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px}
+.read-head{font-size:14px;font-weight:650;color:#524d60}
+#readDots{display:flex;gap:5px}
+#readDots i{height:5px;width:18px;background:#dcd9d1;border-radius:5px}
+#readDots .lit{background:#3739d8}
+.read-nav{position:sticky;bottom:0;background:linear-gradient(transparent,#f3f1eafc 25%);z-index:2;padding:18px 0 max(12px,env(safe-area-inset-bottom))}
+.read-nav button{flex:1;border-radius:24px}
+.flying-back{position:fixed;pointer-events:none;left:-90px;top:-125px;width:180px;height:250px;background:#2923a1 url(art/knot.webp) center/72% no-repeat;border:5px double #bab4fc;border-radius:14px;box-shadow:0 18px 29px #342a753d;z-index:5}
+.expanded-word.card{--foil:#a5bda9;--wash:#e0eee4;--glow:#94bca357;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center;padding:16px;text-align:left;background:linear-gradient(155deg,var(--wash),#fffdfa 62%) padding-box,linear-gradient(135deg,var(--foil),white,var(--foil)) border-box;border:2px solid transparent;border-radius:21px;box-shadow:0 14px 40px var(--glow);animation:none;isolation:isolate}
+.expanded-word.r{--foil:#6cb9f3;--wash:#e3f3ff;--glow:#70b8ff57}
+.expanded-word.sr{--foil:#ae78f4;--wash:#f4e7ff;--glow:#af7cec62}
+.expanded-word.ssr{--foil:#e49e19;--wash:#fff1c5;--glow:#f8c34280}
+.expanded-word>*{grid-column:1/-1}
+.expanded-word .card-top b{font:800 italic 16px Georgia;color:#1e2034;background:var(--foil);padding:4px 13px;border-radius:20px}
+.expanded-word .specimen{height:clamp(90px,17svh,165px);border-radius:12px;background:radial-gradient(circle at var(--gloss,40%) 40%,white,transparent 55%),linear-gradient(118deg,var(--foil),var(--wash))}
+.expanded-word .specimen img{height:94%;z-index:1;filter:drop-shadow(0 5px 4px #31243f40)}
+.expanded-word.ssr .specimen:before{content:'';position:absolute;width:150%;aspect-ratio:1;background:repeating-conic-gradient(#fff7 0 6deg,transparent 6deg 16deg);animation:sun 15s linear infinite}
+.expanded-word .specimen i{position:absolute;color:white;font-style:normal;font-size:20px;text-shadow:0 0 8px var(--foil);animation:glint 3.8s ease-in-out infinite}
+.expanded-word.n .specimen i:nth-child(n+5){display:none}
+.expanded-word.r .specimen i{animation-duration:2.8s}
+.expanded-word.sr .specimen i{animation-duration:1.9s;font-size:23px}
+.expanded-word.ssr .specimen i{animation-duration:1.5s;font-size:25px}
+.expanded-word.r .specimen:after,.expanded-word.sr .specimen:after,.expanded-word.ssr .specimen:after{background:linear-gradient(117deg,transparent 36%,#fff9 49%,transparent 64%);animation:flash 3.3s ease infinite;z-index:1}
+.expanded-word.sr .specimen:after{background:linear-gradient(112deg,transparent 26%,#97ecff99,#fff6,#ff8cda88,transparent 72%);animation-duration:2.5s}
+.expanded-word h2{font:700 clamp(28px,6vw,38px)/1.12 Georgia,serif;margin:2px 0;grid-column:1}
+.expanded-word button[aria-label^="听"]{grid-row:3;grid-column:2;padding:6px 10px}
+.expanded-word p{line-height:1.55;color:#38384b}
+.expanded-word .word-content{border-top:1px solid #24223d20;padding-top:4px}
+.word-content b{display:block;font-size:12px;margin:7px 0 3px;color:#625b71;letter-spacing:.08em}
+.word-content div{font-size:17px;line-height:1.35;margin-bottom:3px}
+.expanded-word .practice{padding:9px;border-radius:12px;color:#292779;background:#fff9}
+@keyframes glint{0%,100%{opacity:.14;transform:scale(.44) rotate(-15deg)}48%{opacity:1;transform:scale(1.07) rotate(18deg)}}
+@keyframes sun{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.expanded-word .specimen i,.expanded-word .specimen:after,.expanded-word .specimen:before{animation:none!important}}
+.specimen canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.expanded-word .specimen .remix{position:absolute;bottom:8px;right:8px;border:1px solid #ffffff60;background:#10152bbd;color:#fff;z-index:3;border-radius:16px;font-size:12px;padding:5px 11px}
+.expanded-word .specimen .remix:hover{background:#151a36}
+.expanded-word.ssr .specimen:before{z-index:1;opacity:.35;pointer-events:none}
+.expanded-word .specimen i{z-index:2;pointer-events:none}
+.expanded-word .specimen:after{opacity:.55}
+@media(max-width:520px){.bar{padding-inline:9px;gap:4px}.brand{font-size:13px;gap:4px;white-space:nowrap}.brand>span{width:24px;height:24px}.bar nav{gap:1px}.bar nav button{padding-inline:4px}}
