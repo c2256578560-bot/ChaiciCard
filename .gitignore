@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+.env*
+promo/*.mp4
+promo/ChaiciCard-cover.jpg

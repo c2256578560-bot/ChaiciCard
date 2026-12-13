@@ -1,0 +1,19 @@
+{
+  "name": "promo",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "remotion studio film.jsx",
+    "render": "remotion render film.jsx Card base.mp4 --concurrency=2 --crf=16 && sh finish.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "private": true
+}
