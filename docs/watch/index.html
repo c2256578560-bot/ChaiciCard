@@ -1,18 +1,39 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101938">
-<title>拆词Card · 新版实机宣传片</title>
+<meta name="theme-color" content="#171123">
+<meta name="description" content="从撕包到登塔。观看拆词Card 单词塔新版实机宣传片。">
+<title>拆词Card · 单词塔实机宣传片</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100svh;padding:18px 12px;display:grid;place-content:center;gap:12px;background:radial-gradient(ellipse at top,#253b74,#111936 72%);color:#fff4dc;font:16px/1.45 system-ui,sans-serif}
-header{width:min(94vw,43vh);margin:auto}h1{margin:0;font-size:clamp(19px,4.8vw,27px)}p{color:#dbdeee;margin:3px 0 0;font-size:13px}
-video{display:block;width:min(94vw,43vh);aspect-ratio:9/16;background:#121930;border-radius:15px;box-shadow:0 12px 30px #0005}
-footer{font-size:14px;display:flex;justify-content:space-between;gap:8px}
-a{color:#ffdda0;text-underline-offset:3px}a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+:root{color-scheme:dark;--ink:#fff2dc;--muted:#e0d5ec;--gold:#f6ca82;--border:#6b536d}
+body{margin:0;min-height:100vh;min-height:100svh;padding:18px 12px 24px;background:radial-gradient(ellipse at 80% 10%,#49305e,#1e1636 49%,#151320 90%);color:var(--ink);font:16px/1.45 system-ui,"PingFang SC",sans-serif}
+main{display:grid;max-width:980px;margin:auto;align-items:center;justify-items:center;gap:16px}
+header,.links{width:min(94vw,480px)}
+h1{font-size:clamp(24px,5.7vw,53px);line-height:1.11;margin:5px 0 10px;letter-spacing:-.045em}
+p{color:var(--muted);margin:0;font-size:14px}
+.mark{font-size:12px;font-weight:750;letter-spacing:.21em;color:var(--gold)}
+video{display:block;width:min(94vw,360px);aspect-ratio:9/16;background:#151320;border:1px solid var(--border);border-radius:16px;box-shadow:0 16px 44px #0007}
+.links{display:flex;justify-content:flex-start;gap:9px;flex-wrap:wrap}
+.links a{display:inline-flex;align-items:center;border-radius:30px;min-height:44px;padding:0 16px;border:1px solid var(--border);font-weight:750;font-size:14px;text-decoration:none;color:var(--gold)}
+.links a.play{background:var(--gold);border-color:var(--gold);color:#211528}
+a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+p.features{max-width:370px;font-size:13px;margin-top:12px;line-height:1.6}
+@media(min-width:780px){
+ main{min-height:90vh;grid-template-columns:1.3fr 1fr;grid-template-rows:1fr auto 1fr;justify-items:start;padding:14px 30px;column-gap:55px}
+ header{grid-column:1;grid-row:2;width:auto;}
+ video{grid-column:2;grid-row:1/4;max-width:min(360px,46vh)}
+ .links{grid-column:1;grid-row:3;align-self:start;width:auto}
+}
 </style>
-<header><h1>拆词Card · 新版实机</h1><p>21 秒 · 横向撕包、词卡插画、答题打怪</p></header>
-<video controls playsinline preload="metadata" poster="cover.jpg?v=20261214" src="card.mp4?v=20261214" aria-label="拆词Card 新版实机宣传片"><a href="card.mp4?v=20261214">直接播放宣传片</a></video>
-<footer><a href="../?v=20261214">开始玩拆词Card</a><a href="card.mp4?v=20261214">直接打开 MP4</a></footer>
+</head>
+<body>
+<main>
+  <header><span class="mark">✦ 拆词Card / 新版实机</span><h1>开一包，<br>爬一层。</h1><p>单词塔版宣传片 · 竖屏有声</p><p class="features">亲手撕包，收集并强化你的词卡。看词性联技和语义共鸣如何接上造句奥义，再挑战首领、逛商店、复习错词。</p></header>
+  <video controls playsinline preload="metadata" poster="cover.jpg?v=20261214-tower" src="card.mp4?v=20261214-tower" aria-label="拆词Card 单词塔实机宣传片"><a href="card.mp4?v=20261214-tower">直接播放宣传片</a></video>
+  <nav class="links" aria-label="更多操作"><a class="play" href="../?v=20261214-tower">开始玩单词塔 ↗</a><a href="card.mp4?v=20261214-tower">直接打开 MP4</a></nav>
+</main>
+</body>
 </html>

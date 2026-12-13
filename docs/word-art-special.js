@@ -160,7 +160,26 @@
   add('line',()=>p('M102 99H298','none',ink,6)+c(104,99,8,red,ink)+c(296,99,8,gold,ink)+g(210,81,.8,pencil(),60));
   add('words word language',()=>g(159,99,1.12,book())+g(249,68,.89,shell(p('M-19-7H19M-19 2H8','none',ink,4))));
   add('mark marked marking check',()=>g(180,93,1.22,paper('list'),-5)+g(230,92,1.2,tick())+g(272,59,.74,pencil(),34));
-  add('learn learned learning study studies education read reading book books',()=>g(200,82,.97,kitten(milk))+g(198,118,1.19,book(red))+g(266,54,.54,bulb()));
+  add('learned learning study studies education reading book',()=>g(200,82,.97,kitten(milk))+g(198,118,1.19,book(red))+g(266,54,.54,bulb()));
+  // Four starter words have distinct silhouettes and palettes at thumbnail size.
+  const lamp=()=>p('M-21-17L-9-40H10L24-17Z',gold)
+    +p('M2-17V36M-14 36H17','none',ink,5)+p('M-23-17H25','none',red,5);
+  add('read',()=>p('M62 15Q109 3 145 27L195 139H16Z','#ffdd8640','none')
+    +g(124,81,1.48,lamp())+g(231,79,1.12,bird(blue))
+    +g(238,118,1.08,book(plum))+g(306,48,.81,glint(gold))+g(331,70,.52,glint(milk)));
+  const bound=(f)=>r(-51,-10,103,24,5,f)+r(-43,-5,84,14,2,milk,ink,2)+p('M-37 0H34M-37 5H31','none',sand,2)
+    +p('M31-5v18l6-4 6 4V-5Z',red,ink,1.5);
+  add('books',()=>p('M91 120Q200 11 311 120','none','#e9b35e68',7)+shadow(201,147,1.8)
+    +g(202,129,1.38,bound(plum),-2)+g(190,104,1.31,bound(leaf),4)+g(208,74,1.14,bound(red),-11)
+    +g(149,56,.86,glint(gold))+g(273,45,1.1,glint(gold)));
+  add('learn',()=>p('M119 141H280L299 116H107Z','#acc4da',ink,3)
+    +g(156,91,1.07,person(aqua))+g(240,79,1.26,bulb())
+    +g(205,31,.72,glint(mint))+g(286,42,.63,glint(gold))+g(211,120,.55,pencil(),58));
+  add('english',()=>shadow(204,147,1.6)+c(202,89,54,'#93d9ef',ink,4)
+    +e(202,89,26,54,'none',blue,2.8)+p('M149 89H255M156 63Q202 76 247 63M156 115Q202 102 247 115','none',blue,2.8)
+    +g(118,65,.91,shell('<text text-anchor="middle" y="7" font-family="system-ui,sans-serif" font-weight="800" font-size="23" fill="#20334c">Hi!</text>','#ffe4f3'))
+    +g(285,113,.9,shell('<text text-anchor="middle" y="7" font-family="system-ui,sans-serif" font-weight="800" font-size="23" fill="#20334c">ABC</text>',milk)));
+
   // The same lesson in three entry decks gets language-specific scenery.
   const hill=(k,col)=>g(k,0,1,p('M-92 148L-8 36Q0 25 8 36L92 148Z',col)+p('M-32 68L-8 36Q0 25 8 36L31 68L12 59L5 71L-8 59L-16 68Z',milk,ink,2));
   const pine=(f=leaf)=>r(-4,0,8,42,1,sand)+p('M0-45L-23-9H-13L-30 14H-19L-36 32H36L19 14H30L13-9H23Z',f,ink,2.5);

@@ -163,7 +163,7 @@ def battle(pg,keys,take):
     width(pg,'battle');take('battle')
     for i in range(2):
         play=pg.locator('.ccq-word:not(:disabled)').first
-        if not play.count():pg.locator('.ccq-end button').click()
+        if not play.count():pg.locator('[data-battle-action=endTurn]').click()
         word=play.locator('.ccq-term').inner_text()
         play.click()
         pg.locator('.ccq-option').first.wait_for(state='visible')
@@ -177,9 +177,9 @@ def battle(pg,keys,take):
         expected='hit' if i else 'miss'
         ok(result.get_attribute('data-kind')==expected,'battle feedback: '+expected,result.inner_text())
         if i==0:ok(owned[word] in result.inner_text(),'wrong answer shows correction')
-    if pg.locator('.ccq-end button').is_visible():
+    if pg.locator('[data-battle-action=endTurn]').is_visible():
         old=pg.locator('.ccq-turnTitle').inner_text()
-        pg.locator('.ccq-end button').click()
+        pg.locator('[data-battle-action=endTurn]').click()
         ok(old!=pg.locator('.ccq-turnTitle').inner_text(),'end turn increments counter')
     pg.locator('#albumNav').click()
     ok(not pg.locator('#battle').is_visible() and set(session(pg)['keys'])==set(keys),'no data loss after battle')

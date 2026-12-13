@@ -174,11 +174,11 @@ async function openPack(fromDrag=false){
     toast('无法保存本次开包，请检查浏览器存储');
     return;
   }
-  updateQuota();
   if(!receipt){
     clearStrip();opening=false;
+    updateQuota();
     $('marketNav').click();
-    toast('今日免费包已用完，明天零点补满');
+    toast(shinySelected?'没有炫卡包，去补给站购买':'今日免费包已用完，明天零点补满');
     return;
   }
   draw=receipt.cards;
@@ -234,7 +234,8 @@ async function openPack(fromDrag=false){
   pack.removeAttribute('aria-busy');
   document.body.classList.remove('dealing','unsealed');
   opening=false;
-
+  updateQuota();
+  if(!fromDrag) $('nextCard').focus({preventScroll:true});
 }
 $('again').onclick=()=>{
   draw=[];show('home');

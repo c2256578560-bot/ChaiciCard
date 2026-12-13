@@ -1,37 +1,31 @@
-# 拆词Card
+# 拆词Card · 单词塔
 
-拆开一包，逐张认识五个单词。每张卡都有插画、释义、例句和构词或搭配提示。
+拆包抽词卡，用自己的词卡组牌、答词打怪。保留原有图鉴、卡包和学习中心，首页直接进入单词塔。
 
-[打开拆词Card](https://c2256578560-bot.github.io/ChaiciCard/) · [观看新版 21 秒实机宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/)
+[开始玩](https://c2256578560-bot.github.io/ChaiciCard/) · [观看新版实机宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
-[<img src="docs/watch/cover.jpg" width="240" alt="拆词Card 宣传片封面">](https://c2256578560-bot.github.io/ChaiciCard/watch/)
+[<img src="docs/watch/cover.jpg" width="240" alt="单词塔宣传片封面">](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
-## 学习方式
+## 从拆包到登塔
 
-- 每日免费 50 包，每包 5 张。英语四级卡按词库考频排名分为 N、R、SR、SSR 四档。
-- 逐张翻卡，听发音，换插画。到期复习词会混入新词包。
-- 在学习中心设置计划，做拼写复习，查看错词本。收集金币可解锁皮肤和其他语种的入门卡包。
+- **拆包**：横向拉动卡包顶端封条。聚焦卡包后按 Enter 或空格也能打开。每包 5 张，每日 50 个免费包。首次抽英语普通包会得到一组适合入门造句的词。每个词都有项目自制的离线 SVG 助记插画，部分为手工设计场景，其余按释义和词形生成。
+- **战斗**：用已收藏的单词组牌，答对词义才发动攻防技能。连续打出词性相近的单词可发动联合技，同主题或特定语义关系的不同词可触发共鸣。观察下回合的敌人意图，选择路线、精英战与战后奖励。
+- **奥义**：用战斗牌组中的英语词和限定辅助词组句。有效的句子才会造成伤害，更长且结构更复杂的有效句子有加成。这是离线句型规则，不是开放式作文评分。法语、西语、日语词卡仍可正常战斗。
+- **补给**：打怪、收集和拼写赚金币，购买道具或永久强化已有词卡。炫卡包保底至少 1 张 SR 或 SSR；普通加购包和炫包合计每日限买 50 包，库存可留到次日。
+- **学习**：听读音、刷错词、订目标。发音依赖浏览器和系统的语音服务。
 
-网站无需登录。学习记录和金币保存在当前浏览器的本地存储中，换设备、换域名或清除网站数据后不会自动同步。发音依赖系统语音服务。
+网站无需登录。同一网址、同一浏览器继续使用原有收藏和学习进度；换设备或清除网站数据不会自动同步。
 
-## 本地运行
+## 运行和测试
 
-在仓库根目录执行 `python3 -m http.server 3000 --directory docs`，然后访问 <http://localhost:3000/>。网站使用原生 HTML、CSS 和 JavaScript，无需构建。GitHub Pages 从 `gh-pages` 分支的根目录发布。更新 main 分支的 docs 目录后，需将该目录的内容同步到 gh-pages 分支根目录。
+`python3 -m http.server 3000 --directory docs` 后访问 <http://localhost:3000/>。网站是原生 HTML、CSS 和 JavaScript。生产 GitHub Pages 使用 `gh-pages` 分支根目录，需与 `main/docs` 同步。
+
+运行规则测试：`node --test tests/*.cjs`。浏览器验收需 Python Playwright、Chromium，执行 `python3 tests/tower-smoke.py .`。
 
 ## 宣传片
 
-[Remotion 工程与导出说明](promo/README.md)包含配乐生成脚本、插画和镜头代码。手机播放版存放在 [docs/watch](docs/watch/)。
+制作代码在 [promo/tower](promo/tower/)，手机播放版在 [docs/watch](docs/watch/)。预告画面采自实际网页；插画、敌人造型和配乐为本项目原创。
 
 ## 数据来源
 
 英语四级词频数据改编自 [yiyisheh/CET4-vocabulary](https://github.com/yiyisheh/CET4-vocabulary)，保留[原始许可声明](docs/data-license.txt)。
-
-## 撕包与词卡试炼
-
-- 把手指或鼠标放在卡包顶边的封条上，向右拖。只点一下不会消耗卡包。键盘用户可聚焦卡包，按 Enter 或空格。
-- 每个词条由本项目离线绘制 SVG，不从图库加载。重点词、日语、西语和法语套组包含额外手工设计的场景，其余词条是依释义和词形生成的助记图；这不等于整库逐张手绘。
-- 拆到五张卡后，在顶部点「打怪」。用已拥有的词卡答题发动攻击、防御或回复。看敌人的下一步行动，分配能量，打完三场试炼。对战不会扣除卡包，也不会改动原有的收藏和金币。
-- 本版本沿用原有浏览器本地存档；学习记录继续保存在同一网址、同一浏览器中。
-
-本地运行：`python3 -m http.server 3000 --directory docs`，浏览器访问 `http://localhost:3000/`。
-测试：`node --test tests/battle-core.cjs`；浏览器检查需 Python Playwright 与 Chromium，执行 `python3 tests/smoke.py .`、`python3 tests/coverage.py .`。

@@ -1,0 +1,140 @@
+/* The almanac is scoped to its tab. Enamel stars mark completed tiers. */
+#awards.aw-book {
+  --aw-ink:#282345; --aw-muted:#6b6577; --aw-line:#d8d4dc;
+  --aw-accent:#553fa7; --aw-paper:#fffcf6;
+  padding-top:clamp(16px,3vw,37px);color:var(--aw-ink);font-variant-numeric:tabular-nums;
+}
+#awards .club-head {max-width:none;margin:0 0 16px}
+#awards .aw-stage {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:24px;color:#fff6e2;
+  background:radial-gradient(ellipse at 72% 70%,#c591cc 0%,transparent 51%),
+    radial-gradient(ellipse at 28% 0%,#504487,transparent 50%),linear-gradient(115deg,#201a48,#59438b);
+  box-shadow:inset 0 0 0 1px #4a316244,0 12px 24px -16px #2c174555;
+}
+#awards .aw-sky {
+  position:absolute;right:0;top:0;width:max(60%,380px);height:100%;z-index:-1;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 36%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 36%);
+}
+#awards .aw-sky svg {display:block;width:100%;height:100%}
+#awards .aw-cover {
+  padding:clamp(22px,4vw,40px) clamp(20px,4.2vw,48px);
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;
+}
+#awards .aw-kicker {color:#ebdcff;letter-spacing:.14em;font-size:12px;line-height:1.35;font-weight:650}
+#awards .aw-heading {margin:10px 0 0;font-size:clamp(27px,5vw,52px);line-height:1.15;color:#fff3d7;letter-spacing:.035em}
+#awards .aw-counter {display:flex;align-items:baseline;margin:12px 0 9px;gap:8px;line-height:1;color:#f5eefe}
+#awards .aw-sum {font:700 clamp(28px,4vw,41px)/1 Georgia,serif;color:#ffda81}
+#awards .aw-of {font-size:14px;font-weight:560}
+#awards .aw-meter {
+  display:block;appearance:none;-webkit-appearance:none;border:0;width:100%;height:5px;overflow:hidden;border-radius:8px;
+  background:var(--track,#e1dfeb);color:var(--fill,#6556b8);accent-color:var(--fill,#6556b8)
+}
+#awards .aw-meter::-webkit-progress-bar {background:var(--track,#e1dfeb)}
+#awards .aw-meter::-webkit-progress-value {background:var(--fill,#6556b8);border-radius:8px}
+#awards .aw-meter::-moz-progress-bar {background:var(--fill,#6556b8);border-radius:8px}
+#awards .aw-stage .aw-meter {max-width:clamp(120px,24vw,270px);--track:#ffedff3d;--fill:#ffdb86}
+#awards .aw-stats {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+  padding:15px 0 17px;box-shadow:inset 0 1px #ffefbd3d;background:linear-gradient(100deg,#1d173ddd,#2c1f49e8)
+}
+#awards .aw-summary {text-align:center;line-height:1.1;display:flex;flex-direction:column;gap:7px}
+#awards .aw-summary+.aw-summary {border-left:1px solid #fff0e326}
+#awards .aw-count {font:700 clamp(18px,3vw,25px)/1.2 Georgia,serif;color:#fff1c7;overflow-wrap:anywhere}
+#awards .aw-legend {font-size:13px;color:#e5ddf7}
+#awards .aw-filter {display:flex;gap:6px;align-items:center;margin-top:22px}
+#awards .aw-tab {padding:9px 21px;min-height:44px;background:none;color:var(--aw-muted);border:none;line-height:1.25;font-size:15px;font-weight:650;border-radius:12px}
+#awards .aw-tab[aria-pressed=true] {color:#fff;background:#3a305b}
+#awards .aw-tab[aria-pressed=false]:hover {background:#e6e2ee}
+#awards button:focus-visible {outline:3px solid #6851bf;outline-offset:3px}
+#awards #awardList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#awards [data-rank] {
+  --ribbon:#83819c; --edge:#adb0c1; --shadow:#565574; --flash:#f7f4ef; --lacquer:#797896;
+  --tile:#f5f3f3; --glow:#dfdfec; --border:#d9d6da; --accent:#615878;
+}
+#awards [data-rank="1"] {
+  --ribbon:#68499f; --edge:#c68350; --shadow:#72411c; --flash:#fff3bf; --lacquer:#a75d35;
+  --tile:#fffaf1; --glow:#f9debe; --border:#e1c7ad; --accent:#91532a;
+}
+#awards [data-rank="2"] {
+  --ribbon:#4f76bf; --edge:#85a2bc; --shadow:#244d70; --flash:#efffff; --lacquer:#406da6;
+  --tile:#f9fcff; --glow:#cfe6fb; --border:#b5cfe3; --accent:#326094;
+}
+#awards [data-rank="3"] {
+  --ribbon:#ab4c73; --edge:#ffcc6d; --shadow:#67395a; --flash:#fff8be; --lacquer:#733f8e;
+  --tile:#fffaf0; --glow:#ffddad; --border:#e9bd7a; --accent:#85466f;
+}
+#awards .aw-card {
+  display:grid;position:relative;min-width:0;grid-template-columns:clamp(68px,7.3vw,84px) minmax(0,1fr);
+  align-items:center;gap:clamp(10px,1.4vw,16px);padding:19px 16px;
+  border:1px solid var(--border);border-radius:17px;text-align:left;
+  background:radial-gradient(circle at 12% 40%,var(--glow),transparent 46%),var(--tile);
+  box-shadow:inset 0 2px 0 #ffffffb3,0 4px 10px -8px #21063144;
+  transition:transform .2s,box-shadow .2s;
+}
+#awards .aw-card.earned {--fill:var(--accent)}
+#awards .aw-card:active {transform:scale(.985)}
+@media(hover:hover) {
+  #awards .aw-card:hover {transform:translateY(-3px);box-shadow:0 10px 22px -15px #3a2f69a3}
+}
+#awards .aw-seal {display:block;width:100%;filter:drop-shadow(0 4px 3px #3a233321)}
+#awards .aw-seal svg {display:block;width:100%;height:auto}
+#awards .aw-info {display:grid;min-width:0;gap:4px}
+#awards .aw-name {display:block;color:var(--aw-ink);font-size:17px;line-height:1.35;letter-spacing:.005em}
+#awards .aw-desc {color:var(--aw-muted);font-size:13px;line-height:1.5}
+#awards .aw-info .aw-meter {margin:6px 0 2px}
+#awards .aw-line {display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--accent)}
+#awards .aw-number {font-size:12px;font-weight:660;line-height:1.4}
+#awards .aw-more {font:600 20px/1 Georgia,serif}
+#awards .aw-detail {
+  width:min(380px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;
+  border:1px solid var(--border);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,var(--glow),transparent 64%),var(--tile);
+  padding:24px 18px 18px;text-align:center;color:var(--aw-ink);box-shadow:0 14px 46px #17133344;
+}
+#awards .aw-detail::backdrop {background:#19132a99;backdrop-filter:blur(5px)}
+#awards .aw-close {position:absolute;right:8px;top:8px;width:44px;height:44px;border:none;background:none;font-size:26px;line-height:1}
+#awards .aw-detail .aw-seal {width:100px;margin:auto}
+#awards .aw-detail .aw-name {margin:12px 0 4px;font-size:23px}
+#awards .aw-total {margin:0;font-size:14px;color:var(--accent)}
+#awards .aw-tiers {margin:16px 0 20px;padding:0;list-style:none}
+#awards .aw-target {display:flex;gap:8px;align-items:center;min-height:46px;text-align:left;font-size:13px;padding:8px 0;border-top:1px solid #32244518}
+#awards .aw-grade {flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e2dee8;color:#615d77}
+#awards .aw-left {margin-left:auto;white-space:nowrap;font-size:12px;color:var(--aw-muted)}
+#awards [data-complete=true] .aw-grade {background:var(--accent);color:white}
+#awards [data-complete=true] .aw-left {color:var(--accent);font-weight:700}
+#awards .aw-go {width:100%;min-height:46px;border:none;color:white;background:#45386e;border-radius:14px;font-weight:650}
+@media(max-width:930px) {
+  #awards #awardList {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px) {
+  #awards .aw-sky {height:calc(100% - 66px);width:80%;mask-image:linear-gradient(90deg,transparent,#000 55%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 55%)}
+  #awards .aw-sky svg {width:100%}
+  #awards .aw-stage {border-radius:18px}
+  #awards .aw-kicker {letter-spacing:.035em;font-size:11px}
+  #awards .aw-stats {padding:11px 0 13px}
+  #awards .aw-legend {font-size:12px}
+  #awards .aw-heading {margin-top:9px}
+  #awards .aw-filter {margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #awards .aw-tab {font-size:14px;padding:6px}
+  #awards .club-head {margin-bottom:12px}
+  #awards #awardList {gap:10px}
+  #awards .aw-card {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:start;
+    text-align:center;gap:8px;padding:13px 10px 10px;
+    background:radial-gradient(ellipse at 50% 16%,var(--glow),transparent 55%),var(--tile);
+  }
+  #awards .aw-card .aw-seal {width:clamp(58px,18vw,76px);align-self:center}
+  #awards .aw-name {font-size:15px}
+  #awards .aw-desc {font-size:12px}
+  #awards .aw-line {gap:2px}
+  #awards .aw-info {gap:3px;flex:1;grid-template-rows:auto 1fr auto auto}
+  #awards .aw-info .aw-meter {margin-top:5px}
+}
+@media(max-width:355px) {
+  #awards .aw-sky {transform:translateX(15px)}
+  #awards .aw-cover {padding:18px 14px}
+  #awards .aw-card {padding-inline:7px}
+  #awards .aw-name {font-size:14px}
+  #awards .aw-desc {font-size:11.5px}
+}
+@media(prefers-reduced-motion:reduce){#awards .aw-card{transition:none}}

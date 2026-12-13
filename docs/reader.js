@@ -82,7 +82,7 @@ function finishReading(){
   for(const slot of slots)slot.classList.add('turned');
   $('cards').replaceChildren(...slots);
   const fresh=currentReceipt.fresh.size;
-  $('revealStatus').textContent='新词 '+fresh+' · 复习 '+(draw.length-fresh)+' · +'+fresh*2+' 金币 · 剩余 '+(remaining()+extras())+' 包';
+  $('revealStatus').textContent='新词 '+fresh+' · 复习 '+(draw.length-fresh)+' · +'+fresh*2+' 金币 · '+(currentReceipt.shiny?'炫包库存 '+shinyStock():'普通包可开 '+(remaining()+extras()))+' 包';
   window.scrollTo(0,0);
   $('again').focus({preventScroll:true});
 }
