@@ -2,7 +2,7 @@
 
 拆开一包，逐张认识五个单词。每张卡都有插画、释义、例句和构词或搭配提示。
 
-[打开拆词Card](https://c2256578560-bot.github.io/ChaiciCard/) · [观看 21 秒宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/) 
+[打开拆词Card](https://c2256578560-bot.github.io/ChaiciCard/) · [观看新版 21 秒实机宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
 [<img src="docs/watch/cover.jpg" width="240" alt="拆词Card 宣传片封面">](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
@@ -26,12 +26,12 @@
 
 英语四级词频数据改编自 [yiyisheh/CET4-vocabulary](https://github.com/yiyisheh/CET4-vocabulary)，保留[原始许可声明](docs/data-license.txt)。
 
-## 撕包与词卡试炼（测试分支）
+## 撕包与词卡试炼
 
 - 把手指或鼠标放在卡包顶边的封条上，向右拖。只点一下不会消耗卡包。键盘用户可聚焦卡包，按 Enter 或空格。
 - 每个词条由本项目离线绘制 SVG，不从图库加载。重点词、日语、西语和法语套组包含额外手工设计的场景，其余词条是依释义和词形生成的助记图；这不等于整库逐张手绘。
 - 拆到五张卡后，在顶部点「打怪」。用已拥有的词卡答题发动攻击、防御或回复。看敌人的下一步行动，分配能量，打完三场试炼。对战不会扣除卡包，也不会改动原有的收藏和金币。
-- 本版本沿用原有浏览器本地存档；GitHub Pages 的线上发布分支未在本次改动范围内。
+- 本版本沿用原有浏览器本地存档；学习记录继续保存在同一网址、同一浏览器中。
 
 本地运行：`python3 -m http.server 3000 --directory docs`，浏览器访问 `http://localhost:3000/`。
 测试：`node --test tests/battle-core.cjs`；浏览器检查需 Python Playwright 与 Chromium，执行 `python3 tests/smoke.py .`、`python3 tests/coverage.py .`。
