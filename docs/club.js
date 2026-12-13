@@ -125,7 +125,7 @@ function applyPack(){
   document.body.dataset.skin=profile.skin;$('deckSelect').value=profile.deck;
   document.querySelector('.pack-label').textContent=pack.tag;
   document.querySelector('.pack-foot span').textContent=pack.note;
-  document.querySelector('.emblem').src='art/'+pack.art+'.webp';
+  $('pack').dataset.deck=profile.deck;
   document.querySelector('.intro .kicker').textContent=pack.title+'词汇收藏';
   document.querySelector('.intro p').textContent=profile.deck==='cet4'?'撕开一包，翻出 5 个四级单词。考频越高，卡阶越高。':'每包 5 张不重复词卡，收集日常、出行、校园和风景主题。';
   document.querySelectorAll('.tiers span').forEach((span,i)=>span.textContent=profile.deck==='cet4'?tiers[i].label:themes[3-i]);
@@ -153,7 +153,7 @@ function renderMarket(){
   $('skins').replaceChildren(...skinCatalog.map(s=>{
     const owned=profile.owned.includes(s.id),active=profile.skin===s.id;
     const el=tile(s.name,s.desc);el.dataset.preview=s.id;
-    const img=document.createElement('img');img.src='art/knot.webp';img.alt='';el.prepend(img);
+    const img=document.createElement('img');img.src='art/codex-tide.svg';img.alt='';el.prepend(img);
     const cost=owned?'装备皮肤':s.price+' 金币 · 购买并装备';
     const btn=button(active?'已装备':cost,()=>equip(s.id));btn.disabled=active || (!owned && balance()<s.price);
     el.append(btn);return el;

@@ -1,0 +1,48 @@
+header .utility-bar {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  white-space:nowrap;
+}
+header .utility-bar .sound-toggle {
+  display:grid;
+  place-items:center;
+  width:35px;
+  height:35px;
+  padding:6px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:none;
+}
+header .utility-bar .sound-toggle:hover {
+  background:#eae2fb;
+  color:#382795;
+}
+header nav button { white-space:nowrap; }
+@media (max-width:700px) {
+  header .bar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 7px;padding:9px 12px;}
+  header .bar .brand {grid-column:1;grid-row:1;min-width:0;justify-self:start;}
+  header .bar .utility-bar {grid-column:2;grid-row:1;}
+  header .bar nav {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;align-items:stretch;}
+  header .bar nav button {width:100%;min-width:0;min-height:40px;padding:4px 1px;text-align:center;line-height:1.12;font-size:13px;}
+  header .bar nav #navCount {margin-left:1px;font-size:10px;}
+  header .bar .utility-bar .sound-toggle {min-height:35px;}
+}
+
+/* Isolate the SVG crop so card art never covers the click target or the modal. */
+.ccq .ccq-tile { position: relative; }
+.album-pager {
+  justify-content:center;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:19px;
+}
+.album-pager button { min-height:40px; padding-inline:12px; }
+.album-pager button:disabled { opacity:.42; cursor:default; }
+.album-pager #albumPage { color:var(--muted); font-size:.82rem; }
+/* Keep the four-digit album count inside its tab on very narrow phones. */
+@media (max-width:380px) {
+  header .bar nav { grid-template-columns:minmax(0,1fr) minmax(61px,1.52fr) repeat(4,minmax(0,1fr)); }
+}

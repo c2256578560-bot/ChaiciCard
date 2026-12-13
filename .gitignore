@@ -3,3 +3,6 @@ node_modules/
 .env*
 promo/*.mp4
 promo/ChaiciCard-cover.jpg
+
+__pycache__/
+*.py[cod]

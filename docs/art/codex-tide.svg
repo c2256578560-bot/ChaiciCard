@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 425" fill="none">
+  <title>书页潮汐：跃出书海的星鲸</title>
+  <defs>
+    <linearGradient id="aurora" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#22266f"/><stop offset=".4" stop-color="#407cc4"/><stop offset=".72" stop-color="#91dece"/><stop offset="1" stop-color="#ffbd9f"/>
+    </linearGradient>
+    <linearGradient id="sun" x1=".1" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff3c6"/><stop offset=".5" stop-color="#ffd49b"/><stop offset="1" stop-color="#fe918d"/>
+    </linearGradient>
+    <linearGradient id="sky" x1=".1" y1=".1" x2=".6" y2="1">
+      <stop stop-color="#fffad3"/><stop offset=".35" stop-color="#f7b49e"/><stop offset=".65" stop-color="#c3d7f0"/><stop offset="1" stop-color="#7fb4eb"/>
+    </linearGradient>
+    <linearGradient id="deep" x1=".3" y1=".1" x2=".55" y2=".96">
+      <stop stop-color="#72e2ea"/><stop offset=".22" stop-color="#3294c1"/><stop offset=".57" stop-color="#1a52aa"/><stop offset="1" stop-color="#15194f"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="0" y1=".1" x2="1" y2=".7">
+      <stop stop-color="#88d4f8"/><stop offset=".45" stop-color="#f6edce"/><stop offset="1" stop-color="#ffa88e"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#eab578"/><stop offset=".3" stop-color="#ffedb5"/><stop offset=".58" stop-color="#fffcdc"/><stop offset="1" stop-color="#e1a573"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#86f2e9"/><stop offset=".42" stop-color="#4cb4ce"/><stop offset=".8" stop-color="#3456aa"/><stop offset="1" stop-color="#252379"/>
+    </linearGradient>
+    <linearGradient id="book" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#6fbaec"/><stop offset=".76" stop-color="#e1ffff"/><stop offset="1" stop-color="#ffe7bb"/>
+    </linearGradient>
+    <clipPath id="aperture"><circle cx="240" cy="205" r="157"/></clipPath>
+    <path id="spark" d="M0-15C2-4 4-2 12 0 4 2 2 4 0 15-2 4-4 2-12 0-4-2-2-4 0-15Z" fill="url(#gold)"/>
+    <path id="star" d="m0-6 1.5 4.5L6 0 1.5 1.5 0 6-1.5 1.5-6 0l4.5-1.5Z" fill="#ffffdb"/>
+    <g id="page">
+      <path d="M0 0Q13 2 24-4L21 20Q11 26 4 22Z" fill="url(#gold)" stroke="#fffadd" stroke-width="1"/>
+      <path d="M24-4 17 1 16 6Z" fill="#bb796c"/>
+      <path d="M5 8 15 6M6 12 17 10M7 16 13 15" stroke="#b17a64" stroke-width="1.1"/>
+    </g>
+    <g id="corner" stroke="url(#gold)">
+      <path d="M10 100V31A22 22 0 0 0 31 10H101M19 63V37Q36 34 39 19H67" stroke-width="1.3"/>
+      <path d="m10 105 3 5-3 5-3-5Zm100-98 5 3-5 3-5-3Z" fill="#fff2c7"/>
+      <use href="#star" x="12" y="13"/>
+    </g>
+  </defs>
+  <g opacity=".72">
+    <use href="#corner" transform="translate(10 8)"/>
+    <use href="#corner" transform="translate(470 8) scale(-1 1)"/>
+    <use href="#corner" transform="translate(10 417) scale(1 -1)"/>
+    <use href="#corner" transform="translate(470 417) scale(-1 -1)"/>
+  </g>
+  <!-- Sky enclosed by a chased-metal astrolabe. -->
+  <g transform="translate(240 205)" stroke="url(#gold)">
+    <circle r="187" stroke-width="1.3" opacity=".57" stroke-dasharray="3 6"/>
+    <circle r="177" stroke-width="1.5"/>
+    <circle r="169" stroke-width="8" stroke-dasharray="1 5.63" opacity=".45"/>
+    <circle r="158" stroke-width="2"/>
+    <path d="M-211 0H-158M158 0H211M0-194V-160M0 162V184"/>
+  </g>
+  <g clip-path="url(#aperture)">
+    <path fill="url(#aurora)" d="M65 33H420V375H65Z"/>
+    <circle cx="226" cy="195" r="122" stroke="#ffeab3" stroke-width="1" opacity=".55"/>
+    <circle cx="226" cy="195" r="109" fill="url(#sun)"/>
+    <path d="M82 156H196Q189 150 173 150C172 136 151 138 142 143 141 124 110 124 103 143Z" fill="#ffe4b2" opacity=".8"/>
+    <path d="M99 166H158M120 172H138M314 154H382M326 150H365" stroke="#fff2d5" stroke-linecap="round" stroke-width="2"/>
+    <path d="M267 209Q273 204 287 204 299 193 322 200 332 191 349 194 354 177 373 184 383 169 407 176V209Z" fill="#ffedc8" opacity=".81"/>
+    <path d="M72 242H409V372H72Z" fill="#3e9bc1"/>
+    <path d="m105 244 43-21 38 18 33 8 62-10 36-26 16 13 14-6 57-21v59H92" fill="#296996"/>
+    <path d="m286 236 31-23-8 14-7 3-5 8 17-7 19-5-6 6 7 9-17-5-13 4Z" fill="#7dccd0"/>
+    <path d="M105 255 399 249M145 265 363 259M155 279 301 274" stroke="#c8fff5" stroke-width="2" opacity=".72"/>
+    <path d="M76 294C120 243 178 269 239 281Q336 312 395 237V363H76Z" fill="#295499"/>
+  </g>
+  <g stroke="#fff7c8" stroke-width="1.1" opacity=".9">
+    <path d="m47 92 37-41 43 9 20-21M375 52l29 17 32-24M35 271l28 18 4 34"/>
+    <circle cx="47" cy="92" r="3"/><circle cx="127" cy="60" r="2.5"/>
+    <circle cx="375" cy="52" r="3"/><circle cx="436" cy="45" r="3"/>
+  </g>
+  <use href="#spark" x="240" y="26"/><use href="#star" x="84" y="51"/><use href="#star" x="147" y="39"/>
+  <use href="#star" x="404" y="69"/><use href="#spark" x="436" y="208"/>
+  <use href="#spark" x="152" y="104"/><use href="#star" x="164" y="93"/>
+  <use href="#star" x="397" y="219"/><use href="#star" x="59" y="221"/>
+  <use href="#star" x="100" y="237"/><use href="#star" x="339" y="164"/>
+  <!-- Whale silhouette, paired flukes, pleated underbelly and long pectoral fin. -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M105 219C75 208 48 221 30 245 50 235 82 248 103 230 104 252 121 268 145 277 144 243 128 228 112 220Z" fill="url(#deep)" stroke="#aaeff2" stroke-width="2"/>
+    <path d="M31 245Q74 224 103 226L106 219Q65 203 31 245ZM107 229Q129 244 144 277Q127 267 119 254Z" fill="#3556ac"/>
+    <path d="M53 236Q73 225 95 226M113 234Q125 242 133 260" stroke="#71cddb" stroke-width="2"/>
+    <path d="M197 172C224 146 241 135 243 117 257 122 267 132 269 148" fill="#2878bd" stroke="#73e6e1" stroke-width="2"/>
+    <path d="M102 227C124 205 150 205 180 184 244 139 299 87 383 97 417 102 431 116 417 144 399 180 333 209 267 215 206 220 159 211 108 233Z" fill="url(#deep)" stroke="#b8f7ed" stroke-width="2.3"/>
+    <path d="M108 228C145 206 178 203 205 193 235 181 260 148 292 122 252 144 215 176 177 194 143 211 130 206 108 228Z" fill="#9df5e8" opacity=".46"/>
+    <path d="M108 233C159 210 211 214 271 207 320 202 375 170 408 143 419 134 422 121 414 109 430 125 416 149 399 166 348 217 226 236 157 220Z" fill="url(#inner)"/>
+    <path d="M110 232C186 200 272 229 334 192 363 182 401 161 414 135" stroke="#101949" stroke-width="3"/>
+    <path d="M294 210Q364 190 404 154M303 212Q364 196 398 164M315 211Q363 199 389 174" stroke="#90729a" stroke-width="1.5"/>
+    <path d="M121 225Q170 212 209 218L183 214Z" fill="#fdefbb"/>
+    <path d="M253 181C237 188 204 180 189 164 213 165 230 149 247 142 265 135 282 136 291 140" stroke="#b4eeed" stroke-width="1.5" opacity=".82"/>
+    <path d="M276 188C246 201 248 235 222 263 251 261 279 252 298 220 308 204 318 186 323 168" fill="url(#deep)" stroke="#ace7ed" stroke-width="2"/>
+    <path d="M223 263Q293 244 316 184 298 220 263 234Z" fill="#56bee0"/>
+    <path d="M225 263Q248 255 268 240M269 215Q251 243 239 249" stroke="#d7fcf2" stroke-width="1.5"/>
+    <path d="M277 135C318 105 369 95 399 107 353 104 326 124 303 133Z" fill="#c6fff1" opacity=".48"/>
+    <circle cx="355" cy="151" r="7.2" fill="#141837" stroke="#ffe8a9" stroke-width="2"/>
+    <circle cx="357" cy="149" r="2.4" fill="#fffbe8"/>
+    <path d="M367 149Q390 149 410 132" stroke="#a4edff" stroke-width="1.6"/>
+    <g fill="#d4ffff">
+      <circle cx="204" cy="187" r="2.8"/><circle cx="223" cy="180" r="1.9"/><circle cx="238" cy="172" r="2.1"/>
+      <circle cx="303" cy="152" r="2"/><circle cx="315" cy="149" r="3.2"/><circle cx="326" cy="138" r="2"/>
+      <circle cx="342" cy="129" r="1.9"/><circle cx="375" cy="118" r="1.5"/>
+    </g>
+    <path d="m177 197 35 4 27-8 23-27 25 10 24-18" stroke="#bdf7ff" stroke-width="1.2"/>
+    <use href="#star" x="212" y="201"/><use href="#star" x="239" y="193"/><use href="#star" x="262" y="166"/><use href="#star" x="287" y="176"/>
+    <path d="M346 94Q327 64 311 67M351 94Q354 67 364 62M344 93Q319 82 310 90M355 94Q367 80 377 85" stroke="#bff4f6" stroke-width="2"/>
+    <circle cx="306" cy="67" r="2.7" fill="#f7ffdb"/><circle cx="367" cy="60" r="3.5" fill="#f7ffdb"/>
+  </g>
+  <use href="#page" transform="translate(284 75) rotate(-31) scale(.66)"/>
+  <use href="#page" transform="translate(50 163) rotate(-21) scale(1.15)"/>
+  <use href="#page" transform="translate(413 266) rotate(32) scale(1.05)"/>
+  <!-- Sea resolves into the pages of an open field guide. -->
+  <path d="M67 283C99 253 163 266 198 288 244 315 257 319 340 286 374 274 394 259 406 237 411 280 389 309 342 326L239 371Q121 328 67 283Z" fill="url(#wave)" stroke="#b5f0e8" stroke-width="2"/>
+  <path d="M59 300Q91 251 160 291T262 309Q196 330 149 309T59 300Z" fill="#2760a1"/>
+  <path d="M113 274Q139 274 161 282C238 317 243 343 356 280Q385 262 411 251Q406 296 358 317C320 334 267 334 240 369Q194 324 146 309Z" fill="#244e99"/>
+  <path d="M117 282C188 293 211 345 276 316S354 277 389 280M93 291C125 270 179 318 209 320M244 343Q275 323 314 320M320 319 371 300M379 293 390 287" stroke="#87d7dc" stroke-width="2" stroke-linecap="round"/>
+  <path d="M75 340Q171 329 240 373 285 336 407 340L409 353C343 352 297 363 252 389Q240 402 228 389 138 348 72 353Z" fill="#131b54" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M76 293Q169 295 240 367 303 302 400 295L400 341Q319 340 240 386 157 342 76 341Z" fill="url(#book)" stroke="#f4f4ca" stroke-width="2"/>
+  <path d="M240 371Q213 318 121 288L132 314Q188 325 240 371ZM240 371Q284 308 374 286L360 312Q280 330 240 371Z" fill="url(#inner)"/>
+  <path d="M240 383V366M79 333Q158 334 230 376M78 322Q152 326 207 357M78 310Q115 313 156 328M399 334Q323 332 249 376M400 325Q320 324 278 357M398 312Q336 318 313 337" stroke="#5f80b5" stroke-width="1.5"/>
+  <path d="M241 374Q203 324 171 315C211 327 236 347 241 374ZM241 376C245 341 326 300 349 302Q283 327 241 376Z" fill="#fff8d2"/>
+  <path d="M320 353 326 384 339 373 352 379 345 344Z" fill="#e38173" stroke="#ffcb9d" stroke-width="1.5"/>
+  <use href="#spark" x="242" y="341"/><use href="#star" x="75" y="263"/>
+  <use href="#spark" x="47" y="322"/><use href="#star" x="411" y="310"/>
+  <use href="#star" x="149" y="370"/><use href="#star" x="267" y="281"/>
+  <use href="#star" x="351" y="245"/><use href="#star" x="59" y="120"/>
+  <use href="#star" x="429" y="159"/><use href="#star" x="75" y="128"/>
+  <path d="M167 405H214L226 411 241 405 256 411 268 405H313" stroke="url(#gold)" stroke-width="1.8"/>
+</svg>
