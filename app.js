@@ -23,7 +23,10 @@ let revealed = new Set();
 let opening = false;
 let filter = 'all';
 let learningFilter = 'all';
+let albumPage = 0;
+const albumPageSize = 24;
 let quizEntry;
+let battleUI;
 
 function loadWords(key) {
   try {
@@ -39,12 +42,13 @@ function refreshCount() {
 }
 
 function show(name) {
-  for (const view of ['home','result','album','study','market','awards']) $(view).hidden = name !== view;
-  for (const view of ['home','album','study','market','awards']) {
+  for (const view of ['home','result','album','study','market','awards','battle']) $(view).hidden = name !== view;
+  for (const view of ['home','album','study','market','awards','battle']) {
     const nav = $(view+'Nav');
     if (view === name || (view==='home' && name==='result')) nav.setAttribute('aria-current','page');
     else nav.removeAttribute('aria-current');
   }
+  if (name === 'battle') battleUI?.show();
   window.scrollTo(0, 0);
 }
 
@@ -106,7 +110,14 @@ function renderAlbum() {
   $('progressText').textContent = `已收集 ${collection.size} / ${words.length} 个单词 · 已学过 ${learned.size} 个`;
   $('progress').max = words.length;
   $('progress').value = collection.size;
-  $('albumCards').replaceChildren(...list.map(entry => {
+  const pages = Math.max(1, Math.ceil(list.length / albumPageSize));
+  albumPage = Math.min(albumPage, pages - 1);
+  const visible = list.slice(albumPage * albumPageSize, (albumPage + 1) * albumPageSize);
+  $('albumPager').hidden = pages <= 1;
+  $('albumPrev').disabled = albumPage === 0;
+  $('albumNext').disabled = albumPage + 1 >= pages;
+  $('albumPage').textContent = '第 ' + (albumPage + 1) + ' / ' + pages + ' 页 · 共 ' + list.length + ' 张';
+  $('albumCards').replaceChildren(...visible.map(entry => {
     const card=buildCard(entry);
     const details=document.createElement('button');
     details.textContent='词条详情';
@@ -176,6 +187,7 @@ $('quiz').addEventListener('close', () => {
 for (const button of $('learningFilters').children) {
   button.addEventListener('click', () => {
     learningFilter = button.dataset.status;
+    albumPage = 0;
     for (const option of $('learningFilters').children) option.setAttribute('aria-pressed', String(option === button));
     renderAlbum();
   });
@@ -185,23 +197,48 @@ for (const option of [{ id: 'all', label: '全部' }, ...tiers.map(tier => ({ ..
   const button = document.createElement('button');
   button.textContent = option.label;
   button.dataset.filter = option.id;
+    albumPage = 0;
   button.addEventListener('click', () => {
     filter = option.id;
+    albumPage = 0;
     renderAlbum();
   });
   $('filters').append(button);
 }
 
+for (const [id, offset] of [['albumPrev', -1], ['albumNext', 1]]) {
+  $(id).addEventListener('click', () => {
+    albumPage = Math.max(0, albumPage + offset);
+    renderAlbum();
+    $('albumCards').firstElementChild?.focus({preventScroll:true});
+    $('albumCards').scrollIntoView({block:'start',behavior:'auto'});
+  });
+}
 $('homeNav').addEventListener('click', () => show(draw.length ? 'result' : 'home'));
+battleUI = window.ChaiciBattle.mount({
+  root: $('battle'),
+  getFirstKeys: () => draw.map(entry => entry.key),
+  getEntries: () => {
+    const fresh = draw.filter(entry => collection.has(entry.key));
+    const keys = new Set(fresh.map(entry => entry.key));
+    return [...fresh, ...words.filter(entry => collection.has(entry.key) && !keys.has(entry.key))];
+  },
+  goHome: () => {
+    if (opening) return;
+    draw = [];
+    show('home');
+    $('pack').focus({preventScroll:true});
+  },
+});
+for (const id of ['battleNav','battleFromPack']) {
+  $(id).addEventListener('click', () => {
+    if (!opening) show('battle');
+  });
+}
 $('albumNav').addEventListener('click', () => {
   if (opening) return;
   renderAlbum();
   show('album');
-});
-$('open').addEventListener('click', () => openPack());
-$('pack').addEventListener('click', event => {
-  if (!event.detail || !draggedSeal) openPack();
-  draggedSeal = false;
 });
 $('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 50 包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。';
 refreshCount();

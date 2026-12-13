@@ -7,7 +7,12 @@ function updateQuota() {
   const summary = '今日免费 '+remaining()+' / '+freeLimit+' 包 · 加购库存 '+extras()+' 包';
   $('quota').textContent = summary;
   $('stock').textContent = summary;
-  $('open').textContent = remaining() ? '拆开卡包 ✦' : extras() ? '使用加购包' : '前往加购';
+  const canOpen = remaining() || extras();
+  $('pack').setAttribute('aria-label', canOpen
+    ? '横向拖动顶部封条撕包，或按回车键、空格键开启'+(remaining() ? '' : '加购包')
+    : '卡包已用完，横向拖动封条或按回车键前往加购');
+  document.querySelector('#pack > .foil-head .seal-copy').textContent = !canOpen
+    ? '去加购' : remaining() ? '横向撕开' : '撕开加购包';
   $('buyExtra').disabled = balance() < extraPrice;
   $('buyExtra').textContent = balance() < extraPrice
     ? '还差 '+(extraPrice-balance())+' 金币' : '40 金币购买 1 包';

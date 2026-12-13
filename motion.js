@@ -7,43 +7,42 @@ const animate = (node,frames,duration,delay=0,easing=easeOut) =>
   node.animate(frames,{duration:reducedMotion.matches ? 0 : duration,delay:reducedMotion.matches ? 0 : delay,fill:'both',easing});
 
 let drag;
-let draggedSeal = false;
 let progress = 0;
 let strip;
-let slices = [];
 let rewind;
+let direction = 1;
 const clamp = number => Math.min(1,Math.max(0,number));
 
+// Keep the hit surface in place; two lightweight copies form the paper fold.
+// A strip can be pulled from either end, including with the left hand.
 function makeStrip(){
   if(strip)return;
   strip=document.createElement('span');
   strip.className='peel';
-  strip.ariaHidden='true';
-  for(let i=0;i<32;i++){
+  strip.setAttribute('aria-hidden','true');
+  for(const name of ['attached','loose','fold']){
     const part=seal.cloneNode(true);
-    part.className='foil-head fragment';
-    part.style.clipPath='inset(0 '+Math.max(0,100-(i+1)*3.125-.24)+'% 0 '+i*3.125+'%)';
+    part.classList.add('fragment',name);
     strip.append(part);
-    slices.push(part);
   }
   pack.append(strip);
   pack.classList.add('tearing');
 }
 function bend(p){
   progress=clamp(p);
-  for(const [i,part] of slices.entries()){
-    const distance=Math.max(0,progress-(i+.5)/32);
-    const lift=Math.sin(distance*1.75);
-    part.style.transform='translate3d('+(distance*distance*79)+'px,'+(-lift*53+distance*distance*24)+'px,0)';
-    part.style.opacity=1-.24*distance;
-  }
+  const edge=direction>0?progress:1-progress;
   pack.style.setProperty('--break',progress*100+'%');
-  pack.style.setProperty('--pull',progress*3+'deg');
+  pack.style.setProperty('--edge',edge*100+'%');
+  pack.style.setProperty('--pull',direction*progress*2.6+'deg');
+  pack.style.setProperty('--lift',(-Math.sin(progress*1.5)*29)+'px');
+  pack.style.setProperty('--bend',direction*progress*13+'deg');
+  pack.style.setProperty('--slide',(direction*progress*progress*18)+'px');
+  pack.classList.toggle('pull-left',direction<0);
 }
 function clearStrip(){
-  strip?.remove();strip=null;slices=[];progress=0;
-  pack.classList.remove('tearing');
-  pack.style.removeProperty('--pull');
+  strip?.remove();strip=null;progress=0;direction=1;
+  pack.classList.remove('tearing','pull-left');
+  for(const name of ['--pull','--break','--edge','--lift','--bend','--slide'])pack.style.removeProperty(name);
 }
 function runTear(end,ms){
   const start=performance.now(),from=progress;
@@ -58,35 +57,67 @@ function runTear(end,ms){
   });
 }
 seal.addEventListener('pointerdown',event=>{
-  if(opening||!event.isPrimary||event.button!==0)return;
+  if(drag||opening||!event.isPrimary||event.button!==0)return;
   cancelAnimationFrame(rewind);
-  draggedSeal=false;
-  drag={start:event.clientX,previous:event.clientX,time:event.timeStamp,id:event.pointerId};
-  seal.setPointerCapture(event.pointerId);
+  clearStrip();
+  drag={start:event.clientX,previous:event.clientX,time:event.timeStamp,id:event.pointerId,width:seal.getBoundingClientRect().width};
+  if(seal.setPointerCapture)seal.setPointerCapture(event.pointerId);
   tearSound.prepare();
   makeStrip();
+  bend(0);
 });
-seal.addEventListener('pointermove',event=>{
+function moveSeal(event){
   if(!drag||event.pointerId!==drag.id||opening)return;
   const delta=event.clientX-drag.start;
-  if(Math.abs(delta)>5)draggedSeal=true;
+  if(!drag.sign && Math.abs(delta)>4)drag.sign=Math.sign(delta);
+  direction=drag.sign||1;
   const elapsed=event.timeStamp-drag.time;
-  if(elapsed>32 && event.clientX-drag.previous>3){
-    tearSound.play('drag',clamp((event.clientX-drag.previous)/elapsed));
+  const distance=(event.clientX-drag.previous)*direction;
+  if(elapsed>32 && distance>3){
+    tearSound.play('drag',clamp(distance/elapsed));
     drag.previous=event.clientX;drag.time=event.timeStamp;
   }
-  bend(delta/(pack.clientWidth*.76));
+  bend(delta*direction/(drag.width*.78));
   if(progress>=1){drag=null;openPack(true);}
-});
+}
+seal.addEventListener('pointermove',moveSeal);
 function release(event){
   if(!drag||event.pointerId!==drag.id)return;
+  if(event.type==='pointerup')moveSeal(event);
+  if(!drag)return;
   drag=null;
-  if(event.type==='pointerup' && progress>=.46){openPack(true);return;}
-  if(!draggedSeal){clearStrip();return;}
-  runTear(0,210).then(clearStrip);
+  if(event.type==='pointerup' && progress>=.47){openPack(true);return;}
+  if(!progress){clearStrip();return;}
+  runTear(0,190).then(clearStrip);
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])seal.addEventListener(type,release);
-pack.addEventListener('pointerdown',()=>{if(!opening)draggedSeal=false;},true);
+function abortTear(){
+  if(drag && !opening){
+    const id=drag.id;
+    drag=null;
+    if(seal.hasPointerCapture?.(id))seal.releasePointerCapture(id);
+    clearStrip();
+  }
+}
+window.addEventListener('blur',abortTear);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)abortTear();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')abortTear();});
+// Native button keyboard/assistive activation emits click.detail === 0.
+// An ordinary click, synthetic tap after a cancelled drag, or tap on the art
+// must not deduct a pack.
+pack.addEventListener('click',event=>{
+  if(opening || drag)return;
+  if(event.detail===0 && !event.pointerType){
+    cancelAnimationFrame(rewind);
+    clearStrip();
+    openPack();
+  }else if(!strip){
+    if(!reducedMotion.matches)seal.animate([
+      {transform:'translateX(0)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}
+    ],{duration:300});
+    toast('按住顶部封条，横向撕开');
+  }
+});
 
 function burst(host,x,y,gold=false){
   if(reducedMotion.matches)return;
@@ -156,10 +187,10 @@ async function openPack(fromDrag=false){
   document.body.classList.add('dealing');
   document.querySelector('header').inert=true;
   $('deckSelect').disabled=true;
-  $('open').disabled=true;
+  pack.setAttribute('aria-busy','true');
   makeStrip();
   tearSound.play(fromDrag?'finish':'open');
-  await runTear(1,fromDrag?130:430);
+  await runTear(1,fromDrag?165:490);
   document.body.classList.add('unsealed');
   const src=pack.getBoundingClientRect();
   const cx=src.left+src.width/2,cy=src.top+src.height/2;
@@ -171,7 +202,11 @@ async function openPack(fromDrag=false){
   result.inert=true;
   result.style.setProperty('--header-height',document.querySelector('header').offsetHeight+'px');
   result.classList.add('airborne');
-  const peel=animate(strip,[{transform:'none'},{transform:'translate(175px,-115px) rotate(52deg)',opacity:0}],500);
+  const peel=animate(strip,[
+    {transform:'none'},
+    {transform:'translate('+direction*54+'px,-72px) rotate('+direction*16+'deg)',opacity:1,offset:.42},
+    {transform:'translate('+direction*175+'px,-115px) rotate('+direction*52+'deg)',opacity:0}
+  ],500);
   const drop=animate(pack,[{transform:getComputedStyle(pack).transform},{transform:'translateY(8px) rotate(-3deg) scaleX(.96)',offset:.18},{transform:'translate(26px,470px) rotate(17deg)',opacity:0}],820,30,'cubic-bezier(.44,.06,.68,1)');
   const fades=[...home.querySelectorAll('.intro,.open-actions,.quota-line,.tiers')].map(el=>animate(el,[{opacity:1},{opacity:0}],290,135));
   burst(document.body,cx,cy-src.height*.31);
@@ -196,19 +231,19 @@ async function openPack(fromDrag=false){
   result.inert=false;
   document.querySelector('header').inert=false;
   $('deckSelect').disabled=false;
-  $('open').disabled=false;
+  pack.removeAttribute('aria-busy');
   document.body.classList.remove('dealing','unsealed');
   opening=false;
 
 }
 $('again').onclick=()=>{
   draw=[];show('home');
-  if(!reducedMotion.matches)pack.animate([{opacity:0,transform:'translate(70px,40px) rotate(14deg)'},{opacity:1,transform:'rotate(-7deg)'}],{duration:480,easing:easeOut});
+  if(!reducedMotion.matches)pack.animate([{opacity:0,transform:'translate(70px,40px) rotate(14deg)'},{opacity:1,transform:'rotate(-3deg)'}],{duration:480,easing:easeOut});
   pack.focus({preventScroll:true});
 };
 $('revealAll').onclick=()=>$('albumNav').click();
 document.addEventListener('pointermove',event=>{
-  if(reducedMotion.matches||opening)return;
+  if(reducedMotion.matches||opening||drag||event.pointerType==='touch')return;
   const el=event.target.closest('.card,.pack');
   if(!el)return;
   const rect=el.getBoundingClientRect();
