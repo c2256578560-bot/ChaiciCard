@@ -2,7 +2,7 @@
 
 拆开一包，逐张认识五个单词。每张卡都有插画、释义、例句和构词或搭配提示。
 
-[打开拆词Card](https://c2256578560-bot.github.io/ChaiciCard/) · [观看 21 秒宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/) · [下载手机版 MP4](docs/watch/card.mp4)
+[打开拆词Card](https://c2256578560-bot.github.io/ChaiciCard/) · [观看 21 秒宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/) 
 
 [<img src="docs/watch/cover.jpg" width="240" alt="拆词Card 宣传片封面">](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
