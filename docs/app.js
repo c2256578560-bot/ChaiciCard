@@ -8,7 +8,15 @@ const words = wordData.map(([word, ipa, meaning, frequency, rank]) => ({
   key:word, deck:'cet4', word, ipa, meaning, frequency, rank, tier: tiers.find(tier => rank <= tier.end),
 }));
 for (const [deck,pack] of Object.entries(decks)) {
-  (pack.rows || []).forEach(([word,ipa,meaning],index) => {
+  (pack.rows || []).forEach(([word,ipa,meaning,phrase,example,translation],index) => {
+    if (deck==='cet6') {
+      const n=word.replace(/-/g,'').length;
+      const level=n>=12?0:n>=10?1:n>=7?2:3;
+      words.push({key:deck+'/'+word.toLowerCase(),deck,word,ipa,meaning,rank:index+1,
+        tier:{...tiers[level],label:pack.labels[level]},
+        study: [phrase?'常用搭配':'拼写提示',phrase || (n+' 个字母 · 首字母 '+word[0]),example,translation]});
+      return;
+    }
     const theme = Math.floor(index/5);
     words.push({key:deck+'/'+word, deck, word, ipa, meaning, rank:index+1, tier:{...tiers[3-theme],label:themes[theme]}});
   });
@@ -165,7 +173,7 @@ function openQuiz(entry, opener) {
     if (/^(n|v|vt|vi|adj|adv|prep|conj|pron|art|num|aux|interj|det|int)$/i.test(text)) return text;
     return '_____';
   });
-  $('quizForm').querySelector('label').textContent = entry.deck === 'ja' ? '输入日语词形或假名读音' : '根据释义，输入'+(entry.deck === 'cet4' ? '英文' : decks[entry.deck].title.replace('入门',''))+'单词';
+  $('quizForm').querySelector('label').textContent = entry.deck === 'ja' ? '输入日语词形或假名读音' : '根据释义，输入'+(decks[entry.deck].voice === 'en-US' ? '英文' : decks[entry.deck].title.replace('入门',''))+'单词';
   $('quizAnswer').lang=decks[entry.deck].voice;
   $('quizAnswer').value = '';
   $('quizAnswer').disabled = false;

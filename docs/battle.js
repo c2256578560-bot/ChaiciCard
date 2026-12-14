@@ -442,7 +442,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         tile.append(wordArt.create(entry));
       } else tile.append(icon(card.kind==='guard'?'shield':card.kind==='drain'?'heart':'spark'));
       const word=node('strong','term',card.word||entry.word);
-      word.lang=({cet4:'en',ja:'ja',fr:'fr',es:'es'})[entry.deck]||'';
+      word.lang=({cet4:'en',cet6:'en',ja:'ja',fr:'fr',es:'es'})[entry.deck]||'';
       const skill=[pos(entry),card.label].filter(Boolean).join(' · ');
       const preview=state.previous && combos?.evaluate(state.previous,entry);
       const label=preview?.label?preview.label+'，额外'+SCORE(preview):'';

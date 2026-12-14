@@ -28,7 +28,7 @@
     const [prefix, tail] = key.split('/');
     const deck = norm(card?.deck) || (tail ? prefix : 'cet4');
     const word = norm(card?.word) || tail || key;
-    const english = ['cet4','en','en-us','en-gb'].includes(deck);
+    const english = ['cet4','cet6','en','en-us','en-gb'].includes(deck);
     const topic = english ? word : (foreign.get(deck+'/'+word) || '');
     return {key, word, english, topic};
   }
