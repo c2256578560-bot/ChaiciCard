@@ -1,0 +1,202 @@
+/* Battle workspace. A phone scrolls only the command panel, never the scene
+   or the action bar. Other game views and the desktop page remain ordinary. */
+.ccq .ccq-handHint {display:none}
+.ccq .ccq-workbench{display:contents}
+.ccq .ccq-questionNotes {display:contents}
+.ccq .ccq-spellBank{display:contents}
+.ccq .ccq-fightActions {
+  display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:7px;margin-top:10px;
+}
+.ccq .ccq-fightActions:not(:has(.ccq-careerSkill)){grid-template-columns:1fr 1fr}
+.ccq .ccq-fightActions .ccq-careerSkill{justify-content:center;margin:0}
+@media(max-width:820px){
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]){
+    --battle-dock:calc(57px + env(safe-area-inset-bottom,0px));
+    height:100vh;height:100dvh;min-height:0;
+    display:flex;flex-direction:column;padding-bottom:var(--battle-dock);overflow:hidden;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) > main{
+    flex:1;min-height:0;width:100%;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) > footer{display:none}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) > #dock{
+    border-radius:14px 14px 0 0;padding-block:4px calc(4px + env(safe-area-inset-bottom,0px));
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) #dock button{min-height:45px}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) #dock svg{width:19px;height:19px}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar{
+    max-width:820px;flex-wrap:nowrap;gap:4px;padding:0 7px;min-height:45px;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar #branches{
+    flex:1 1 auto;order:0;gap:3px;justify-content:center;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar :is(.brand,#branches button,.sound-toggle){
+    min-height:44px;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar :is(.brand small,.utility-bar #wallet:empty){display:none}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar .brand{
+    display:inline-flex;gap:4px;align-items:center;flex:none;font-size:13px;white-space:nowrap;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar .brand > span{width:25px;height:25px}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar #branches button{
+    min-width:44px;flex:0 1 auto;padding-inline:5px;font-size:12px;
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .utility-bar{gap:5px;font-size:12px}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .utility-bar .sound-toggle{
+    min-width:44px;background:none;border-color:transparent;
+  }
+  #battle.ccq[data-combat]{
+    --battle-gap:6px;--sprite-height:clamp(96px,19dvh,202px);
+    box-sizing:border-box;height:100%;max-width:650px;margin:0 auto;padding:0 6px 5px;min-height:0;
+    display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:3px;
+  }
+  #battle[data-combat] .ccq-top{
+    min-width:0;margin:0;display:flex;flex-wrap:nowrap;gap:4px;justify-content:space-between;
+  }
+  #battle[data-combat] .ccq-title{display:none}
+  #battle[data-combat] :is(.ccq-route,.ccq-tools){flex:0 1 auto;min-width:0;gap:3px;margin:0}
+  #battle[data-combat] .ccq-route{order:0;justify-content:flex-start}
+  #battle[data-combat] .ccq-top .ccq-tool{min-height:44px;min-width:44px;padding:4px;gap:3px;font-weight:750}
+  #battle[data-combat] .ccq-top .ccq-icon{display:none}
+  #battle[data-combat] .ccq-notice:not(:empty){margin:0;padding:3px 7px;border-radius:7px;font-size:13px}
+  #battle[data-combat] .ccq-body{
+    min-height:0;display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);gap:var(--battle-gap);align-items:stretch;overflow:hidden;
+  }
+  #battle[data-combat] .ccq-scene{min-height:0;border-radius:13px;align-self:start}
+  #battle[data-combat] .ccq-field{height:var(--sprite-height)}
+  #battle[data-combat] .ccq-field .heroRig{height:94%;bottom:4%}
+  #battle[data-combat] .ccq-field .ccq-foe{height:83%;bottom:8%}
+  #battle[data-combat] .ccq-enemy{padding:4px 9px 0}
+  #battle[data-combat] .ccq-player{padding:4px 9px}
+  #battle[data-combat] .ccq-intent{
+    position:absolute;bottom:1px;right:5px;max-width:80%;z-index:2;background:#191931e5;border:1px solid #d9b68468;
+    border-radius:8px;padding:1px 6px;line-height:1.45;font-size:12px;pointer-events:none;
+  }
+  #battle[data-combat] .ccq-identity{justify-content:space-between;gap:4px;line-height:1.3}
+  #battle[data-combat] .ccq-identity .ccq-name{font-size:14px}
+  #battle[data-combat] .ccq-intel[data-risk]{min-height:0;padding:0 9px 4px;font-size:12px}
+  #battle[data-combat] .ccq-intel:not([data-risk]){padding:0 9px 4px;font-size:12px}
+  #battle[data-combat] .ccq-life{height:4px;margin-top:3px}
+  #battle[data-combat] .tsBar{margin-top:2px}
+  #battle[data-combat] .tsBar[data-empty="true"]{display:none}
+  #battle[data-combat] :is(.ccq-enemy,.ccq-player){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 5px;
+  }
+  #battle[data-combat] :is(.ccq-enemy,.ccq-player) .ccq-identity{grid-column:1;grid-row:1}
+  #battle[data-combat] :is(.ccq-enemy,.ccq-player) .ccq-meter{grid-column:1/-1;grid-row:2}
+  #battle[data-combat] .ccq-player:has(.tsBadge[data-status=shield]) [data-stat=shield]{display:none}
+  #battle[data-combat] .tsBar{grid-column:2;grid-row:1}
+  #battle[data-combat] .tsBadge{min-width:44px;min-height:44px;padding:2px 4px}
+  #battle[data-combat] .tsBar :is(.tsTitle,.tsSymbol,.tsTime){display:none}
+  #battle[data-combat] .tsBar .tsName{white-space:nowrap;font-size:11px}
+  #battle[data-combat] .tsTip{position:absolute;z-index:5;inset:100% 4px auto}
+  #battle[data-combat] .ccq-player{position:relative}
+  #battle[data-combat] .ccq-player .tsTip{inset:auto 4px 100%;margin:0}
+
+  #battle[data-combat] .ccq-play{
+    min-height:0;min-width:0;padding:6px 7px;overflow-y:auto;overscroll-behavior-y:contain;
+    border-radius:13px;scroll-padding-block:4px;scrollbar-width:thin;
+  }
+  #battle[data-combat="turn"] .ccq-play{
+    display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;padding:0;overflow:hidden;
+  }
+  #battle[data-combat="turn"] .ccq-workbench{
+    min-width:0;min-height:0;display:flex;flex-direction:column;
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;padding:4px 7px 6px;
+  }
+  #battle[data-combat] .ccq-workbench > *{flex-shrink:0;min-width:0}
+  #battle[data-combat] .ccq-workbench .ccq-turn{position:relative;order:-5}
+  #battle[data-combat] .ccq-workbench .ccq-turn .ccq-inspect{min-width:44px;margin-right:auto}
+  #battle[data-combat] .ccq-workbench .ccq-turnTitle{font-size:17px}
+  #battle[data-combat] .ccq-workbench .ccq-lesson{order:-4;margin:0;padding:1px 1px 1px 6px;line-height:1.28}
+  #battle[data-combat] .ccq-workbench .ccq-lessonTip{line-height:1.35}
+  #battle[data-combat] .ccq-workbench .ccq-handHint{display:block;order:-3;text-align:right;color:#655e7e;font-size:11px}
+  #battle[data-combat] .ccq-workbench .ccq-hand{
+    order:-2;display:grid;grid-template-columns:none;grid-auto-flow:column;
+    grid-auto-columns:clamp(103px,27.5vw,130px);align-items:stretch;gap:6px;
+    margin:0 -3px 2px;padding:4px 4px 6px;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x proximity;scroll-padding-inline:4px;scrollbar-width:thin;
+  }
+  #battle[data-combat] .ccq-workbench .ccq-word{min-height:82px;margin:0;scroll-snap-align:start}
+  #battle[data-combat] .ccq-workbench .ccq-word .ccq-tile{width:100%;height:46px;aspect-ratio:auto}
+  #battle[data-combat] .ccq-workbench .ccq-word .ccq-term{font-size:17px;line-height:1.15;margin:1px 0 0}
+  #battle[data-combat] .ccq-workbench .ccq-word .ccq-effects{font-size:11px}
+  #battle[data-combat] .ccq-feedback{margin-top:4px}
+  #battle[data-combat] .ccq-workbench .ccq-hint{margin-top:4px}
+  #battle[data-combat] .ccq-fightActions{
+    position:relative;z-index:2;margin:0;padding:4px 5px;gap:4px;background:#fff8ee;
+    border-top:1px solid #e3d6c7;
+  }
+  #battle[data-combat] .ccq-fightActions button{
+    min-width:0;min-height:44px;padding:3px 4px;border-radius:9px;font-size:13px;gap:3px;line-height:1.15;
+  }
+  #battle[data-combat] .ccq-fightActions .ccq-careerSkill{
+    display:grid;grid-template-columns:auto minmax(0,1fr);justify-content:start;
+  }
+  #battle[data-combat] .ccq-fightActions .ccq-careerSkill .ccq-icon{grid-row:1/3;width:11px!important;height:11px;color:#956127}
+  #battle[data-combat] .ccq-fightActions .ccq-signatureState{grid-column:2;font-size:10px;line-height:1.12}
+  #battle[data-combat] .ccq-fightActions .ccq-signatureName{font-weight:800}
+  #battle[data-combat] .ccq-fightActions .ccq-careerSkill:focus-visible{outline-offset:1px}
+  #battle[data-combat] .ccq-fightActions [data-battle-action=endTurn]{background:#3e316f;color:#fff4dc;box-shadow:none}
+  #battle[data-combat] .ccq-fightActions [data-battle-action=endTurn][data-risk=lethal]{background:#8f2341;color:#fff}
+  #battle[data-combat] :is(.ccq-inspect,.ccq-sheetClose,.ccq-sheetToggle,.ccq-reset,.ccq-token,.ccq-option){min-height:44px}
+  #battle[data-combat] .ccq-token{min-width:44px}
+  #battle[data-combat="question"] .ccq-prompt{display:flex;flex-direction:column;gap:5px;margin:0}
+  #battle[data-combat="question"] .ccq-questionNotes{display:block;order:1;padding-bottom:4px}
+  #battle[data-combat="question"] .ccq-eyebrow{font-size:12px}
+  #battle[data-combat="question"] .ccq-query{font-size:clamp(22px,6.8vw,30px);margin:0}
+  #battle[data-combat="question"] .ccq-options{gap:4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #battle[data-combat="question"] .ccq-option{gap:4px;padding:5px;min-width:0}
+  #battle[data-combat="question"] .ccq-letter{width:20px;height:20px;font-size:12px}
+  #battle[data-combat="question"] .ccq-definition{font-size:14px;line-height:1.35}
+  #battle[data-combat="question"] .ccq-questionDetail{margin:2px 0}
+  #battle[data-combat="sentence"] .ccq-play{
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:3px;overflow:hidden;
+  }
+  #battle[data-combat="sentence"] .ccq-spellBank{
+    grid-row:2;min-height:0;display:block;overflow:auto;overscroll-behavior-y:contain;
+    padding:0 3px;scrollbar-width:thin;
+  }
+  #battle[data-combat="sentence"] .ccq-spellTray{
+    grid-row:3;position:static;padding:3px 0 0;border-top:1px solid #e3d6c7
+  }
+  #battle[data-combat="sentence"] .ccq-lesson{margin:4px 0}
+  #battle[data-combat="sentence"] .ccq-line{min-height:35px;max-height:57px;overflow:auto;margin:0 0 3px;padding:3px 7px;font-size:17px}
+  #battle[data-combat="sentence"] .ccq-verdict{min-height:0;font-size:12px}
+  #battle[data-combat="sentence"] .ccq-spellActions{gap:5px;margin:4px 0}
+  #battle[data-combat="sentence"] .ccq-spellActions button{padding:3px 9px}
+  #battle[data-combat] .ccq-enemyGuide{margin:4px 0}
+  #battle[data-combat] .ccq-enemyGuide summary{min-height:44px;display:list-item;padding:10px}
+  #battle[data-combat] .ccq-spireMap{scroll-margin-top:0}
+}
+@media(max-width:365px) and (max-height:620px){
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar #branches #heroNav{font-size:0}
+  body[data-view=battle]:not(.atTitle):has(#battle[data-combat]) header .bar #heroNav::before{content:'试招';font-size:12px}
+  #battle.ccq[data-combat]{--sprite-height:clamp(81px,16dvh,104px)}
+  #battle[data-combat] .ccq-workbench .ccq-word .ccq-tile{height:34px}
+  #battle[data-combat] .ccq-workbench .ccq-lesson{order:-1}
+  #battle[data-combat] .ccq-workbench .ccq-handHint{display:none}
+  #battle[data-combat] .ccq-fightActions button{font-size:12px}
+
+}
+@media (orientation:landscape) and (max-width:820px) and (max-height:560px){
+  #battle.ccq[data-combat]{max-width:100%;--sprite-height:clamp(74px,24dvh,118px)}
+  #battle[data-combat] .ccq-body{
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);grid-template-rows:minmax(0,1fr)
+  }
+  #battle[data-combat] .ccq-scene{align-self:start;}
+  #battle[data-combat] .ccq-workbench .ccq-lesson{order:-1}
+  #battle[data-combat] .ccq-workbench .ccq-handHint{display:none}
+  #battle[data-combat] .ccq-workbench .ccq-hand{grid-auto-columns:clamp(100px,17vw,125px)}
+  #battle[data-combat] .ccq-workbench .ccq-word .ccq-tile{height:38px}
+}
+
+/* On a desk, retain the full split view and three-column illustrated hand.
+   The action bar sits beside the round information, not below all the rules. */
+@media(min-width:821px){
+  .ccq .ccq-play:has(.ccq-fightActions){display:flex;flex-direction:column}
+  .ccq .ccq-workbench .ccq-turn{order:-2}
+  .ccq .ccq-fightActions{order:-1;margin:9px 0}
+  .ccq .ccq-fightActions button{min-width:0}
+}
