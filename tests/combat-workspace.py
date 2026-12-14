@@ -8,7 +8,7 @@ from pathlib import Path
 from smoke import launch, local_page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-SIZES = ((390,844), (320,568), (667,375), (1280,800))
+SIZES = ((390,670), (320,568), (667,375), (390,844), (1280,800))
 RUN = 'readProfile().towerRun'
 SHOTS = os.getenv('COMBAT_SHOTS')
 
@@ -59,6 +59,24 @@ def measure(page, turn=False, term=False):
         if area['s'].endswith('term'):
             assert area['hit'] and area['font']>=16,area
     return rects['pads'][0]['top']
+
+
+def sentence_visibility(page):
+    metrics=page.evaluate("""()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect();
+      const bank=box('.ccq-spellBank'), cast=box('[data-battle-action=cast]'), back=box('.ccq-turn [data-battle-action=cancel]');
+      const tokens=[...document.querySelectorAll('.ccq-token')];
+      const fullyVisible=tokens.filter(e=>{
+        const r=e.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        return r.top>=bank.top-1 && r.bottom<=bank.bottom+1 && e.contains(hit);
+      });
+      return {height:bank.height,visible:fullyVisible.length,total:tokens.length,rows:new Set(fullyVisible.map(e=>e.offsetTop)).size,
+        scrollY,cast:cast.bottom,back:back.top,vh:innerHeight,ww:document.documentElement.scrollWidth,w:innerWidth};
+    }""")
+    assert metrics['height'] >= (170 if metrics['w']>metrics['vh'] else 300), metrics
+    assert metrics['rows']>=3 or metrics['visible']==metrics['total'], metrics
+    assert metrics['scrollY']==0 and metrics['ww']==metrics['w'] and metrics['cast']<=metrics['vh'] and metrics['back']>=0, metrics
+    print('WORD BANK',metrics,flush=True)
 
 
 def play(browser,url,w,h):
@@ -113,10 +131,21 @@ def play(browser,url,w,h):
     choose_answer('books')
     assert run()['ultimateReady']
     press(act(page,'ultimate'))
-    if phone: measure(page)
+    if phone: sentence_visibility(page)
+    # Browse to the final word, choose it, undo it, and reopen without altering the run.
+    last=page.locator('.ccq-spellBank .ccq-token').last
+    last.scroll_into_view_if_needed()
+    press(last)
+    press(act(page,'undo'))
+    saved_before_cancel=run()
+    press(act(page,'cancel'))
+    assert run()==saved_before_cancel
+    if phone: measure(page,True,w!=667)
+    press(act(page,'ultimate'))
+    if phone: sentence_visibility(page)
     for word in ('I','read','books'):
         press(act(page,'token',word))
-        if phone: measure(page)
+        if phone: sentence_visibility(page)
     assert act(page,'cast').is_enabled()
     snap('sentence')
     press(act(page,'cast'))
