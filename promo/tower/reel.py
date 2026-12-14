@@ -79,15 +79,16 @@ def cross(a,b,k):
 learn=int((Path(root)/'learn.txt').read_text())
 assert 0<=learn<5
 def screen(t):
- if t<3.1:return shot('peel-%03d'%max(0,min(48,round((t-2.3)*60))))
- if t<4:return shot('fly-%03d'%min(53,round((t-3.1)*60)))
- src=shot('fly-053')
- for time,n in [(4.16,'card-00'),(4.88,'card-01'),(5.6,'card-02'),(6.32,'card-03'),(7.04,'card-04'),(7.76,'card-%02d'%learn),(12,'quiz'),(16,'joint'),(17.65,'echo'),(19.4,'sentence-01'),(21.4,'boss-00'),(22.25,'boss-01'),(23.1,'market-01'),(24.55,'study-01')]:
+ if 6.1<=t<6.9:return shot('peel-%03d'%min(48,round((t-6.1)*60)))
+ if 6.9<=t<7.8:return shot('fly-%03d'%min(53,round((t-6.9)*60)))
+ if 20.9<=t<22.7:return shot('spell-%03d'%min(107,round((t-20.9)*60)))
+ src=shot('title')
+ for time,n in [(2.3,'hero0'),(3.55,'hero1'),(4.8,'hero2'),(5.83,'peel-000'),(7.55,'fly-053'),(7.99,'card-00'),(8.48,'card-01'),(9.04,'card-%02d'%learn),(13.1,'deck-00'),(15.55,'quiz'),(17.47,'echo'),(19.08,'sentence-01'),(20.66,'spell-000'),(22.45,'spell-107'),(23.03,'awards'),(24.55,'save')]:
   if t<time-.24:break
   dest=shot(n)
   if t<time+.24:
    k=ramp(t,time-.24,time+.24)
-   if time in (16,22.25):return cross(src,dest,k)
+   if time in (2.3,3.55,4.8,20.66,23.03):return cross(src,dest,k)
    # Slide on a single continuous track. A short directional shutter softens the moving edge.
    a=I.new('RGB',src.size,'#fbf9f4');x=round(585*k)
    a.paste(src,(-x,0));a.paste(dest,(585-x,0))
@@ -114,20 +115,20 @@ def capsule(a,t,starts):
     x+=w
   v=ramp(t,ts+.02,ts+.4);q=ramp(t,end-.16,end+.12)
   layer(a,label(desc,43,'#414854',False),540,391+34*(1-v)-34*q,v*(1-q))
-heads=[(1.03,'那就|拆|着|背！','背过的单词，又忘了？'),(2.35,'向右|一撕 →','沿着封条，打开四级词包'),(4.14,'一包 |5| 张单词卡','翻一张，猜猜下一个词'),(7.74,'抽到了！| SSR','看插画，听读音，学例句'),(13.87,'这张 |read| 怎么打？','选对词义，才能出招'),(16,'两个动词，|连招！','read + learn  ·  词性联合技'),(17.65,'读书，触发|共鸣','read + books  ·  词义也能连起来'),(19.4,'把词|拼成句子','用手里的牌，打出造句奥义'),(21.4,'挑战|镜霜龙','看准首领的下一招'),(23.1,'用金币|强化词卡','去市场，提升下一击的伤害'),(24.55,'答错了？|再拼一次','打开错词本，复习没记住的词')]
+heads=[(1.03,'词界回响','今天，换个方式背单词'),(2.3,'博识者','记住新词，点亮群星注疏'),(3.55,'速记|法师','积累学习日，刻下流时印记'),(4.8,'圣词|誓者','收集稀有词卡，唤起曙光'),(5.83,'每天免费 |5 |包','沿着封条，向右一撕'),(7.74,'一包 |5 |张词卡','看图、听读音、学例句'),(13.65,'全收藏，|随机出牌','每层重抽，带上道具出发'),(15.55,'选对词义，|出招！','read 是什么意思？'),(17.47,'六种战法 |× |七种元素','每种战法都有七种元素'),(19.08,'用词卡|拼出一句话','I can read books and I can learn English.'),(20.9,'造句奥义，|释放！','一击穿透，拿下第一层'),(23.03,'点亮|成就星图','每次进步，都留下一颗星'),(24.55,'下次，|接着玩','本机自动存档，随时再出发')]
 cards=[roundit(shot('card-%02d'%i).crop((21,37,564,585)),32) for i in range(5)]
 wall=I.new('RGB',(2200,3250),'#f6f1ec')
 for i in range(9):
  for j in range(13):put(wall,shadow(size(cards[(i+2*j)%5],237),6,.23),i*254+125,j*256+130)
 wall=np.array(wall.rotate(10,resample=2))
-pack=shadow(roundit(shot('peel-000').rotate(-3,resample=2).crop((125,258,531,850)),10),26,.5)
+pack=shadow(roundit(shot('peel-000').rotate(-3,resample=2).crop((121,218,480,752)),10),26,.5)
 def drift(t):
  # Slow tracking, using subpixel sampling even at 60 Hz.
  m=np.array([[1.,0.,-530+49*(t-10)],[0.,1.,-270-118*(t-10)]])
  return I.fromarray(cv.warpAffine(wall,m,(W,H)))
 def floatcard(a,t):
  # The enlarged word turns into the counter without resetting its center or speed.
- enter=spring(t,7.93,8.69,.047);change=spring(t,10.06,10.93,.053);leave=ramp(t,13.23,13.94)
+ enter=spring(t,9.09,9.73,.047);change=spring(t,10.06,10.93,.053);leave=ramp(t,13.23,13.94)
  if not enter or leave>=1:return
  y=mix(905,1123,enter)+mix(0,-163,change)+leave*220+9*sin(3*t)
  w=mix(544,811,enter)+64*change;h=mix(548,819,enter)-163*change
@@ -138,26 +139,12 @@ def floatcard(a,t):
  if v>0:
   for i,(s,n,c,dy) in enumerate([('CET-4  四级词库',47,blue,-195),(f'{round(1250*ease((t-10.51)/1.82)):,}',205,blue,-21),('个词条，等你收集',59,ink,154),('每张词卡都有自己的助记图',37,ink,244)]):
    p=label(s,n,c);layer(a,p,540,y+dy*k,v*ramp(t,10.36+i*.11,10.78+i*.11),p.width*k)
-ans=int((Path(root)/'answer.txt').read_text())
-focus=[(15,'quiz',(22,675+92*ans,564,758+92*ans),1350+88*ans,871),(16,'joint',(22,475,562,628),1112,924),(17.65,'echo',(22,475,562,628),1112,924),(19.4,'sentence-01',(23,135,557,245),927,937)]
-def focusbar(a,t):
- if not 14.76<t<21.43:return
- enter=spring(t,14.77,15.4,.05);leave=ramp(t,20.9,21.43)
- y=focus[0][3];w=focus[0][4];h=171
- for time,n,box,ty,tw in focus[1:]:
-  k=spring(t,time-.27,time+.39,.06)
-  y=mix(y,ty,k);w=mix(w,tw,k);h=mix(h,(box[3]-box[1])*(tw-32)/(box[2]-box[0])+32,k)
- factor=(.61+.39*enter)*(1-.82*leave);y+=10*sin(t*3)-180*leave
- panel(a,540,y,w*factor,h*factor,42,white,clamp(enter)*(1-leave),'#25c78c' if t<15.96 else blue)
- for j,(time,n,box,ty,tw) in enumerate(focus):
-  v=ramp(t,time-.13,time+.17)*(1-ramp(t,focus[j+1][0]-.24,focus[j+1][0]+.06) if j<3 else 1)
-  if v>0:layer(a,roundit(shot(n).crop(box),17),540,y,v*(1-leave),(w-33)*factor,(h-33)*factor)
 def closing(a,t):
  u=t-25.7
  v=spring(u,.12,.94,.073)
  if v>0:
   layer(a,pack,540,1120-602*v+15*sin(u*3),clamp(v),max(1,557*v),angle=11*(1-v)-6+3*sin(3*u))
- for j,(s,n,y) in enumerate([('拆词Card',149,1002),('拆一包，爬一层单词塔',53,1161)]):
+ for j,(s,n,y) in enumerate([('词界回响',149,1002),('拆一包，爬一层单词塔',53,1161)]):
   k=spring(u,.42+j*.14,1.03+j*.14);b=label(s,n,white)
   layer(a,b,540,y+130*(1-k),clamp(k),b.width*(.82+.18*k))
  for i,s in enumerate(['抽卡集词','答词闯关','造句奥义']):
@@ -169,21 +156,21 @@ def closing(a,t):
  k=spring(u,1.39,2.12,.064)
  if k>0:
   panel(a,540,1514,128+629*k,135,67,white,clamp(3*k))
-  layer(a,label('打开网页，免费开包  →',52,blue),540,1511,ramp(u,1.6,2.01))
+  layer(a,label('选好职业，出发  →',52,blue),540,1511,ramp(u,1.6,2.01))
   layer(a,label('c2256578560-bot.github.io/ChaiciCard/',38,white,False),540,1658,ramp(u,1.79,2.25))
 def frame(t):
  a=base.copy()
  if t<1.3:
   k=spring(t,.03,.65,.08);z=ramp(t,.64,1.19)
   panel(a,540,930+255*z,120+524*k,128+1130*z,65,blue,1-z)
-  layer(a,label('拆词Card',74,white),540,923+120*z,ramp(t,.21,.56)*(1-ramp(t,.69,.92)))
+  layer(a,label('词界回响',74,white),540,923+120*z,ramp(t,.21,.56)*(1-ramp(t,.69,.92)))
  if t<26.37 and (t<10.81 or t>13.29):
   k=spring(t,.62,1.38,.038);z=ramp(t,25.58,26.34)
   hide=ramp(t,10,10.79)*(1-ramp(t,13.29,14.08))
   p=clamp(k)*(1-z)*(1-hide)
   if p>0:
    b=device(t)
-   zoom=.966+.012*sin(t*2.2)+.08*ramp(t,2,3.16)*(1-ramp(t,3.16,4.35))
+   zoom=.966+.012*sin(t*2.2)+.08*ramp(t,6,6.96)*(1-ramp(t,6.96,8.25))+.13*ramp(t,20.3,21.66)*(1-ramp(t,21.8,22.95))
    w=b.width*zoom*(1-.22*hide-.37*z);h=b.height*zoom*(.095+.905*k)*(1-.36*z-.16*hide)
    x=540+13*sin(t*1.54);y=1191+13*sin(t*2.48)-250*(1-k)-351*z
    m=cv.getRotationMatrix2D((b.width/2,b.height/2),.94*sin(t*1.88)+5*(1-k)-6*z,1)
@@ -191,29 +178,29 @@ def frame(t):
    m[:,2]=np.array([x,y])-m[:,:2]@np.array([b.width/2,b.height/2])
    b=I.fromarray(cv.warpAffine(np.asarray(b),m,(W,H)))
    a.paste(b,(0,0),fade(b,p))
-   if 2.08<t<3.32:
-    pos=ramp(t,2.18,3.17);u=ramp(t,2.08,2.32)*(1-ramp(t,3.05,3.32))
-    panel(a,x-163+316*pos,y-290-67*pos,79+42*sin(pi*pos),79,40,white,u*.7)
+   if 6.02<t<7.14:
+    pos=ramp(t,6.1,6.9);u=ramp(t,6.02,6.23)*(1-ramp(t,6.85,7.14))
+    panel(a,x-163+316*pos,y-320-22*pos,79+42*sin(pi*pos),79,40,white,u*.7)
  if t<26.25:capsule(a,t,heads)
- if 3.28<t<5.84 or 26<t<29.55:
-  u=t-3.28 if t<6 else t-26
+ if 6.95<t<9.51 or 26<t<29.55:
+  u=t-6.95 if t<10 else t-26
   rng=random.Random(7);d=D.Draw(a,'RGBA')
   for j in range(76):
    side=(-1)**j
    x=540+side*(rng.uniform(70,180)+rng.uniform(290,520)*(1-exp(-2*u)))+24*sin(5*u+j)
-   y=(900 if t<6 else 620)-rng.uniform(300,1120)*u+510*u*u
+   y=(900 if t<10 else 620)-rng.uniform(300,1120)*u+510*u*u
    ang=6*u+j;dx=9*sin(ang);dy=9*cos(ang)
    d.line((x-dx,y-dy,x+dx,y+dy),rng.choice([(238,104,188),(255,184,58),(97,216,196),(110,148,255)])+(int(230*ramp(u,0,.14)*(1-ramp(u,1.6,2.55))),),max(1,round(7*abs(cos(ang*1.4)))))
  if 9.92<t<14.08:
   v=ramp(t,9.92,10.78)*(1-ramp(t,13.28,14.08));a=cross(a,drift(t),v)
  if 7.9<t<14:floatcard(a,t)
- focusbar(a,t)
+
  if t>25.52:
   a=cross(a,finish,ramp(t,25.52,26.29)).copy();closing(a,t)
  return a
 if __name__=='__main__':
- frame(1.74).save(cover,quality=93)
- p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','60','-i','-','-i',music,'-c:v','libx264','-threads','6','-preset','veryfast','-crf','21','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',out],stdin=subprocess.PIPE)
+ frame(3.97).save(cover,quality=93)
+ p=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','60','-i','-','-i',music,'-c:v','libx264','-threads','6','-preset','veryfast','-b:v','2150k','-maxrate','2750k','-bufsize','4200k','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',out],stdin=subprocess.PIPE)
  for i in range(1800):
   p.stdin.write(frame(i/60).tobytes())
   if i%120==0:print(i,flush=True)

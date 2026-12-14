@@ -1,5 +1,6 @@
 """Exercise the distinct path/element labels and their complete reaction UI."""
 from pathlib import Path
+from entry import enter_game
 from smoke import local_page, launch, sync_playwright, ok, width
 
 root = Path(__file__).resolve().parents[1]
@@ -10,6 +11,7 @@ with local_page(root / 'docs') as url, sync_playwright() as p:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url)
+        enter_game(page)
         roster = page.evaluate("""() => {
             const available=words.filter(e=>e.deck==='cet4'&&ChaiciBattleCore.elementOf(e)==='frost');
             const cold=available.find(e=>e.word==='cold')||available[0];
@@ -20,6 +22,7 @@ with local_page(root / 'docs') as url, sync_playwright() as p:
             return {cold:cold.key,defend:defend.key};
         }""")
         page.reload()
+        enter_game(page)
         page.wait_for_selector('.ccq-wordPath')
         hand = page.locator('.ccq-word')
         state = page.evaluate("readProfile().towerRun")

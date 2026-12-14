@@ -18,6 +18,7 @@ from pathlib import Path
 from os import getenv
 from urllib.parse import urlsplit
 from datetime import datetime, timezone
+from entry import enter_game
 from smoke import local_page, launch, sync_playwright, ok, width, tear, session
 
 SIZES = {"mobile": (390, 844), "desktop": (1280, 800), "small": (320, 640)}
@@ -54,6 +55,7 @@ def seed_legacy(pg, extra=0):
       localStorage.setItem(clubKey,JSON.stringify(p));
     }''', {"keys": CARDS, "extra": extra})
     pg.reload()
+    enter_game(pg)
     verify = pg.evaluate('''() => collection.size===5 && learned.has('read') &&
       profile.history.books.wrong && profile.history.books.misses===2 &&
       profile.skin==='frost' && document.body.dataset.skin==='frost' && profile.owned.includes('frost') &&
@@ -145,6 +147,7 @@ class UI:
             assert card['trait']['name'] in trait and card['trait']['effect'] in trait, trait
         if reload:
             p.reload()
+            enter_game(p)
             ok(s == state(p), "pending question, options and energy survive reload")
         q = s['question']
         answer = p.evaluate("k => readProfile().towerRun._cards[k].meaning", key)
@@ -251,6 +254,7 @@ def shop(ui):
         buy(ui, '#tmShiny', f'paidToday()==={n}')
     ok(p.evaluate("shinyStock()===50 && balance()===765 && remaining()===2"), '50 paid packs, correct balance')
     p.reload()
+    enter_game(p)
     ui.click('#marketNav')
     ok(p.locator('#tmShiny').is_disabled() and p.locator('#buyExtra').is_disabled(),
        'both purchase buttons block pack 51 after reload')
@@ -272,6 +276,7 @@ def shop(ui):
     ui.snap('shiny')
     ui.open_pack(shiny=True)
     p.reload()
+    enter_game(p)
     ok(p.evaluate('shinyStock()===50 && paidToday()===2 && remaining()===5 && extras()===1'),
        'new-day inventory and both quotas persist')
 
@@ -362,6 +367,7 @@ def game(ui):
             ui.click('.ccq-loadout .ccq-reset')
             ui.click(action('useItem', 'guard'))
             p.reload()
+            enter_game(p)
             post = state(p)
             ok(post['player']['block'] == s['player']['block'] + 12 and post['balance'] == sold - 10 and
                p.evaluate('profile.towerItems.guard===0'), 'battle earnings buy a shield; effect and consumption persist')
@@ -379,6 +385,7 @@ def game(ui):
     ok(enraged and charged, 'saw the boss change phase and telegraph a heavy attack')
     ui.snap('complete')
     p.reload()
+    enter_game(p)
     career = p.evaluate("profile.towerCareer")
     ok(all(career[k]==s['stats'][k] for k in ('coins','correct','kills','combos','ultimates'))
        and career['wins']==1 and career.get('elite',0)==int(routes[0]=='eclipse'),
@@ -400,6 +407,7 @@ def skills(ui):
       localStorage.setItem(clubKey, JSON.stringify({...profile, towerGold:45}));
     }''', list(roles))
     p.reload()
+    enter_game(p)
     expected = p.evaluate('''() => Object.fromEntries([...collection]
                         .map(k=>[k,ChaiciBattleCore.elementOf(byKey.get(k))]))''')
     ok(expected==roles, 'existing fixture words retain their expected elements', expected)
@@ -431,6 +439,7 @@ def skills(ui):
         ui.click(action('endTurn'))
     ui.click(action('useItem','potion'))
     p.reload()
+    enter_game(p)
     s = state(p)
     ok(s['player']['hp']==s['player']['maxHp'] and p.evaluate('!profile.towerItems.potion && !profile.towerItems.spark'),
        'spark and potion applied and consumed once')
@@ -445,6 +454,7 @@ def skills(ui):
        and session(p)['size']==len(roles), 'replay after loss keeps elements and collection')
     p.evaluate('''() => localStorage.setItem(storageKey, JSON.stringify(words.map(e=>e.key)))''')
     p.reload()
+    enter_game(p)
     ui.click('#albumNav')
     ui.snap('full-album')
     assert p.locator('#albumCards .word-skill').count() == 24
@@ -467,6 +477,7 @@ def migration(ui):
        localStorage.setItem(clubKey,JSON.stringify(old));
     }''',old)
     p.reload()
+    enter_game(p)
     s=state(p)
     ok(not s['elements'] and s['question']==run['question'] and s['player']==run['player']
        and s['hand']==run['hand'] and p.locator(action('answer')).count()==len(run['question']['options']),
@@ -483,6 +494,7 @@ def migration(ui):
     buy(ui,'#tmLevel','balance()===58 && profile.towerElementLevels?.boost===1')
     ui.click('#tmBack')
     p.reload()
+    enter_game(p)
     ok(state(p)['hand']==s['hand'] and state(p)['question']==s['question']
        and p.evaluate("profile.towerSpend===20 && balance()===58 && profile.towerWordUpgradeRefund===40"),
        'new forge charge persists; reload neither grants a second refund nor alters a legacy hand')
@@ -495,6 +507,7 @@ def migration(ui):
         ui.click(action('endTurn'))
     ui.click(action('replay'))
     p.reload()
+    enter_game(p)
     s=state(p)
     ok(set(s['elements'])=={'boost','guard','strike'} and
        all(c['level']==int((c.get('element') or c['kind'])=='boost') and c.get('trait') for c in s['hand']) and
@@ -514,6 +527,7 @@ def rotation(ui):
       return keys;
     }''')
     p.reload()
+    enter_game(p)
     start=state(p)
     assert set(start['keys'])==set(previous) and set(start['elements'])=={'strike','guard'}
     ui.click('#marketNav')
@@ -552,6 +566,7 @@ def rotation(ui):
     ui.click(action('route','owl'))
     ui.click(action('advance',0))
     p.reload()
+    enter_game(p)
     s=state(p)
     ok(s['stage']==2 and set(s['elements'])==set(start['elements']) and set(s['keys'])==set(previous)|gained
        and p.evaluate('''()=>Object.values(readProfile().towerRun._cards)
@@ -582,6 +597,7 @@ def run(browser, url, name, flow, shots):
     try:
         print('Testing', name, flow.__name__, flush=True)
         pg.goto(url)
+        enter_game(pg)
         flow(ui)
         ok(not errors, 'no missing files, external requests, console or page errors', errors)
     except Exception:

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Browser validation: SVG scene guards for the current repository word index."""
+from entry import enter_game
 from smoke import local_page, launch, sync_playwright, pathlib, sys
 import json
 
@@ -13,6 +14,7 @@ def main(repo):
         pg.on('pageerror',lambda e:errors.append(str(e)))
         pg.set_default_timeout(120000)
         pg.goto(url)
+        enter_game(pg)
         res=pg.evaluate(r"""async()=>{
           const bad=[],external=[],dups=[],examples=[],counts={}, seen=new Map();
           const canon=svg=>svg.outerHTML.replace(/<(?:title|desc|text)\b[^>]*>.*?<\/(?:title|desc|text)>/gi,'')

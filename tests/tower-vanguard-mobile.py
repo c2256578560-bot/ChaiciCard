@@ -1,5 +1,6 @@
 """Check the 引锋 path with actual quiz taps and reload at narrow mobile widths."""
 from pathlib import Path
+from entry import enter_game
 from smoke import local_page, launch, sync_playwright, ok, width
 
 root = Path(__file__).resolve().parents[1]
@@ -10,8 +11,10 @@ with local_page(root / 'docs') as url, sync_playwright() as p:
         errors = []
         pg.on('pageerror', lambda err: errors.append(str(err)))
         pg.goto(url)
+        enter_game(pg)
         pg.evaluate("""() => localStorage.setItem(storageKey,JSON.stringify(['be','good','read','books','learn']))""")
         pg.reload()
+        enter_game(pg)
         def state():
             return pg.evaluate("readProfile().towerRun")
         def play(key):
@@ -32,6 +35,7 @@ with local_page(root / 'docs') as url, sync_playwright() as p:
         ok('下次命中 +2' in pg.locator('.ccq-play').inner_text(), 'feedback exposes +2 before next action')
         play('read')
         pg.reload()
+        enter_game(pg)
         ok(state()['question']['key'] == 'read' and state()['boost'] == 2, 'pending card and primed bonus survive reload')
         answer(False)
         missed = state()

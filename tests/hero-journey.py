@@ -1,5 +1,6 @@
 """Check navigation, profile-derived levels, every motion and real combat in isolated saves."""
 from pathlib import Path
+from entry import enter_game
 from smoke import local_page,launch,sync_playwright
 with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwright() as pw:
  browser=launch(pw)
@@ -9,6 +10,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   errors=[]
   a.on('pageerror',lambda e:errors.append(str(e)))
   a.goto(url)
+  enter_game(a)
   assert not a.locator('a[href*="watch"],video').count()
   assert a.locator('#dock button').count()==3
   a.click('#heroNav')
@@ -18,6 +20,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
    assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
   a.click('#chooseJob')
   a.reload()
+  enter_game(a)
   assert a.evaluate('Heroes.stats().id')==2
   a.click('#heroNav')
   assert a.evaluate("""()=>{let n=0; for(const p of ChaiciBattleCore.paths)for(const e of ChaiciBattleCore.elements){
@@ -38,9 +41,11 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
    localStorage.setItem(clubKey,JSON.stringify({...profile,days:{'2026-01-01':{fresh:[],correct:keys},'2026-01-05':{fresh:[],correct:[keys[0]]}}}));
   }""")
   a.reload()
+  enter_game(a)
   assert a.evaluate('[0,1,2].map(i=>Heroes.stats(i).level)')==[2,2,3]
   a.evaluate("localStorage.setItem(storageKey,JSON.stringify(['read','learn','english','market','books']))")
   a.reload()
+  enter_game(a)
   a.click('[data-battle-action="play"][data-value="read"]')
   choice=a.evaluate("()=>{const s=readProfile().towerRun;return s.question.options.indexOf(s._cards.read.meaning)}")
   a.click('[data-battle-action="answer"][data-value="%d"]'%choice)

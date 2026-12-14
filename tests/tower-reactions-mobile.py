@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from entry import enter_game
 from smoke import launch, local_page, ok, sync_playwright, width
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,7 @@ def page_for(browser, url, w):
     page.route('**/*', lambda r: r.continue_() if urlsplit(r.request.url).netloc
                == urlsplit(url).netloc else r.abort())
     page.goto(url)
+    enter_game(page)
     return page, errors
 
 
@@ -44,6 +46,7 @@ def seed(page, keys=STARTER, legacy=None):
       localStorage.setItem(clubKey, JSON.stringify(p));
     }''', {'keys': keys, 'legacy': legacy})
     page.reload()
+    enter_game(page)
     if not legacy and not action(page, 'play').count():
         action(page, 'start').tap()
 
@@ -87,6 +90,7 @@ def reactions(browser, url, w):
     ok(page.locator('.ccq-questionPath').count() > 0 and page.locator('.ccq-reactionNote').count() > 0,
        'question shows both path and currently possible reaction')
     page.reload()
+    enter_game(page)
     ok(save(page) == saved_question, 'pending new reaction question restores exactly')
     st = saved_question['run']
     q = st['question']

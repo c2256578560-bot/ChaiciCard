@@ -61,12 +61,25 @@ def main(p):
             tokens=max(result['examples'],key=lambda e:e['damage'])['tokens']
         for w in tokens: action('token',w).click()
         if record:take('sentence-01','.ccq-line')
+        page.evaluate("""()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=f=>{
+          if(f.name==='paint'){window.drawSpell=f;window.startSpell??=performance.now();return 0}
+          return raf(f)}}""")
         action('cast').click()
+        top()
+        for i in range(108):
+            page.evaluate("i=>drawSpell(startSpell+i*1000/60)",i)
+            page.screenshot(path=OUT/f'spell-{i:03}.jpg',quality=93)
         if record:take('sentence-02','.ccq-outcome' if state()['phase']!='turn' else '.ccq-feedback')
     def button(id): return page.locator('#'+id)
     def top(): page.evaluate("window.scrollTo(0,0)")
-    take('home')
-    page.get_by_role('button',name='去撕卡包').click()
+    page.wait_for_timeout(900)
+    take('title')
+    button('newGame').click()
+    for i in range(3):
+        page.click(f'[data-job="{i}"]')
+        page.wait_for_timeout(950)
+        take(f'hero{i}')
+    button('deploy').click()
     top()
     # Sample the live peel and flight on a fixed 60 Hz timeline.
     page.add_style_tag(content='.pack,.emblem,.foil-body:before{animation:none!important}')
@@ -93,74 +106,18 @@ def main(p):
     button('battleFromPack').click()
     assert {'read','books','learn','english'}<={c['key'] for c in state()['hand']}
     take('deck-00')
-    action('deck').click();take('deck-01','.ccq-deckTools')
-    action('cancel').click()
     play('read')
-    s=play('learn')
-    assert len(s.get('lastCombo',{}).get('joint',''))>0
-    take('joint','.ccq-feedback')
-    assert s['ultimateReady']
+    take('joint')
+    play('learn')
+    take('echo')
+    assert state()['ultimateReady']
     spell(True)
-    fight_until(lambda s:s['phase']!='turn')
-    assert state()['phase']=='victory'
-    take('route','.ccq-outcome')
-    action('route',state()['routes'][0]['id']).click()
-    action('advance',0).click()
-    s=state()
-    # Words from the starter pack demonstrate directed verb–noun resonance.
-    for _ in range(6):
-        s=state(); keys=[c['key'] for c in s['hand'] if c['cost']<=s['player']['energy']]
-        if {'read','books'}<=set(keys) and s['player']['energy']>=2:
-            play('read')
-            if state()['phase']=='turn' and action('play','books').is_enabled():
-                s=play('books')
-                assert s['lastCombo']['resonance']
-                take('echo','.ccq-feedback')
-                break
-        action('endTurn').click()
-    assert (OUT/'echo.jpg').is_file()
-    if state()['phase']=='turn':
-        if not any(c['cost']<=state()['player']['energy'] for c in state()['hand']):
-            action('endTurn').click()
-        s=state()
-        if s['phase']=='turn':
-            card=next(c for c in s['hand'] if c['cost']<=s['player']['energy'])
-            action('play',card['key']).click()
-            q=state()['question']
-            correct=state()['_cards'][q['key']]['meaning']
-            action('answer',next(i for i,opt in enumerate(q['options']) if opt!=correct)).click()
-            assert state()['lastAnswer']['correct'] is False
-    fight_until(lambda s:s['phase']!='turn',True)
-    assert state()['phase']=='victory'
-    action('route',state()['routes'][-1]['id']).click();action('advance',1).click()
-    take('boss-00')
-    fight_until(lambda s:s['enemy'].get('enraged') or s['phase']!='turn')
-    take('boss-01')
-    fight_until(lambda s:s['phase']!='turn',True)
-    assert state()['phase']=='complete'
-    take('boss-02','.ccq-outcome')
-    button('marketNav').click()
-    take('market-00','.tm-forge')
-    button('tmLevel').click()
-    page.wait_for_function("Object.values(profile.towerLevels||{}).some(n=>n>0)")
-    take('market-01','.tm-forge')
-    button('tmBuy-guard').click();page.wait_for_function("profile.towerItems?.guard===1")
-    take('market-02','.tm-shelf')
-    take('shiny-00','.tm-pack')
-    button('tmShiny').click();page.wait_for_function("profile.shinyPacks===1")
-    take('shiny-01','.tm-pack')
-    button('tmOpen').click();take('shiny-02','#stage')
-    button('studyNav').click();take('study-00')
-    if not page.locator('#mistakes').is_visible():
-        show_mistakes=page.locator('#study').get_by_role('button',name='查看错词')
-        if show_mistakes.count():show_mistakes.first.click()
-    if page.locator('#mistakes').is_visible():take('study-01','#mistakes')
-    button('albumNav').click();take('album-00')
-    take('album-01','#albumCards')
-    button('awardsNav').click();take('awards')
-    button('battleNav').click();top();take('end')
-    assert not errors, errors
-    (OUT/'capture-log.json').write_text(json.dumps({'createdBy':'mobile Chromium actual DOM interactions','screens':len(list(OUT.glob('*.jpg'))),'coins':state()['stats']['coins'],'errors':errors},ensure_ascii=False))
+    page.click('.brand')
+    button('loadGame').click()
+    take('save')
+    page.click('[data-back]')
+    button('trophies').click()
+    take('awards')
+    assert not errors,errors
     browser.close()
-with sync_playwright() as p:
-    main(p)
+with sync_playwright() as p:main(p)

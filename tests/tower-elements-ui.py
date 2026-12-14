@@ -1,5 +1,6 @@
 """Verify random floors, item management, quota and class matrix in disposable saves."""
 from pathlib import Path
+from entry import enter_game
 from smoke import launch,local_page,sync_playwright,width
 
 with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwright() as pw:
@@ -10,18 +11,21 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.goto(url)
+  enter_game(p)
   assert p.evaluate("""async()=>{
    const opened=[];
    for(let i=0;i<6;i++)opened.push(!!(await reservePack()));
    return [opened,remaining(),paidToday(),paidLimit]
   }""")==[[True]*5+[False],0,0,50]
   p.reload()
+  enter_game(p)
   assert p.evaluate('remaining()')==0
   p.evaluate("""()=>{
    localStorage.setItem(storageKey,JSON.stringify(words.map(w=>w.key)));
    localStorage.setItem(clubKey,JSON.stringify({...profile,towerItems:{spark:2,potion:1,guard:3}}))
   }""")
   p.reload()
+  enter_game(p)
   run=lambda:p.evaluate('readProfile().towerRun')
   first=run()
   assert first['randomPool'] and len(first['entries'])==15 and len(first['hand'])==5
@@ -41,6 +45,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   assert p.locator('[data-battle-action=useItem][data-value=potion]').is_disabled()
   p.click('[data-battle-action=useItem][data-value=spark]')
   p.reload()
+  enter_game(p)
   assert run()['belt']==['potion','spark'] and run()['spentSlots']==[1]
   assert run()['hand']==first['hand'] and run()['player']['energy']==4
   assert p.evaluate('readProfile().towerItems.spark')==1
@@ -52,6 +57,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   p.click('#battleNav')
   p.locator('[data-battle-action=play]').first.click()
   pending=run();p.reload()
+  enter_game(p)
   assert run()==pending
   p.click('#heroNav')
   p.click('#demoSpell')

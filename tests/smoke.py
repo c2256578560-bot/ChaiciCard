@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 from time import sleep
 from urllib.parse import urlsplit
 
+from entry import enter_game
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 
@@ -74,6 +75,7 @@ def run_one(browser,url,size,touch,baseline,shots):
     try:
         print('Testing',size,'touch' if touch else 'keyboard',flush=True)
         pg.goto(url);pg.wait_for_load_state('load');pg.wait_for_timeout(125)
+        enter_game(pg)
         ok(not errors,'page startup',errors)
         s=session(pg)
         ok(s['size']==0 and s['used']==0 and s['remaining']==5,'clean browser: 5 packs, 0 cards')
@@ -136,6 +138,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         ok(pg.locator('#skins img').evaluate_all('images=>images.every(i=>i.complete && i.naturalWidth>0)'),'market art loads')
         width(pg,'market')
         pg.reload();pg.wait_for_load_state('load')
+        enter_game(pg)
         news=session(pg)
         ok(news['size']==5 and news['remaining']==4 and news['used']==1 and set(news['saved'])==set(s['saved']),'refresh retains progress')
         if not baseline:

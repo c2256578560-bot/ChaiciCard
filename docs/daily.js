@@ -230,5 +230,3 @@ updateQuota();
 window.addEventListener('storage',updateQuota);
 window.addEventListener('focus',updateQuota);
 setInterval(updateQuota,30000);
-
-document.addEventListener('DOMContentLoaded',()=>show('battle'),{once:true});

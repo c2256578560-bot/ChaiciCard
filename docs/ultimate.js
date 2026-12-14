@@ -2,7 +2,7 @@
 // The renderer observes a committed cast and never mutates the underlying run.
 window.spellShow=function(field,sentence,job){
  if(!field)return;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=reducedMotion.matches;
  field.querySelector('.nova')?.remove();
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
  if(!g)return;

@@ -1,6 +1,7 @@
 """Offline notebook UI smoke and migration tests. Set CHROMIUM_BIN if needed."""
 import pathlib
 import sys
+from entry import enter_game
 from smoke import launch,local_page,width,sync_playwright
 
 def run(b,url,size):
@@ -10,6 +11,7 @@ def run(b,url,size):
     pg.on('pageerror', lambda e:errors.append(str(e)))
     pg.set_default_timeout(5000)
     pg.goto(url)
+    enter_game(pg)
     pg.locator('#studyNav').click()
     pg.locator('#tsStart').wait_for(state='visible')
     width(pg,'empty study')
@@ -26,6 +28,7 @@ def run(b,url,size):
       localStorage.setItem(clubKey, JSON.stringify(p));
     }""")
     pg.reload()
+    enter_game(pg)
     pg.locator('#studyNav').click()
     pg.locator('#tsStart').wait_for(state='visible')
     width(pg,'study with errors')
@@ -86,6 +89,7 @@ def run(b,url,size):
     pg.locator('#planForm button').click()
     width(pg,'study target edit')
     pg.reload()
+    enter_game(pg)
     pg.locator('#studyNav').click()
     assert pg.locator('#newGoal').input_value()=='7'
     assert pg.locator('#reviewGoal').input_value()=='8'

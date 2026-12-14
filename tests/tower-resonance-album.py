@@ -1,5 +1,6 @@
 """Browser integration: rename, independent type filter, reaction partners and ice packs."""
 from pathlib import Path
+from entry import enter_game
 from smoke import local_page, launch, sync_playwright, ok, width
 
 with local_page(Path(__file__).resolve().parents[1]/'docs') as url, sync_playwright() as p:
@@ -8,11 +9,13 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url, sync_playwri
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
+    enter_game(page)
     ok(page.title()=='词界回响 · 单词塔','new display name without moving webpage')
     page.evaluate('''()=>{
       localStorage.setItem(storageKey, JSON.stringify(['read','learn','books','good','change','climate','still']));
     }''')
     page.reload()
+    enter_game(page)
     page.locator('#homeNav').click()
     page.locator('#albumNav').click()
     page.locator('#albumKind').select_option('strike')

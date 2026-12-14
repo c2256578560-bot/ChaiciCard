@@ -1,6 +1,7 @@
 """Local-only Playwright checks; CHROMIUM_BIN=/path/to/chromium python tests/tower-album.py."""
 from pathlib import Path
 import os
+from entry import enter_game
 from smoke import launch, local_page, width, sync_playwright
 
 def run(browser,url,w):
@@ -13,6 +14,7 @@ def run(browser,url,w):
         if os.getenv('ALBUM_SHOTS'):
             pg.screenshot(path=str(Path(os.environ['ALBUM_SHOTS'])/f'album-{name}-{w}.png'))
     pg.goto(url)
+    enter_game(pg)
     pg.click('#homeNav')
     pg.click('#albumNav')
     assert not errors,errors
@@ -23,6 +25,7 @@ def run(browser,url,w):
     assert pg.is_visible('#home')
     pg.evaluate("localStorage.setItem(storageKey,JSON.stringify(['read']))")
     pg.reload()
+    enter_game(pg)
     pg.click('#homeNav')
     pg.click('#albumNav')
     pg.click('#albumCards [data-key=read] .ta-pair-open')
@@ -37,6 +40,7 @@ def run(browser,url,w):
         profile.towerElementLevels={strike:2};save();
     }""")
     pg.reload()
+    enter_game(pg)
     pg.click('#homeNav')
     pg.click('#albumNav')
     assert pg.locator('#albumCards article').count()==9
@@ -100,6 +104,7 @@ def run(browser,url,w):
     assert run['randomPool'] and len(run['entries'])==9 and len(run['hand'])==5
     pg.evaluate('''() => localStorage.setItem(storageKey,JSON.stringify(words.map(w=>w.key)))''')
     pg.reload()
+    enter_game(pg)
     pg.click('#homeNav')
     pg.click('#albumNav')
     assert pg.locator('#albumCards .card').count()==24

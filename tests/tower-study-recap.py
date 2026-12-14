@@ -1,6 +1,7 @@
 """Local study regression: filtered sprints, correction, interruption and gold."""
 import pathlib
 import sys
+from entry import enter_game
 from smoke import launch, local_page, width, sync_playwright
 
 
@@ -14,6 +15,7 @@ def run(browser, url, size):
     pg.on('pageerror', lambda e: errors.append(e.stack))
     pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
     pg.goto(url)
+    enter_game(pg)
     pg.evaluate("""()=>{
       const keys=['books','learn','english','read','think','students','questions','ja/水'];
       localStorage.setItem(storageKey,JSON.stringify(keys));
@@ -27,6 +29,7 @@ def run(browser, url, size):
       localStorage.setItem(clubKey,JSON.stringify(p));
     }""")
     pg.reload()
+    enter_game(pg)
     loc = pg.locator
     loc('#studyNav').click()
     loc('#tsStart').click()
@@ -110,6 +113,7 @@ def run(browser, url, size):
     loc('#tsFollow').click()
     loc('#battle').wait_for()
     pg.reload()
+    enter_game(pg)
     loc('#studyNav').click()
     assert loc('#tsRecap').is_hidden()
     assert pg.evaluate("""!profile.history.read.wrong && !profile.history.read.recall.failed &&

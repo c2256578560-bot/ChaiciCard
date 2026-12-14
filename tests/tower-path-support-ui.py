@@ -1,6 +1,7 @@
 """320×640 touch-mode browser regression for the 调律 combat path."""
 from pathlib import Path
 from urllib.parse import urlsplit
+from entry import enter_game
 from smoke import local_page, launch, sync_playwright, ok, width
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +14,7 @@ with local_page(ROOT / 'docs') as url, sync_playwright() as pw:
     page.route('**/*', lambda route: route.continue_() if
                urlsplit(route.request.url).netloc == urlsplit(url).netloc else route.abort())
     page.goto(url)
+    enter_game(page)
     key = page.evaluate("""() => {
       const core=ChaiciBattleCore, holders=['read','learn','books','english'];
       const e=words.find(e=>e.deck==='cet4' && !holders.includes(e.key) &&
@@ -21,6 +23,7 @@ with local_page(ROOT / 'docs') as url, sync_playwright() as pw:
       return e.key;
     }""")
     page.reload()
+    enter_game(page)
     play = page.locator(f'[data-battle-action=play][data-value="{key}"]')
     play.wait_for()
     ok(play.get_attribute('data-element') == 'strike' and

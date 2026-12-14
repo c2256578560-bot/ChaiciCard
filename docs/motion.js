@@ -1,6 +1,7 @@
 const pack = $('pack');
 const seal = pack.querySelector('.foil-head');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const reducedMotion = {get matches(){return systemMotion.matches || document.body.classList.contains('quiet')}};
 const wait = ms => new Promise(resolve => setTimeout(resolve,reducedMotion.matches ? 0 : ms));
 const easeOut = 'cubic-bezier(.19,.84,.21,1)';
 const animate = (node,frames,duration,delay=0,easing=easeOut) =>
