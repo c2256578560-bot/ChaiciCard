@@ -136,7 +136,7 @@ function renderAlbum() {
     return learningFilter === 'all' || learned.has(entry.key) === (learningFilter === 'learned');
   });
   if(window.ChaiciTowerAlbum) list=window.ChaiciTowerAlbum.select(list);
-  $('progressText').textContent = `已收集 ${collection.size} / ${words.length} 个单词 · 已学过 ${learned.size} 个`;
+  $('progressText').textContent = `已收集 ${collection.size} / ${words.length} 张词卡 · 已学过 ${learned.size} 个`;
   $('progress').max = words.length;
   $('progress').value = collection.size;
   const pages = Math.max(1, Math.ceil(list.length / albumPageSize));
@@ -377,6 +377,6 @@ $('albumNav').addEventListener('click', () => {
   renderAlbum();
   show('album');
 });
-$('rules').textContent = '四、六级词卡按学习难度和阅读价值分档。SSR 核心难点、SR 进阶、R 常用、N 基础。标星后个人权重至少提高 12 倍，不改变稀有度。抽卡优先新词，也会复习标星和错词。战斗从收藏中加权抽取，刚出现或已掌握的词降权。每包 5 张不重复，每日共享 5 个免费包。';
+$('rules').textContent = '四、六级词卡按学习难度和阅读价值分档。SSR 核心难点、SR 进阶、R 常用、N 基础。考频不参与计算。标星提权，卡阶不变，也不保证抽到。开包优先新词，兼顾错词和到期词。战斗只用已收藏的卡，近期出场和已掌握的基础词降权。词组默认不参战，开启后下场生效。每包 5 张不重复，单词和词组共享每日 5 个免费包及 50 包付费上限。';
 refreshCount();
 

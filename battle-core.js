@@ -484,6 +484,7 @@
         return {key,word,ipa,deck,meaning,tier};
       }),
       _cards:pool, _meanings:meanings,
+      ...(randomPool && options.weights ? {floorWeights:Object.fromEntries(keys.map(k=>[k,options.weights[k]||1]))} : {}),
       ...(randomPool ? {randomPool:true,elements:[...new Set(keys.map(k=>element(valid.get(k))))]} :
         equipped ? {elements:options.elements.slice()} : {})
     };

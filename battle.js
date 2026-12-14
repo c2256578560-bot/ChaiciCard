@@ -290,7 +290,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       } catch(err) {
         if(!(err instanceof RangeError)) throw err;
         if(!state)empty();
-        fail(err.message);return;
+        fail(owned().length<5?'可出战的词卡不足 5 张。请在抽卡页开启词组混入，或补充单词卡。':err.message);return;
       }
       if(!commit(next)){if(!state)empty();return;}
       mode=flavor=lastSpell=lastChain=routeId=spireBookmark=''; damage=0; mapOpen=false;
@@ -300,7 +300,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const prev=state;
       if(prev.phase==='turn') rememberHand();
       if(['endTurn','advance','advanceSpire'].includes(verb)) handOffset=handTop=0;
-      if(verb==='endTurn'&&prev.randomPool)params.push({weights:getWeights(prev.entries)});
+      // A saved floor keeps its selection odds. Legacy hands finish their existing draw pile.
+      if(verb==='endTurn'&&prev.randomPool && prev.floorWeights)params.push({weights:prev.floorWeights});
       if(verb==='advance') params.push({entries:owned(),...sampling()});
       if(verb==='advanceSpire') params.push({entries:owned(),...sampling(),bookmark:spireBookmark||'edge'});
       let next;
@@ -308,7 +309,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       try { next=verb==='signature'?(global.TowerSignatures?.use(prev,...params)||prev):core[verb](prev,...params); }
       catch(err) {
         if(!['advance','advanceSpire'].includes(verb) || !(err instanceof RangeError)) throw err;
-        fail(err.message);return;
+        fail(owned().length<5?'可出战的词卡不足 5 张。请在抽卡页开启词组混入，或补充单词卡。':err.message);return;
       }
       if(next===prev) {
         if(verb==='useItem') fail('现在用不了这件道具。');
@@ -994,7 +995,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       world.append(stars);
       const note=node('div','intro');
       note.append(node('h2','emptyTitle','第一场战斗，从一包词卡开始'),
-        node('p','hint','集齐 5 个不同的词即可进塔，难点和标星词优先。'),
+        node('p','hint',byKey.size>=5?'已收藏词组。前往抽卡页勾选「词组混入战斗」，或收集 5 张单词卡。':'集齐 5 张可出战的词卡即可进塔，难点和标星词优先。'),
         control('primary','去撕卡包','pack',goHome,null,'pouch'));
       const steps=node('div','steps');
       for(const [sign,head,desc] of [['book','加权出牌','标星优先，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {

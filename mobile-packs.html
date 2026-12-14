@@ -84,6 +84,31 @@ async function test(){
  await breakAttack(true);
  const hp=run().player.hp;click(action('endTurn'));
  check(run().player.hp===hp,'打断后无伤');
+ await load(new Map(initial));
+ for(let n=0;n<2;n++){
+   const card=get('.ccq-word:enabled');click(card);
+   const pending=run().question;
+   click(action('answer')+'[data-value="'+pending.options.indexOf(w.PhraseMap.get(pending.key).word)+'"]');
+ }
+ click(action('ultimate'));
+ const bank=w.ChaiciTowerSentence.bank(run()),example=bank.examples[0];
+ for(const token of example.tokens)click([...d.querySelectorAll('.ccq-token')].find(e=>e.dataset.value===token));
+ await sleep(150);
+ check(visible(action('cast')),'整组造句 · 施放未遮挡');
+ click(action('cast'));
+ check(run().lastUltimate?.damage===example.damage,'搭配奥义一次计伤');
+ await load(new Map(initial));
+ click('.ccq-word:enabled');
+ const pending=run().question;
+ click(action('answer')+'[data-value="'+pending.options.findIndex(t=>t!==w.PhraseMap.get(pending.key).word)+'"]');
+ click('#studyNav');await sleep(80);click('#wrongNav');
+ const star=get('.ts-entry [data-star-key]');
+ const was=!!profile().history[pending.key].starred;
+ click(star);
+ check(star.dataset.starKey===pending.key && !!profile().history[pending.key].starred!==was,'词组错词本标星');
+ click('.ts-entry [data-retry]');
+ get('#quizAnswer').value=w.PhraseMap.get(pending.key).word;click('#quizCheck');
+ check(get('#quizFeedback').classList.contains('correct'),'词组整组拼写复习');
  await load(initial);
  const loss=w.ChaiciBattleCore.forecast(run()).loss,old=run().player.hp;
  await breakAttack(false);click(action('endTurn'));
