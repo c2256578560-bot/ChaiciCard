@@ -169,9 +169,16 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     notice.setAttribute('role','alert');
     root.replaceChildren(heading,notice,body);
     let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='';
-    let lastSpell='', lastChain='', spireBookmark='', mapOpen=false, handOffset=0;
+    let lastSpell='', lastChain='', spireBookmark='', mapOpen=false, handOffset=0, handTop=0;
     const smallScreen=matchMedia('(max-width: 820px)');
     const fixedArena=()=>smallScreen.matches && !!root.dataset.combat;
+    const portraitHand=matchMedia('(max-width: 820px) and (orientation: portrait)');
+    function rememberHand() {
+      const pane=body.querySelector('.ccq-workbench');
+      if(!fixedArena()||!pane)return;
+      if(portraitHand.matches)handTop=pane.scrollTop;
+      else handOffset=pane.querySelector('.ccq-hand')?.scrollLeft||0;
+    }
     const elements=new Map(core.elements.map(e=>[e.id,e]));
     const paths=new Map((core.paths||[]).map(p=>[p.id,p]));
     const elementOfCard=c=>elements.get(c?.element||c?.kind);
@@ -291,8 +298,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     }
     function move(verb,...params) {
       const prev=state;
-      if(fixedArena() && prev.phase==='turn') handOffset=body.querySelector('.ccq-hand')?.scrollLeft||0;
-      if(['endTurn','advance','advanceSpire'].includes(verb)) handOffset=0;
+      if(prev.phase==='turn') rememberHand();
+      if(['endTurn','advance','advanceSpire'].includes(verb)) handOffset=handTop=0;
       if(verb==='advance') params.push({entries:owned(),...sampling()});
       if(verb==='advanceSpire') params.push({entries:owned(),...sampling(),bookmark:spireBookmark||'edge'});
       let next;
@@ -335,6 +342,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       }else window.Heroes.perform(field,verb==='answer'?next.previous:null,flavor);
     }
     function switchMode(next) {
+      if(next==='sentence') rememberHand();
       mode=next; flavor=lastSpell=lastChain=notice.textContent=''; damage=0;
       render(); focusPanel();
     }
@@ -637,9 +645,11 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       play.append(container,after);
       const intro=global.ChaiciTowerIntro;
       intro?.setHero(root);
-      const head=node('div','turn');
-      head.append(node('h2','turnTitle','第 '+state.turn+' 回合'),stat('bolt','能量 '+state.player.energy+' / '+state.player.maxEnergy));
-      container.append(head);
+      const summary=node('div','portraitHandBar'),head=node('div','turn');
+      const count=node('span','portraitHandCount','手牌 '+state.hand.length+' 张');
+      head.append(node('h2','turnTitle','第 '+state.turn+' 回合'),count,stat('bolt','能量 '+state.player.energy+' / '+state.player.maxEnergy));
+      summary.append(head);
+      container.append(summary);
       const hand=node('div','hand');
       const lesson=!!intro?.active(state);
       const priority=c=>({read:0,books:1,learn:2,english:3})[c.key]??4;
@@ -647,12 +657,16 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       cards.forEach(card=>hand.append(playCard(card)));
       intro?.inspect(container,head,hand,state);
       hand.setAttribute('role','group');
-      hand.setAttribute('aria-label',fixedArena()&&cards.length>2?'手牌 · 可横向滑动':'手牌');
+      hand.setAttribute('aria-label','手牌，共 '+cards.length+' 张');
       const handHint=node('span','handHint','横滑手牌 ↔');
       handHint.hidden=cards.length<=2;
       handHint.setAttribute('aria-hidden','true');
       container.append(handHint,hand);
-      if(handOffset)requestAnimationFrame(()=>{if(hand.isConnected && fixedArena())hand.scrollLeft=handOffset});
+      if(handOffset||handTop)requestAnimationFrame(()=>{
+        if(!hand.isConnected||!fixedArena())return;
+        if(portraitHand.matches)container.scrollTop=handTop;
+        else hand.scrollLeft=handOffset;
+      });
       const hasMoves=state.hand.some(card=>card.cost<=state.player.energy);
       if(flavor) feedback(container);
       else if(!intro?.active(state)) {
@@ -687,7 +701,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       after.append(ultimate,end);
       intro?.guide(play,hand,state,end,ultimate);
       const lessonBanner=play.querySelector('.ccq-lesson');
-      if(lessonBanner)container.prepend(lessonBanner);
+      if(lessonBanner)summary.append(lessonBanner);
       if(state.previous && !intro?.active(state)) {
         const prev=byKey.get(state.previous.key)||state.previous;
         const desc=[prev.word,elementOfCard(state.previous)?.name,pos(prev)].filter(Boolean).join(' · ');
@@ -1034,7 +1048,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       byKey=new Map(getEntries().map(e=>[e.key,e]));
       const saved=loadRun();
       notice.textContent='';
-      flavor=mode=lastChain=lastSpell=spireBookmark='';damage=0;mapOpen=false;handOffset=0;
+      flavor=mode=lastChain=lastSpell=spireBookmark='';damage=0;mapOpen=false;handOffset=handTop=0;
       if(saved?.spire && (!global.TowerStatus||!global.TowerSpireUI||!global.TowerSpire||!global.TowerBestiary?.monsters?.length||!validRun(saved))) {
         state=null;delete root.dataset.combat;top();body.replaceChildren();
         fail('暂时读不了这份远征存档，进度没有被覆盖。试着刷新页面，或从设置确认重开。');
