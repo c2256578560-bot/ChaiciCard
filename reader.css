@@ -42,3 +42,11 @@
 .expanded-word .specimen i{z-index:2;pointer-events:none}
 .expanded-word .specimen:after{opacity:.55}
 @media(max-width:520px){.bar{padding-inline:9px;gap:4px}.brand{font-size:13px;gap:4px;white-space:nowrap}.brand>span{width:24px;height:24px}.bar nav{gap:1px}.bar nav button{padding-inline:4px}}
+
+/* Long headwords and IPA must fit beside the audio control. */
+.card h2[lang="en-US"],.expanded-word.card .word-content,.expanded-word.card p{
+  min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+@media(max-width:480px){
+  .expanded-word.card h2[lang="en-US"]{font-size:clamp(21px,6.5vw,28px);line-height:1.18}
+}
