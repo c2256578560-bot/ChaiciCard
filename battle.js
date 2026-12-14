@@ -734,6 +734,14 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     function composer(container) {
       global.ChaiciTowerIntro?.setHero(root);
       paneTitle(container,'造句奥义');
+      const foe=state.enemy, hero=state.player;
+      const summary=node('div','spellStatus');
+      summary.setAttribute('aria-label','当前战况');
+      summary.append(
+        node('span','spellStat',foe.name+' '+Math.max(0,foe.hp)+'/'+foe.maxHp),
+        node('span','spellStat','我方 '+hero.hp+'/'+hero.maxHp+(hero.block?' · 盾 '+hero.block:''))
+      );
+      container.append(summary);
       const opts={entries:state.entries,correctKeys:state.correctKeys};
       const bank=sentence.bank(opts), tokens=[];
       const line=node('div','line');
@@ -763,6 +771,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const tray=node('div','spellTray');
       tray.append(line,verdict,actions);container.append(tray);
       const bankPanel=node('div','spellBank');
+      bankPanel.setAttribute('role','group');
+      bankPanel.setAttribute('aria-label','造句词库');
       container.append(bankPanel);
       function row(values,title,type) {
         const row=node('div','tokens'); row.dataset.kind=type;
@@ -962,7 +972,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         const stage=scene();
         body.replaceChildren(stage,play);
         const guide=stage.querySelector('.ccq-enemyGuide');
-        if(guide && fixedArena())(play.querySelector('.ccq-workbench')||play).append(guide);
+        if(guide && fixedArena() && phase!=='sentence')(play.querySelector('.ccq-workbench')||play).append(guide);
         if(state.spire && mapOpen)body.append(spireMap(true));
       }
     }
