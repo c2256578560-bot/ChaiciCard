@@ -20,6 +20,13 @@ function fullCard(entry,practice=true){
     line('div',example).lang=decks[entry.deck].voice;
     line('p',translation);
   }
+  if(entry.phrase){
+    line('b','试卷转录 · 非官方');
+    for(const ref of entry.sources){
+      const link=line('a',ref.label);
+      link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';
+    }
+  }
   card.querySelector('.rank').before(content);
   const art=card.querySelector('.specimen');
   for(let i=0;i<9;i++){

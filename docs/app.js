@@ -12,6 +12,7 @@ decks.cet6.rows.forEach(([word,ipa,meaning,phrase,example,translation],index) =>
     tier:englishTier(word),
     study:[phrase?'常用搭配':'拼写提示',phrase || (n+' 个字母 · 首字母 '+word[0]),example,translation]});
 });
+for(const p of globalThis.PhraseBook||[])words.push({...p,tier:tiers[p.band]});
 const $ = id => document.getElementById(id);
 const storageKey = 'cet4-packs-collection-v1';
 const learnedKey = 'cet4-packs-learned-v1';
@@ -62,13 +63,14 @@ function show(name, options) {
 function buildCard(entry, review = true) {
   const card = document.createElement('article');
   card.className = `card ${entry.tier.id.toLowerCase()}`;
+  if(entry.phrase)card.classList.add('phrase-card');
   card.tabIndex = -1;
   const top = document.createElement('div');
   top.className = 'card-top';
   const badge = document.createElement('b');
   badge.textContent = entry.tier.id;
   const label = document.createElement('span');
-  label.textContent = entry.tier.label;
+  label.textContent = (entry.phrase?'词组 · ':'')+entry.tier.label;
   top.append(badge, label);
   const title = document.createElement('h2');
   title.lang = decks[entry.deck].voice;
@@ -134,7 +136,7 @@ function renderAlbum() {
     return learningFilter === 'all' || learned.has(entry.key) === (learningFilter === 'learned');
   });
   if(window.ChaiciTowerAlbum) list=window.ChaiciTowerAlbum.select(list);
-  $('progressText').textContent = `已收集 ${collection.size} / ${words.length} 个单词 · 已学过 ${learned.size} 个`;
+  $('progressText').textContent = `已收集 ${collection.size} / ${words.length} 张词卡 · 已学过 ${learned.size} 个`;
   $('progress').max = words.length;
   $('progress').value = collection.size;
   const pages = Math.max(1, Math.ceil(list.length / albumPageSize));
@@ -169,7 +171,7 @@ function openQuiz(entry, opener) {
     if (/^(n|v|vt|vi|adj|adv|prep|conj|pron|art|num|aux|interj|det|int)$/i.test(text)) return text;
     return '_____';
   });
-  $('quizForm').querySelector('label').textContent = '根据释义，输入英文单词';
+  $('quizForm').querySelector('label').textContent = entry.phrase?'根据释义，拼写整组搭配':'根据释义，输入英文单词';
   $('quizAnswer').lang=decks[entry.deck].voice;
   $('quizAnswer').value = '';
   $('quizAnswer').disabled = false;
@@ -185,7 +187,7 @@ $('quizForm').addEventListener('submit', event => {
   event.preventDefault();
   if ($('quizAnswer').disabled) return;
   const answer = $('quizAnswer').value.trim().toLowerCase();
-  const correct = answer.normalize('NFC') === quizEntry.word.toLowerCase().normalize('NFC');
+  const correct = answer.replace(/\s+/g,' ').normalize('NFC') === quizEntry.word.toLowerCase().normalize('NFC');
   $('quizFeedback').textContent = correct ? '拼对了，已标记为「已学过」。' : '拼写还不对，再试一次。';
   $('quizFeedback').className = correct ? 'correct' : 'incorrect';
   if (!correct) {
@@ -265,6 +267,11 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     return false;
   }
   const previous=fresh.towerRun;
+  const result=next?.breakResult;
+  if(result && !result.correct && previous?.phase==='turn' &&
+    previous.breakResult?.slot!==result.slot){
+    (fresh.gapErrors ||= {})[result.id]=true;
+  }
   const journal=window.TowerLoreJournal;
   if(journal){
     const lore=journal.award(getTowerLore(fresh),previous,next);
@@ -370,6 +377,6 @@ $('albumNav').addEventListener('click', () => {
   renderAlbum();
   show('album');
 });
-$('rules').textContent = '四、六级词卡按学习难度和阅读价值分档。SSR 核心难点、SR 进阶、R 常用、N 基础。标星后个人权重至少提高 12 倍，不改变稀有度。抽卡优先新词，也会复习标星和错词。战斗从收藏中加权抽取，刚出现或已掌握的词降权。每包 5 张不重复，每日共享 5 个免费包。';
+$('rules').textContent = '四、六级词卡按学习难度和阅读价值分档。SSR 核心难点、SR 进阶、R 常用、N 基础。考频不参与计算。标星提权，卡阶不变，也不保证抽到。开包优先新词，兼顾错词和到期词。战斗只用已收藏的卡，近期出场和已掌握的基础词降权。词组默认不参战，开启后下场生效。每包 5 张不重复，单词和词组共享每日 5 个免费包及 50 包付费上限。';
 refreshCount();
 

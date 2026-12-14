@@ -17,7 +17,7 @@ def run(b,url,mobile):
     def values(sel):
         return pg.locator(sel+' option').evaluate_all('opts=>opts.map(o=>o.value)')
     assert values('#deckSelect')==['cet4','cet6']
-    assert pg.evaluate('words.length===5241 && choosePack("fr",{},"").length===0')
+    assert pg.evaluate('words.filter(e=>!e.phrase).length===5241 && PhraseBook.length===200 && choosePack("fr",{},"").length===0')
     for deck in ['cet4','cet6']:
         pg.locator('#marketNav').click()
         pg.locator('#deckShop button').nth(int(deck=='cet6')).click()

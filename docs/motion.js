@@ -194,6 +194,7 @@ async function openPack(fromDrag=false){
   document.body.classList.add('dealing');
   document.querySelector('header').inert=true;
   $('deckSelect').disabled=true;
+  $('packType').disabled=true;
   $('elementPackSelect').disabled=true;
   pack.setAttribute('aria-busy','true');
   makeStrip();
@@ -239,6 +240,7 @@ async function openPack(fromDrag=false){
   result.inert=false;
   document.querySelector('header').inert=false;
   $('deckSelect').disabled=false;
+  $('packType').disabled=false;
   $('elementPackSelect').disabled=false;
   pack.removeAttribute('aria-busy');
   document.body.classList.remove('dealing','unsealed');

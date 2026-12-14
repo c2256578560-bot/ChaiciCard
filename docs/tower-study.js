@@ -154,7 +154,7 @@
         <select id="tsSource" aria-label="筛选错词来源"><option value="">全部来源</option><option value="battle">战斗答错</option><option value="spelling">拼写失误</option></select>
       </div>
       <div class="ts-meta"><span id="tsCount" role="status"></span><button type="button" id="tsReset">清除筛选</button></div>`;
-    book.append(list);
+    book.append(node('div','gaps'),list);
     const pager=node('div','pager'); pager.id='tsPager';
     pager.innerHTML='<button type="button" id="tsPrev">上页</button><span id="tsPage"></span><button type="button" id="tsNext">下页</button>';
     book.append(pager);
@@ -239,7 +239,7 @@
       info.push(hist(entry).due<=dayKey() ? '已到期' : hist(entry).due.slice(5)+' 复习');
     }
     if (info.length) source.append(node('span',null,info.join(' · ')));
-    summary.append(title,source);
+    summary.append(title,starButton(entry),source);
     const retry=node('button','retry',hist(entry).wrong?'再练一次':'练拼写');
     retry.type='button';retry.dataset.retry=entry.key;
     retry.setAttribute('aria-label',retry.textContent+'：'+entry.word);
@@ -264,7 +264,29 @@
     for (const tab of $('studyTiles').querySelectorAll('[data-mode]')) {
       const key=tab.dataset.mode;
       tab.setAttribute('aria-pressed',String(mode===key));
-      tab.querySelector('strong').textContent=pools[key].length;
+      tab.querySelector('strong').textContent=pools[key].length+(key==='wrong'?Object.keys(profile.gapErrors||{}).length:0);
+    }
+    const gaps=$('mistakes').querySelector('.ts-gaps');
+    gaps.replaceChildren();
+    const errors=host.Gaps?.rows.filter(q=>profile.gapErrors?.[q.id])||[];
+    gaps.hidden=mode!=='wrong'||!errors.length;
+    if(!gaps.hidden){
+      gaps.append(node('b',null,'断句错题 · 换语境再练'));
+      for(const row of errors){
+        const button=node('button',null,row.category+' · '+row.id.slice(1));
+        button.type='button';
+        button.onclick=()=>host.openGap(host.Gaps.present(row,Date.now(),true),'错词本 · 换句练习',(_,ok)=>{
+          if(ok){
+            const fresh=readProfile();
+            if(fresh.gapErrors)delete fresh.gapErrors[row.id];
+            try{localStorage.setItem(clubKey,JSON.stringify(fresh));}
+            catch{return false;}
+            profile=fresh;paint();
+          }
+          return true;
+        });
+        gaps.append(button);
+      }
     }
     $('tsTitle').textContent=modes[mode];
     $('tsTip').textContent=tips[mode];
@@ -306,7 +328,7 @@
       learned:owned.filter(e=>learned.has(e.key))
     };
     if ($('study').hidden) {
-      mode=pools.wrong.length?'wrong':pools.due.length?'due':pools.learning.length?'learning':'wrong';
+      mode=(pools.wrong.length||Object.keys(profile.gapErrors||{}).length)?'wrong':pools.due.length?'due':pools.learning.length?'learning':'wrong';
       reset();
     }
     const day=today();

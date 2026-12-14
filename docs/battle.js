@@ -246,7 +246,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       guide.append(matrix,list);
       return guide;
     }
-    const owned=()=>[...byKey.values()];
+    const owned=()=>[...byKey.values()].filter(e=>!e.phrase||document.getElementById('mixPhrases')?.checked);
     const page=()=>state?.stage||1;
     const sampling=()=>({randomPool:true,weights:getWeights(owned()),elementLevels:getElementLevels(),heroPower:window.Heroes.stats().power});
     const pos=e=>combos?.posLabel(e)||'';
@@ -290,7 +290,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       } catch(err) {
         if(!(err instanceof RangeError)) throw err;
         if(!state)empty();
-        fail(err.message);return;
+        fail(owned().length<5?'可出战的词卡不足 5 张。请在抽卡页开启词组混入，或补充单词卡。':err.message);return;
       }
       if(!commit(next)){if(!state)empty();return;}
       mode=flavor=lastSpell=lastChain=routeId=spireBookmark=''; damage=0; mapOpen=false;
@@ -300,7 +300,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const prev=state;
       if(prev.phase==='turn') rememberHand();
       if(['endTurn','advance','advanceSpire'].includes(verb)) handOffset=handTop=0;
-      if(verb==='endTurn'&&prev.randomPool)params.push({weights:getWeights(prev.entries)});
+      // A saved floor keeps its selection odds. Legacy hands finish their existing draw pile.
+      if(verb==='endTurn'&&prev.randomPool && prev.floorWeights)params.push({weights:prev.floorWeights});
       if(verb==='advance') params.push({entries:owned(),...sampling()});
       if(verb==='advanceSpire') params.push({entries:owned(),...sampling(),bookmark:spireBookmark||'edge'});
       let next;
@@ -308,7 +309,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       try { next=verb==='signature'?(global.TowerSignatures?.use(prev,...params)||prev):core[verb](prev,...params); }
       catch(err) {
         if(!['advance','advanceSpire'].includes(verb) || !(err instanceof RangeError)) throw err;
-        fail(err.message);return;
+        fail(owned().length<5?'可出战的词卡不足 5 张。请在抽卡页开启词组混入，或补充单词卡。':err.message);return;
       }
       if(next===prev) {
         if(verb==='useItem') fail('现在用不了这件道具。');
@@ -399,6 +400,19 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const attackLabel=debuffed&&e.intent.damage ? e.intent.label.replace(/(攻击|蓄力) \d+/,(_,tag)=>tag+' '+Math.max(0,e.intent.damage-2))+' · 虚弱' : e.intent.label;
       const intent=node('div','intent', e.hp<=0?'已击败 · +'+(e.coins||0)+' 金币':'意图 · '+attackLabel);
       intent.dataset.kind=e.intent.kind;
+      const gap=global.Gaps?.get(state);
+      if(gap && !mode){
+        const btn=control('break','断句 · 1 能量','interrupt',()=>{
+          const before=state;
+          global.openGap(gap,'断句 · '+attackLabel+' · 消耗 1 能量',i=>{
+            if(state!==before)return false;
+            move('interrupt',i);
+            return state!==before && state.breakResult?.slot===gap.slot;
+          });
+        });
+        btn.disabled=state.player.energy<1;
+        intent.append(btn);
+      }
       const landscape=scenery(e.zone==null?stage:Math.min(e.zone+1,3),e.id,e.enraged);
       if(flavor==='hit' && state.previous) {
         const burst=node('span','burst');burst.dataset.kind=state.previous.kind;
@@ -442,6 +456,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     function playCard(card) {
       const entry=byKey.get(card.key)||card;
       const b=control('word',null,'play',()=>move('play',card.key),card.key);
+      if(entry.phrase)b.dataset.phrase='true';
       b.dataset.kind=card.kind;
       const head=node('span','wordtop');
       const lv=card.level||0;
@@ -735,8 +750,9 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const notes=node('div','questionNotes');
       const card=state.hand.find(c=>c.key===q.key);
       const preview=state.previous&&combos?.evaluate(state.previous,byKey.get(q.key));
-      prompt.append(node('p','eyebrow','选择正确释义　·　能量 −'+(card?.cost||0)),node('h2','query',q.word));
-      if(starButton && byKey.has(q.key))prompt.querySelector('.ccq-eyebrow').append(starButton(byKey.get(q.key)));
+      prompt.append(node('p','eyebrow',(q.gap?'选搭配 · '+q.hint:'选择正确释义')+' · 能量 −'+(card?.cost||0)),node('h2','query',q.word));
+      if(q.gap)prompt.querySelector('.ccq-query').dataset.gap='true';
+      if(!q.gap && starButton && byKey.has(q.key))prompt.querySelector('.ccq-eyebrow').append(starButton(byKey.get(q.key)));
       if(card) {
         const summary=node('div','castInfo',[pos(card),card.label,SCORE(card)].filter(Boolean).join(' · '));
         summary.dataset.kind=card.kind;
@@ -979,7 +995,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       world.append(stars);
       const note=node('div','intro');
       note.append(node('h2','emptyTitle','第一场战斗，从一包词卡开始'),
-        node('p','hint','集齐 5 个不同的词即可进塔，难点和标星词优先。'),
+        node('p','hint',byKey.size>=5?'已收藏词组。前往抽卡页勾选「词组混入战斗」，或收集 5 张单词卡。':'集齐 5 张可出战的词卡即可进塔，难点和标星词优先。'),
         control('primary','去撕卡包','pack',goHome,null,'pouch'));
       const steps=node('div','steps');
       for(const [sign,head,desc] of [['book','加权出牌','标星优先，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
@@ -1073,13 +1089,13 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       }
       const retired=!!(saved?.tower&&!saved.spire);
       state=retired?null:validRun(saved)?core.syncLevels(saved,saved.elements?getElementLevels():getLevels()):null;
-      if(retired && byKey.size>=5){
+      if(retired && owned().length>=5){
         start(saved.belt||readProfile().towerBelt);
         if(state?.spire)fail('旧三场已下线，从新版第 1 层出发。原词卡、道具、金币和学习进度均保留。');
         return;
       }
       if(!Array.isArray(state?.routes)||!state.routes.some(r=>r.id===routeId))routeId='';
-      if(!state && byKey.size>=5){start();return}
+      if(!state && owned().length>=5){start();return}
       render();
     }
     return Object.freeze({show,redraw:render});

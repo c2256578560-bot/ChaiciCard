@@ -45,8 +45,10 @@
       if(!h.recall.failed)w/=1+.45*safeBox(h.recall.box);
     }
     if(h?.wrong || h?.recall?.failed)w*=2.4;
-    if(h?.lastDeal && now-h.lastDeal<120000)w*=.28;
-    if(h?.starred)w=Math.max(1,w)*12;
+    if(!h?.recall && h?.due && until(h,now)<=now)w*=1.65;
+    if(entry.tier?.id==='N' && h?.streak>=2)w*=.25;
+    if(h?.starred)w=Math.min(24,Math.max(.32,w)*10);
+    if(h?.lastDeal && now-h.lastDeal<120000)w*=h.starred ? .05 : .02;
     return w;
   }
   function record(historyEntry,correct,now=Date.now()){
@@ -77,7 +79,7 @@
       const v=pick(pool,scoreFn,random);
       if(v){chosen.push(v);left.splice(left.indexOf(v),1);}
     }
-    const wrong=v=>history[v.key]?.wrong===true && !recent.has(v.key) && (!['cet4','cet6'].includes(v.deck) || v.tier.id!=='N' || history[v.key]?.starred);
+    const wrong=v=>history[v.key]?.wrong===true && !recent.has(v.key);
     if(shiny){
       const highs=left.filter(high);
       if(!highs.length)return [];
@@ -86,7 +88,8 @@
     }
     while(chosen.length<5){
       const errors=left.filter(wrong);
-      take(errors.length && chosen.length<1?errors:left);
+      const review=errors.length && !chosen.some(e=>history[e.key]?.wrong);
+      take(review ? errors : left, e=>score(e)*(owned.has(e.key)?1:2.5));
     }
     for(let i=chosen.length-1;i>0;i--){
       const j=Math.max(0,Math.min(i,Math.floor(random()*(i+1))));
