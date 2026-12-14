@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 380">
+  <title>废墟：月光照着碎石间的一本词典</title>
+  <defs>
+    <radialGradient id="sky" cy=".6" r=".67">
+      <stop stop-color="#fff1c1"/><stop offset=".18" stop-color="#f4bca5"/><stop offset=".38" stop-color="#86b3ce"/>
+      <stop offset=".64" stop-color="#505d9a"/><stop offset="1" stop-color="#181d48"/>
+    </radialGradient>
+    <linearGradient id="ground" x2="0" y2="1">
+      <stop stop-color="#fbc2a5"/><stop offset=".28" stop-color="#65587e"/><stop offset="1" stop-color="#131739"/>
+    </linearGradient>
+    <linearGradient id="stone">
+      <stop stop-color="#121737"/><stop offset=".65" stop-color="#2c315e"/><stop offset=".91" stop-color="#434475"/><stop offset="1" stop-color="#daa99b"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffe69a"/><stop offset=".28" stop-color="#ffc261" stop-opacity=".49"/><stop offset="1" stop-color="#ffac60" stop-opacity="0"/>
+    </radialGradient>
+    <path id="star" d="M0-7Q1-1 5 0Q1 1 0 7Q-1 1-5 0Q-1-1 0-7" fill="#fff4c7"/>
+    <g id="column">
+      <path fill="url(#stone)" d="M0 0V-13H8V-22H12V-154L8-161H6V-170H0V-185H68V-170H62V-161H60L56-154V-22H60V-13H68V0Z"/>
+      <path d="M15-151H20V-22H15ZM28-151H33V-22H28ZM41-151H46V-22H41Z" fill="#171c3d"/>
+      <path d="M50-154V-23M12-154H56M8-162H60M0-172H68M4-13H67M8-21H60" stroke="#d5bea7" opacity=".61" fill="none"/>
+      <path fill="#111635" d="M12-122L28-111L20-93L42-108L54-100L35-115L43-129L29-115Z"/>
+      <path fill="#c5a18d" d="M27-167L34-178L41-167L34-159Z"/>
+    </g>
+    <g id="grass" fill="#111733">
+      <path d="M0 0Q-2-41-22-52Q-6-47 6-20L11-74L12-36Q26-68 56-65Q25-56 14-14L34-29L21 0ZM-13 0L-42-32L-16-20L-14-33L-2-3"/>
+    </g>
+  </defs>
+  <path d="M0 0H540V380H0Z" fill="url(#sky)"/>
+  <circle cx="267" cy="141" r="106" fill="none" stroke="#c1e2ec" stroke-width=".7" stroke-dasharray="1 4"/>
+  <circle cx="267" cy="141" r="91" fill="none" stroke="#e3eaff" stroke-width=".8" opacity=".64"/>
+  <circle cx="267" cy="141" r="50" fill="#fffbe0"/>
+  <path fill="#fff3cf" d="M273 58L283 26L277 60ZM201 115L282 113L233 118ZM268 128L333 122L348 124L395 120L373 129ZM121 145L222 139L276 146L214 143L199 149ZM199 177L294 165L338 169L380 164L378 178L319 171Z" opacity=".82"/>
+  <path d="M0 187L69 177L94 182L106 157L121 162L149 187L156 173L175 190L203 182L241 203L272 189L301 191L331 166L364 183L396 143L506 163L540 154V250H0Z" fill="#906c8a"/>
+  <path d="M0 209L48 194L135 208L186 194L224 215L261 225L286 208L321 213L355 192L388 197L436 154L540 210V253H0Z" fill="#545079"/>
+  <path d="M169 204L170 177L177 151L181 177L196 175L200 182L208 181L211 162L216 176L219 177L220 193L232 186L235 212L261 221L135 225ZM313 217V185L318 178L321 138L324 178L331 185V214H336V159L342 145L344 102L347 144L351 150L352 216Z" fill="#6f5b80"/>
+  <path d="M136 228L191 215L213 223L323 224L348 218L406 231L540 242V380H0V258Z" fill="url(#ground)"/>
+  <path fill="#ffd8b7" d="M207 232L302 229L327 233L290 232L284 239L256 237L250 234ZM263 253L275 246L300 249ZM237 243L242 239L266 243Z"/>
+  <path d="M0 0H194L160 28L152 64L142 84L147 99L113 140L67 149L40 99L0 102ZM540 0H437L380 42L367 76L407 93L411 116L439 131L441 107L464 122L501 131L540 119" fill="#202447"/>
+  <path d="M5 0H186L173 27L164 35L151 62L130 73L102 110L68 110L98 52ZM540 0H439L384 44L371 75L413 76L416 99L490 102Z" fill="#2d325c"/>
+  <path d="M99 56L158 74L168 53L131 35ZM133 33L169 50L197 20L171 2ZM381 60L415 86L429 72L419 43ZM391 42L416 16L433 41L410 63Z" fill="url(#stone)"/>
+  <use href="#column" transform="translate(87 267)"/>
+  <use href="#column" transform="translate(448 247) scale(-.91 .92)"/>
+  <use href="#column" transform="translate(38 304) rotate(9) scale(.92 1.29)"/>
+  <use href="#column" transform="translate(486 294) rotate(-11) scale(-1.23 1.34)"/>
+  <use href="#column" transform="translate(171 250) rotate(24) scale(.48 .38)"/>
+  <path d="M0 0H56L74 174L57 191L63 230L124 258L181 269L209 293L236 294L235 311L282 333L329 292L343 294L367 268L419 261L450 225L503 204L519 64L540 40V380H0Z" fill="#171d3d"/>
+  <path d="M0 298L41 280L63 259L112 273L125 311L165 294L199 304L210 334L243 324L273 340L329 320L354 285L391 276L400 280L447 262L460 257L500 220L540 219V380H0Z" fill="#0c122d"/>
+  <path d="M55 269L64 240L120 238L145 267L116 286ZM131 285L195 264L205 271L208 303L163 303ZM319 287L346 249L372 245L381 267L348 287ZM391 277L447 222L491 258L458 267Z" fill="#343559"/>
+  <path d="M55 269L112 265L120 238L145 267L116 286ZM131 285L195 264L205 271L176 271ZM319 287L346 249L372 245L349 255ZM391 277L447 222L417 263Z" fill="#746180"/>
+  <use href="#grass" transform="translate(147 303)"/><use href="#grass" transform="translate(381 283) scale(-.81 .71)"/>
+  <use href="#grass" transform="translate(98 263) scale(-1 1.17)"/><use href="#grass" transform="translate(432 258)"/>
+  <path d="M0 0L32 20L37 40Q67 62 120 69L171 47L147 68L211 62L138 79L90 74Q132 92 142 132L127 107L78 88L27 64L0 67ZM540 62L471 75L433 131L462 74L392 105L426 79L350 87L423 66L387 46L448 57L484 54L540 8Z" fill="#101632"/>
+  <path d="M36 33Q148 136 200 68M487 44Q428 140 359 77M113 84L117 149M449 81L438 165M437 98L433 138M410 81L408 120" fill="none" stroke="#20264a" stroke-width="2"/>
+  <g fill="#69b6ac"><path d="M104 80L116 102L109 100ZM119 122L134 108L125 127ZM434 121L419 109L426 122ZM405 101L396 92L402 109ZM124 252L135 231L136 245ZM134 280L160 253L149 273ZM408 249L383 220L393 241Z"/></g>
+  <ellipse cx="266" cy="277" rx="98" ry="87" fill="url(#glow)"/>
+  <g transform="translate(265 276) rotate(-14)">
+    <path d="M-27-17H29V21L20 23H-37Z" fill="#141933" stroke="#eda568" stroke-width="2"/>
+    <path d="M-30 11L26 8V18H-33Z" fill="#fff3b6"/>
+    <path d="M-36 13L-26-22H29L28 10Z" fill="#28335c" stroke="#ffda87" stroke-width="2"/>
+    <path d="M-29 8L-21-18H25L23 6Z" fill="none" stroke="#ffdf99"/>
+    <use href="#star" x="0" y="-5"/>
+    <path d="M9 15L13 31L17 26L23 30L20 14Z" fill="#d35d65"/>
+  </g>
+  <path d="M189 75L277 31L343 66L345 125L301 172L262 248L216 247L116 193L43 216L145 275L211 316L305 312L372 267L437 242L467 168" stroke="#ffedac" stroke-width="2" stroke-dasharray="1 16" stroke-linecap="round" fill="none"/>
+  <use href="#star" x="209" y="91"/><use href="#star" x="308" y="69"/><use href="#star" x="248" y="236"/><use href="#star" x="292" y="241"/><use href="#star" x="102" y="220"/><use href="#star" x="422" y="211"/>
+</svg>

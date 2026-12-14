@@ -157,7 +157,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     (c.boost?' · 蓄 +'+c.boost:'')+(c.refund?' · 能 +1':'');
   function mount({root,getEntries,goHome,goMarket,
     getItems=()=>({}),getLevels=()=>({}),getElementLevels=()=>({}),
-    loadRun=()=>null,saveRun=()=>true, isNewPlayer=()=>true, getMonsterLog=()=>({})}) {
+    loadRun=()=>null,saveRun=()=>true, isNewPlayer=()=>true, getMonsterLog=()=>({}), getLore=()=>({unlocked:[]})}) {
     const core=global.ChaiciBattleCore, combos=global.ChaiciTowerCombos, sentence=global.ChaiciTowerSentence;
     if (!core || !root || typeof getEntries!=='function') throw new Error('词塔远征组件未就绪');
     root.classList.add('ccq');
@@ -292,7 +292,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       if(verb==='advanceSpire') params.push({entries:owned(),...sampling(),bookmark:spireBookmark||'edge'});
       let next;
       if(verb==='answer')params.push(window.Heroes.stats());
-      try { next=core[verb](prev,...params); }
+      try { next=verb==='signature'?(global.TowerSignatures?.use(prev,...params)||prev):core[verb](prev,...params); }
       catch(err) {
         if(!['advance','advanceSpire'].includes(verb) || !(err instanceof RangeError)) throw err;
         fail(err.message);return;
@@ -309,7 +309,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       lastChain=verb==='answer' && next.lastAnswer?.correct && next.lastCombo?.label ?
         prev.previous?.word+' + '+next.lastAnswer.word+' · '+next.lastCombo.label:'';
       flavor=verb==='answer'?(next.lastAnswer?.correct?'hit':'miss'):
-        verb==='endTurn'?'return':verb==='castUltimate'?'spell':item?'item':'';
+        verb==='endTurn'?'return':verb==='castUltimate'?'spell':verb==='signature'?'signature':item?'item':'';
       damage=Math.max(0,prev.enemy.hp-state.enemy.hp);
       mode=routeId=spireBookmark=''; mapOpen=false;
       render();
@@ -467,7 +467,23 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         seal.prepend(icon(iconForElement(element.id)));
         head.firstChild.replaceWith(seal);
       }
-      b.append(node('span','effects',SCORE(card)));
+      const powers=node('span','effects');
+      const effects=[
+        ['damage',card.damage,'伤害'],['block',card.block,'护盾'],['heal',card.heal,'回血'],
+        ['refund',card.refund,'返能'],['boost',card.boost,'蓄势']
+      ].filter(x=>x[1]>0);
+      if(!effects.length)effects.push(['damage',0,'伤害']);
+      effects.forEach(([kind,n,label],i)=>{
+        const value=node('span','effectValue',n+label);value.dataset.effect=kind;
+        if(i>0)powers.append(node('span','effectSep',' · '));
+        powers.append(value);
+      });
+      if(state.signatureBoost) {
+        powers.append(node('span','effectSep',' · '));
+        const extra=node('span','effectValue','群星 +'+state.signatureBoost);extra.dataset.effect='signature';
+        powers.append(extra);
+      }
+      b.append(powers);
       if(label) {
         const bonus=node('span','comboTag',(preview.resonance?'共鸣':'联技')+' +'+preview.damage);
         b.dataset.combo=preview.resonance?'resonance':'joint';
@@ -585,7 +601,10 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       head.append(node('h2','turnTitle','第 '+state.turn+' 回合'),stat('bolt','能量 '+state.player.energy+' / '+state.player.maxEnergy));
       container.append(head);
       const hand=node('div','hand');
-      state.hand.forEach(card=>hand.append(playCard(card)));
+      const lesson=!!intro?.active(state);
+      const priority=c=>({read:0,books:1,learn:2,english:3})[c.key]??4;
+      const cards=lesson?[...state.hand].sort((a,b)=>priority(a)-priority(b)):state.hand;
+      cards.forEach(card=>hand.append(playCard(card)));
       intro?.inspect(container,head,hand,state);
       const hasMoves=state.hand.some(card=>card.cost<=state.player.energy);
       if(flavor) feedback(container);
@@ -593,6 +612,21 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         const demo=!intro && state.stage===1 && state.turn===1 && ['read','books','learn'].every(k=>state.hand.some(c=>c.key===k));
         container.append(node('p','hint',demo?(state.reactionRules?'read 后接 books 可触发「熔铸」，还会搭配共鸣。':'read 后接 books 共鸣，接 learn 联击。'):
           hasMoves?'全收藏随机出牌 · 答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
+      }
+      const sig=state.spire&&global.TowerSignatures;
+      const roleId=global.Heroes.stats().id, skill=sig?.skills.find(x=>x.id===roleId);
+      if(skill){
+        const active=control('careerSkill',null,'signature',()=>move('signature',roleId),roleId,'spark');
+        const unlocked=sig.canUse(state,roleId);
+        active.disabled=!unlocked;
+        active.dataset.ready=String(unlocked);
+        const effect=['下次答对 +4 伤害','能量 +1','护盾 +6'][roleId];
+        const status=state.signatureUsed?(state.signatureBoost?'下次答对 +'+state.signatureBoost+' 伤害':'本战已用'):
+          state.floorCorrect?unlocked?effect:roleId===1?'需要空闲能量格':roleId===2?'无需额外护盾':'当前不可用':'答对一张后可用';
+        active.title=skill.description+' · 每场一次';
+        active.setAttribute('aria-label',skill.title+'：'+skill.description+' '+status);
+        active.append(node('span','signatureName',skill.title),node('small','signatureState',status));
+        container.append(active);
       }
       const after=node('div','end');
       const label=state.ultimateUsed?'本层已施放':state.ultimateReady?'造句奥义':'奥义 '+(state.ultimateCharge||0)+'/2';
@@ -618,9 +652,9 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         hand.append(after);
         container.append(hand);
       } else container.append(hand,after);
-      consumables(container);
+      if(!lesson||state.belt?.some(Boolean))consumables(container);
       const rules=node('details','rules');
-      rules.append(node('summary','pile','玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
+      rules.append(node('summary','pile',lesson?'更多玩法':'玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
         node('p','hint',state.randomPool?'每层从全部收藏等概率抽取最多 15 个不同词，起手 5 张。职业和道具不改变抽牌概率。':'保留当前层的手牌。进入下一层时将从全收藏随机抽取。'),
         node('p','hint','右上角闪电是能量消耗。答错也会消耗能量，回合结束时敌人按意图行动，之后护盾清零并补满能量。'),
         node('p','hint','词性决定基础技能，元素决定可触发哪种反应，战斗类型再补强这张牌的伤害、护盾、反应或回复。三个标签各自独立。'),
@@ -629,8 +663,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       if(state.reactionRules){
         rules.append(node('p','hint','战斗类型与元素分开：同一元素可以同时有输出、护盾、反应和回复的词卡。'));
         const guide=reactionGuide(state.elements);
-        if(guide)container.append(guide);
-        if(paths.size)container.append(pathGuide());
+        if(guide)(lesson?rules:container).append(guide);
+        if(paths.size)(lesson?rules:container).append(pathGuide());
       } else if(state.elements)rules.append(node('p','hint','当前远征延用旧规则，新开一局即可体验战斗类型与元素反应。'));
       container.append(rules);
     }
@@ -638,13 +672,16 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       global.ChaiciTowerIntro?.setHero(root);
       const q=state.question;
       const prompt=node('div','prompt');
+      const tutoring=global.ChaiciTowerIntro?.active(state);
+      const detail=tutoring?node('details','questionDetail'):prompt;
+      if(tutoring)detail.append(node('summary','hint','查看出牌细节'));
       const card=state.hand.find(c=>c.key===q.key);
       const preview=state.previous&&combos?.evaluate(state.previous,byKey.get(q.key));
       prompt.append(node('p','eyebrow','选择正确释义　·　能量 −'+(card?.cost||0)),node('h2','query',q.word));
       if(card) {
         const summary=node('div','castInfo',[pos(card),card.label,SCORE(card)].filter(Boolean).join(' · '));
         summary.dataset.kind=card.kind;
-        summary.prepend(icon(glyph[card.kind]||'star'));prompt.append(summary);
+        summary.prepend(icon(glyph[card.kind]||'star'));detail.append(summary);
         const element=state.elements && elementOfCard(card);
         const path=state.reactionRules && pathOfCard(card);
         if(path){
@@ -655,9 +692,10 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
           summary.dataset.element=element.id;
           const trait=node('p','trait',element.name+' · '+card.trait.name+'　'+card.trait.effect+'（已计入）');
           trait.dataset.kind=element.id;
-          trait.prepend(icon(iconForElement(element.id)));prompt.append(trait);
+          trait.prepend(icon(iconForElement(element.id)));detail.append(trait);
         }
       }
+      if(tutoring)prompt.append(detail);
       if(preview?.label) prompt.append(node('p','chain',preview.label+' · 额外'+SCORE(preview)));
       const reaction=card&&reactionFor(card), react= reactionNote(reaction,true);
       if(react)prompt.append(react);
@@ -738,6 +776,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       }
       if(payout)c.append(node('p','loot',payout));
       if(stop&&current.kind==='shop')c.append(control('primary','进入行商铺 · 买道具或强化','market',shop,null,'coin'));
+      const journal=global.TowerLoreJournal?.prompt(state,getLore());
+      if(journal)c.append(journal);
       if(state.bookmarkAvailable) {
         c.append(node('h3','sub','战利书签 · 选一枚'));
         const rewards=node('div','spireBookmarks');
@@ -819,7 +859,12 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
           const col=node('span','resultCol',name);
           col.prepend(node('b','resultNum',num));results.append(col);
         }
-        outcome.append(results,control('primary','再来一局','replay',()=>{
+        outcome.append(results);
+        if(won){
+          const journal=global.TowerLoreJournal?.prompt(state,getLore());
+          if(journal)outcome.append(journal);
+        }
+        outcome.append(control('primary','再来一局','replay',()=>{
           if(state.spire)document.querySelector('header .brand').click();
           else {start(state.belt);focusPanel();}
         }),control('minor','去商店强化元素','market',shop));

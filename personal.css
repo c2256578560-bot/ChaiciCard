@@ -73,3 +73,5 @@ body[data-view=personal] .sound-toggle{color:#eee6ff;border-color:#675882}
  #personal #phGear{grid-column:2;grid-row:1 / 3}
  #personal .ph-panel{padding:18px 22px}
 }
+
+#personal .ph-links #phLore {grid-column:1/-1;color:#5f478f;border-color:#9a81b993}
