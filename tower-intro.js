@@ -150,6 +150,15 @@
     // fixed dock can then cover the very control the hint is pointing at.
     if (target && innerWidth <= 820) requestAnimationFrame(() => {
       if (!target.isConnected || !target.dataset.lesson || !target.getClientRects().length) return;
+      if (target.closest('.ccq[data-combat]')) {
+        const strip=target.closest('.ccq-hand');
+        if(strip) {
+          const list=strip.getBoundingClientRect(), card=target.getBoundingClientRect();
+          if(card.right>list.right+1)strip.scrollLeft+=card.right-list.right+4;
+          else if(card.left<list.left-1)strip.scrollLeft-=list.left-card.left+4;
+        }
+        return;
+      }
       const dock = document.getElementById('dock');
       const edge = dock?.getClientRects().length ? dock.getBoundingClientRect().top : innerHeight;
       const overlap = target.getBoundingClientRect().bottom + 10 - Math.min(edge,innerHeight);
@@ -179,20 +188,21 @@
     panel.append(list);
   }
 
-  function composer(panel,s,bank,cast,verdict) {
+  function composer(panel,s,bank,cast,verdict,hintPanel=panel) {
     const hints = bank.examples.slice(0,4);
     if (!active(s) || !hints.length) {
-      clues(panel,hints,s);
+      clues(hintPanel,hints,s);
       return;
     }
     const target = hints.find(ex=>ex.tokens.join(' ').toLowerCase()==='i read books') || hints[0];
     let original;
     const refresh = () => {
-      clues(panel,hints,s);
+      clues(hintPanel,hints,s);
       if (original) verdict.textContent = original;
     };
     const tip = banner(panel,3,'',refresh);
-    panel.querySelector('.ccq-turn').after(tip.parentNode);
+    if(hintPanel===panel)panel.querySelector('.ccq-turn').after(tip.parentNode);
+    else hintPanel.prepend(tip.parentNode);
     return (tokens,result) => {
       if (!panel.contains(tip)) return;
       original = verdict.textContent;
