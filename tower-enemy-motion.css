@@ -1,0 +1,27 @@
+/* Short, localized combat cues. The battlefield never flashes as a whole. */
+.ccq .ccq-arena[data-enemy-motion] .ccq-field .ccq-foe {animation:none;z-index:1}
+.ccq .ccq-arena[data-enemy-motion=idle] .ccq-field .ccq-foe {animation:ccq-bob 3.4s ease-in-out infinite}
+.ccq .ccq-enemyFX {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:3;overflow:hidden;color:#ffc69a;
+  filter:drop-shadow(0 0 3px #27204299);
+}
+.ccq [data-enemy-motion=charge] .ccq-enemyFX {color:#ffad77}
+.ccq [data-enemy-motion=stagger] .ccq-enemyFX {color:#d3cfb4}
+.ccq .ccq-wardenHero {color:#a8f5f1}
+.ccq .ccq-wardenFoe {color:#e6d3ff}
+.ccq .ccq-enemyResult {
+  position:absolute;z-index:4;inset:5% auto auto 50%;transform:translateX(-50%);
+  display:flex;flex-wrap:wrap;justify-content:center;gap:2px 7px;width:max-content;max-width:95%;
+  border:1px solid #9482a4;background:#211b37f2;color:#fff3d7;
+  border-radius:9px;padding:4px 7px;font:750 12px/1.4 system-ui,sans-serif;
+  text-align:center;pointer-events:none;
+}
+.ccq .ccq-enemyResult:empty {opacity:0}
+.ccq .ccq-enemyLoss {color:#ffac9c}
+.ccq .ccq-enemyBlock {color:#a9efea}
+.ccq .ccq-enemyArmor {color:#e6ccff}
+.quiet .ccq .ccq-arena[data-enemy-motion] .ccq-foe,.quiet .ccq .heroRig .torso {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  .ccq .ccq-arena[data-enemy-motion] .ccq-foe {animation:none}
+}

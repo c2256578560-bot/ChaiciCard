@@ -1,0 +1,104 @@
+/* First-light: readable card faces, optional full labels and a three-step battle. */
+.ccq[data-portrait="0"] {--lesson-portrait:url('art/job0.webp');--lesson-ink:#6546ab;--lesson-glow:#dcc8fb}
+.ccq[data-portrait="1"] {--lesson-portrait:url('art/job1.webp');--lesson-ink:#11646d;--lesson-glow:#9eebe0}
+.ccq[data-portrait="2"] {--lesson-portrait:url('art/job2.webp');--lesson-ink:#8e4435;--lesson-glow:#ffdf9c}
+.ccq[data-portrait] .ccq-player .ccq-name {
+  display:inline-flex;align-items:center;gap:7px;min-width:0;color:var(--lesson-ink);
+}
+.ccq[data-portrait] .ccq-player .ccq-name:before {
+  content:"";display:block;border-radius:50%;width:31px;height:31px;flex:none;
+  background:var(--lesson-portrait) 50% 22%/145% auto no-repeat;
+  box-shadow:0 0 0 1px var(--lesson-glow),0 0 0 2px var(--lesson-ink);
+}
+.ccq[data-portrait] .ccq-field .heroRig:before {
+  content:'';position:absolute;inset:15% 0 -4%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 55%,var(--lesson-glow),transparent 70%);opacity:.28;
+}
+.ccq .ccq-turn .ccq-inspect,.ccq .ccq-lessonSkip,.ccq .ccq-revealHint,
+.ccq .ccq-sheetClose,.ccq .ccq-sheetToggle {
+  background:none;color:var(--q-blue);min-height:40px;border-radius:10px;padding:6px 8px;
+  font-size:13px;line-height:1.25;font-weight:700;white-space:nowrap;
+}
+.ccq .ccq-turn .ccq-inspect {margin-right:auto;text-decoration:underline;text-decoration-color:#c2bcdd;text-underline-offset:4px}
+.ccq .ccq-inspect:disabled {opacity:.6}
+.ccq .ccq-lesson {
+  display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:9px;
+  margin:7px 0 0;padding:3px 4px 3px 10px;background:linear-gradient(113deg,#34255c,#24203f 68%,#3b3151);
+  color:#fffbf1;border:1px solid #d7b782;border-radius:13px;line-height:1.5;font-size:14px;
+}
+.ccq .ccq-lessonStep {
+  display:grid;place-items:center;color:#ffe5a2;white-space:nowrap;padding-right:9px;
+  font:italic 700 16px/1.4 Georgia,serif;border-right:1px solid #ffebaf59;
+}
+.ccq .ccq-lessonTip {overflow-wrap:anywhere}
+.ccq .ccq-lessonSkip {min-width:43px;color:#f8ddaf}
+.ccq .ccq-hand .ccq-word[data-lesson],.ccq .ccq-play button[data-lesson] {
+  outline:2px solid #ac6209;outline-offset:1px;
+  box-shadow:0 0 0 4px #ffde85,0 2px 11px #f1a74560;
+}
+.ccq .ccq-play button[data-lesson]:focus-visible {outline:3px solid #282478;outline-offset:2px}
+.ccq .ccq-word .ccq-elementTag {display:inline-flex;align-items:center;gap:3px;font-size:12px;line-height:1.3;color:var(--role);font-weight:800}
+.ccq .ccq-word .ccq-elementTag .ccq-icon {width:13px;height:13px}
+.ccq .ccq-cardMeta {display:grid;gap:3px}
+/* Keep the descriptive copy available to screen readers in compact mode.
+   The sheet reuses those exact same labels and can also expand all cards. */
+.ccq .ccq-hand:not(.ccq-expanded) .ccq-cardMeta {
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;pointer-events:none;
+}
+.ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-effects {font-size:13px;line-height:1.4}
+.ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-term {font-size:clamp(17px,1.5vw,22px);margin:3px 0}
+.ccq .ccq-word[data-value=english] .ccq-term::first-letter {text-transform:uppercase}
+.ccq .ccq-word .ccq-reactionFlag {justify-content:center;gap:3px}
+.ccq dialog.ccq-handSheet {
+  position:fixed;inset:0;margin:auto;padding:0 16px 17px;border:1px solid #eadcc2;border-radius:21px;
+  color:var(--q-fg);background:var(--q-paper);width:min(94vw,440px);max-height:88vh;max-height:88svh;
+  overflow-y:auto;overscroll-behavior:contain;box-shadow:0 20px 64px #1106263b;
+}
+.ccq .ccq-handSheet::backdrop {background:#140d28ab;backdrop-filter:blur(4px)}
+.ccq .ccq-sheetBar,.ccq .ccq-inspectTop {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ccq .ccq-sheetBar {position:sticky;top:0;background:var(--q-paper);padding:10px 0 5px;z-index:1}
+.ccq .ccq-sheetTitle {font-size:21px;line-height:1.4}
+.ccq .ccq-sheetClose,.ccq .ccq-sheetToggle {background:#ede9ff;min-width:48px}
+.ccq .ccq-sheetToggle {display:block;width:100%;margin:10px 0}
+.ccq .ccq-sheetHint {font-size:13px;line-height:1.6;color:#625979}
+.ccq .ccq-inspectCard {margin:9px 0 0;padding:11px 13px;border:1px solid var(--frame);border-radius:13px;background:linear-gradient(115deg,#fff,var(--wash));font-size:13px;color:#463a59}
+.ccq .ccq-inspectTerm {font:700 20px/1.2 Georgia,serif;overflow-wrap:anywhere;color:var(--q-fg)}
+.ccq .ccq-inspectRank {flex:none;color:var(--role);font-weight:650}
+.ccq .ccq-inspectScore,.ccq .ccq-inspectBonus {display:block;color:var(--role);line-height:1.6;margin:4px 0}
+.ccq .ccq-inspectBonus {color:#754706}
+.ccq .ccq-inspectCard .ccq-cardMeta {display:flex;flex-wrap:wrap;column-gap:9px;margin:5px 0;align-items:center}
+.ccq .ccq-inspectCard .ccq-skill {display:inline-flex;gap:3px;align-items:center;color:var(--role);font-weight:700}
+.ccq .ccq-inspectRule {line-height:1.55}
+.ccq .ccq-examples summary {min-height:42px;cursor:pointer;display:list-item;line-height:42px;color:#4a4175;font-size:14px}
+.ccq .ccq-examples .ccq-example {gap:6px;padding:7px 2px;flex-wrap:wrap}
+.ccq .ccq-examples .ccq-exampleText {flex:1 1 102px}
+.ccq .ccq-examples .ccq-revealHint {min-height:40px;background:#f3effa}
+.ccq .ccq-examples .ccq-price {font-size:12px}
+@media(max-width:820px) {
+  .ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-effects {font-size:12px}
+  .ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-term {font-size:16px}
+  .ccq .ccq-hand .ccq-word .ccq-wordtop {gap:1px}
+  .ccq .ccq-lesson {margin-top:4px;gap:7px;font-size:13px;padding:2px 3px 2px 8px}
+  .ccq .ccq-lessonStep {font-size:15px;padding-right:7px}
+  .ccq .ccq-lessonSkip {font-size:12px}
+  .ccq .ccq-play .ccq-feedback {margin-top:4px;line-height:1.4}
+  .ccq .ccq-turn .ccq-inspect {padding-inline:6px}
+  .ccq .ccq-word .ccq-wordtop .ccq-comboTag {padding:2px 3px}
+  .ccq[data-portrait] .ccq-player .ccq-name:before {width:24px;height:24px}
+  .ccq .ccq-tokens .ccq-token {min-width:40px;min-height:41px}
+}
+@media(max-width:365px) {
+  .ccq .ccq-turn {gap:4px}
+  .ccq .ccq-turn .ccq-turnTitle {font-size:17px}
+  .ccq .ccq-hand .ccq-word .ccq-wordtop .ccq-comboTag {font-size:10px;padding-inline:2px}
+  .ccq .ccq-wordtop [data-stat=bolt] {font-size:11px;padding-inline:2px}
+  .ccq .ccq-wordtop [data-stat=bolt] .ccq-icon {width:11px}
+  .ccq .ccq-turn .ccq-inspect {font-size:12px;padding-inline:5px}
+  .ccq .ccq-turn [data-stat=bolt] {font-size:12px;padding-inline:7px}
+  .ccq .ccq-player .ccq-value {font-size:12px}
+  .ccq[data-portrait] .ccq-player .ccq-name {font-size:13px}
+  .ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-term {font-size:15px}
+  .ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-effects {font-size:11px}
+  .ccq .ccq-word .ccq-elementTag {font-size:11px}
+}

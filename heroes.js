@@ -3,11 +3,19 @@
 const jobs=[
  ['博识者','群星注疏','每 10 个不同的已学词升一级','连招额外伤害','#805be6','#65e6f5'],
  ['速记法师','流时刻印','每级需累计 2 个学习日和 8 个不同的已学词','每回合首次答对回复生命','#1789a2','#8dfbe3'],
- ['圣词誓者','曙光祈愿','每 40 点收藏值升一级 · N / R / SR / SSR 分别计 1 / 2 / 4 / 8 点','高阶卡答对获得护盾','#ba4d52','#ffdf81']
+ ['圣词誓者','曙光祈愿','每 40 点收藏值升一级 · N / R / SR / SSR 分别计 1 / 2 / 4 / 8 点','答对 SR / SSR 词卡获得护盾','#ba4d52','#ffdf81']
 ];
 const key='chaici-active-hero-v1';
 let active=0;
-function load(){try{active=[1,2].includes(Number(localStorage.getItem(key)))?Number(localStorage.getItem(key)):0}catch{}}
+function load(){
+ const id=profile.towerRun?.heroId ?? profile.towerHeroId;
+ if([0,1,2].includes(id)){active=id;return}
+ // The pre-expedition save kept its selection in a separate key. Read it
+ // only as a fallback; do not reroll an old hand or discard a pending quiz.
+ let legacy=0;
+ try{legacy=Number(localStorage.getItem(key))}catch{}
+ active=[1,2].includes(legacy)?legacy:0;
+}
 load();
 function stats(id=active){
  const days=Object.values(profile.days).filter(d=>d?.correct?.length).length;
@@ -15,7 +23,7 @@ function stats(id=active){
  if(id===2)for(const k of collection)points+=({N:1,R:2,SR:4,SSR:8})[byKey.get(k)?.tier.id]||0;
  const tasks=[[[learned.size,10,'词']],[[days,2,'天'],[learned.size,8,'词']],[[points,40,'收藏值']]][id];
  const level=Math.min(10,1+Math.min(...tasks.map(([n,step])=>Math.floor(n/step))));
- return {id,level,tasks,name:jobs[id][0],power:Math.ceil((level-1)/3)};
+ return {id,level,tasks,name:jobs[id][0],power:Math.min(3,Math.ceil(level/3))};
 }
 let serial=0;
 function model(id){
@@ -96,5 +104,5 @@ function perform(field,card,action){
  layer.querySelector('.impact').animate([{opacity:0,transform:motion},{opacity:1,transform:'scale(1.07)',offset:.45},{opacity:0,transform:'translateY(-13px) scale(.85)'}],{duration:500,delay:195,fill:'both'});
  setTimeout(()=>layer.remove(),850);
 }
-window.Heroes={stats,place,perform,model,jobs,select(id){localStorage.setItem(key,id);active=id},load};
+window.Heroes={stats,place,perform,model,jobs,load};
 })();

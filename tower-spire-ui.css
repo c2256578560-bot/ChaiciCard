@@ -1,0 +1,173 @@
+/* 词界回响 · 星路图 / overlays must never cover the next row of the battle grid. */
+.ccq-body:has(> .ccq-spireMap) > .ccq-scene { position:relative; top:auto }
+.spireAtlas {
+  color:#292140; background:#fffdf8; border:1px solid #d8d2e5;
+  border-radius:19px; overflow:hidden; display:grid; min-width:0;
+  grid-template-columns:minmax(0,1fr); box-shadow:0 7px 26px #23113f11;
+  --sa-sky:#132039; --sa-light:#3f756d; --sa-teal:#92f8dd; --sa-gold:#ffdda0;
+  --sa-ink:#211939; --sa-violet:#493694;
+  text-align:left; overflow-wrap:anywhere; line-height:1.5;
+}
+.spireAtlas[data-zone="1"] {--sa-sky:#0d2345; --sa-light:#28718d}
+.spireAtlas[data-zone="2"] {--sa-sky:#2a1639; --sa-light:#a94738}
+.spireAtlas[data-zone="3"] {--sa-sky:#18254a; --sa-light:#5378b2}
+.spireAtlas[data-zone="4"] {--sa-sky:#241743; --sa-light:#864f9d}
+.spireAtlas * {box-sizing:border-box}
+.spireAtlas .saGlyph {display:block; width:1em; height:1em; flex:none}
+.spireAtlas button {touch-action:manipulation; font:inherit; color:inherit; margin:0; cursor:pointer}
+.spireAtlas button:disabled {cursor:wait}
+.spireAtlas button:focus-visible {outline:3px solid #ad4607; outline-offset:2px}
+.spireAtlas .saSky {
+  min-width:0; display:flex; flex-direction:column; color:#f9f4eb;
+  background:radial-gradient(ellipse 84% 67% at 84% 42%,var(--sa-light),transparent),
+    linear-gradient(170deg,var(--sa-sky),#171933 85%);
+}
+.spireAtlas .saHead, .spireAtlas .saNext, .spireAtlas .saLegendNote {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px;
+}
+.spireAtlas .saHead {padding:12px 16px 3px; position:relative; z-index:1}
+.spireAtlas .saKicker {font:650 12px/1.3 system-ui; color:var(--sa-gold); letter-spacing:.15em}
+.spireAtlas .saHead h2 {
+  color:#fff5d5; margin:3px 0 0; font:800 23px/1.2 'Songti SC','Noto Serif CJK SC',serif;
+  letter-spacing:.07em; scroll-margin-top:5rem;
+}
+.spireAtlas .saHead h2:focus {outline:none}
+.spireAtlas .saProgress {text-align:right; min-width:94px; font-size:13px; font-variant-numeric:tabular-nums}
+.spireAtlas .saChapters {display:flex; gap:4px; margin-top:6px}
+.spireAtlas .saChapters i {flex:1; height:4px; border-radius:6px; background:#ffffff40}
+.spireAtlas .saChapters [data-progress=past] {background:var(--sa-teal)}
+.spireAtlas .saChapters [data-progress=here] {background:var(--sa-gold); box-shadow:0 0 5px #fff2a773}
+.spireAtlas .saChart {position:relative; flex:1; isolation:isolate; min-height:170px; margin-top:1px}
+.spireAtlas .saChart::before {
+  content:""; position:absolute; z-index:-2; right:8%; top:6%; height:29%; aspect-ratio:1;
+  border-radius:50%; background:#ffe2a74c; outline:1px solid #f9d59b38; outline-offset:6px;
+  box-shadow:0 0 20px #ffd9a32e;
+}
+.spireAtlas .saHorizon {position:absolute; inset:0; height:100%; width:100%; z-index:-1; pointer-events:none}
+.spireAtlas .saTracks {position:absolute; inset:0 10px 24px}
+.spireAtlas .saWires {width:100%; height:100%; overflow:visible; pointer-events:none}
+.spireAtlas .saEdge {stroke:#eae5fc86; stroke-width:1.3; stroke-dasharray:2 4; stroke-linecap:round}
+.spireAtlas .saEdge[data-status=passed] {stroke:var(--sa-teal); stroke-dasharray:none; stroke-width:2.5}
+.spireAtlas .saEdge[data-status=next] {stroke:#ffe1aab5; stroke-width:1.7; stroke-dasharray:none}
+.spireAtlas .saEdge[data-lit=true] {stroke:var(--sa-gold); stroke-dasharray:none; stroke-width:2.3}
+.spireAtlas .saEdge[data-status=future][data-lit=true] {stroke-dasharray:3 3; stroke-width:1.8}
+.spireAtlas .saFloors {
+  display:flex; position:absolute; bottom:3px; left:10px; right:10px; color:#dedcf7;
+  font:600 12px/1.4 system-ui; font-variant-numeric:tabular-nums;
+}
+.spireAtlas .saFloors span {flex:1; text-align:center}
+.spireAtlas .saFloors [data-hot=true] {color:var(--sa-gold); text-decoration:underline; text-underline-offset:3px}
+.spireAtlas .saStation {
+  position:absolute; padding:0; border:0; background:transparent; display:grid; place-items:center;
+  width:44px; height:44px; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none;
+}
+.spireAtlas button.saStation {pointer-events:auto; z-index:2}
+.spireAtlas button.saStation:focus-visible {outline-color:white; outline-offset:-3px}
+.spireAtlas .saOrb {
+  display:grid; place-items:center; border-radius:50%; border:1px solid #aeb3d8;
+  width:23px; height:23px; background:#272643; color:#d5d7eb; font-size:14px;
+}
+.spireAtlas [data-kind=rest] .saOrb {color:#98ead8}
+.spireAtlas [data-kind=shop] .saOrb {color:#ffe19d}
+.spireAtlas [data-kind=event] .saOrb {color:#e9baff}
+.spireAtlas [data-kind=elite] .saOrb {color:#ffc0b4}
+.spireAtlas [data-kind=boss] .saOrb {color:#ffd9a7; border-color:#e2bca8; background:#633742}
+.spireAtlas [data-status=passed] .saOrb {color:var(--sa-teal); background:#153b47; border-color:var(--sa-teal)}
+.spireAtlas [data-status=here] .saOrb {
+  background:var(--sa-teal); border-color:#edfffc; color:#153044; font-size:16px; width:26px; height:26px;
+  box-shadow:0 0 0 3px #8cffed35,0 0 10px #91eed256;
+}
+.spireAtlas [data-status=open] .saOrb {
+  color:#ffe1a8; border-color:#ffda97; background:#462c49; font-size:16px; width:26px; height:26px; border-width:2px;
+}
+.spireAtlas [data-status=open][aria-pressed=true] .saOrb {
+  background:var(--sa-gold); border-color:#fff6db; color:#472348; box-shadow:0 0 0 3px #fabe5255,0 0 12px #fabe525c;
+}
+.spireAtlas .saLegend {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:6px;
+  padding:9px 12px 6px; font-size:12px; background:#151730;
+}
+.spireAtlas .saLegend span,.spireAtlas .saLegendNote span {display:inline-flex; align-items:center; gap:3px}
+.spireAtlas .saLegend .saGlyph {font-size:15px}
+.spireAtlas .saLegendNote {font-size:12px; padding:2px 12px 10px; background:#151730; color:#c4c3da}
+.spireAtlas .saLegendNote span:first-child {color:var(--sa-teal)}
+.spireAtlas .saRight {min-width:0; display:flex; flex-direction:column; gap:10px; padding:12px}
+.spireAtlas .saNext {color:var(--sa-ink); font-size:17px}
+.spireAtlas .saNext span {font-size:13px; color:#62537f; font-weight:650}
+.spireAtlas .saCards {display:flex; gap:7px; align-items:stretch}
+.spireAtlas .saCard {
+  min-width:0; flex:1; position:relative; display:flex; align-items:center; flex-direction:column; gap:2px;
+  border:1px solid #d9d1e4; padding:6px 4px 7px; border-radius:13px; text-align:center;
+  color:#35294b; background:linear-gradient(160deg,#fffaff,#f2effb);
+  font-size:14px; line-height:1.35;
+}
+.spireAtlas .saCard[aria-pressed=true] {border-color:#6049c1; background:#eee9ff; box-shadow:0 0 0 1px #6049c1}
+.spireAtlas .saPicture {
+  display:grid; place-items:center; width:100%; height:48px; color:#704996;
+  font-size:33px; background:radial-gradient(ellipse 37px 25px,#d7caf8ad,transparent);
+}
+.spireAtlas .saPicture img {display:block; width:100%; height:100%; min-height:0; object-fit:contain}
+.spireAtlas .saCard[data-kind=rest] .saPicture {color:#126e60}
+.spireAtlas .saCard[data-kind=shop] .saPicture {color:#894d00}
+.spireAtlas .saChosen {
+  display:none; position:absolute; right:4px; top:4px; width:17px; height:17px;
+  place-items:center; border-radius:50%; color:white; background:#5947b3; font-size:13px;
+}
+.spireAtlas .saCard[aria-pressed=true] .saChosen {display:grid}
+.spireAtlas .saBadge {font-size:12px; font-weight:700; color:#5e5373}
+.spireAtlas :is([data-kind=boss],[data-kind=elite]) .saBadge {color:#8e283d}
+.spireAtlas .saStats {display:flex; flex-wrap:wrap; gap:1px 6px; justify-content:center; font-size:12px; color:#55496a; margin-top:auto}
+.spireAtlas .saStats span {white-space:nowrap}
+.spireAtlas .saStats span+span {color:#795000}
+.spireAtlas .saDetail {font-size:13px; color:#4f4466; text-align:left}
+.spireAtlas .saDetailTitle {display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:3px; color:var(--sa-violet)}
+.spireAtlas .saDetailTitle .saGlyph {font-size:16px}
+.spireAtlas .saDetailTitle b {font-size:15px}
+.spireAtlas .saDetailTitle span {margin-left:auto; font-size:12px; font-variant-numeric:tabular-nums}
+.spireAtlas .saBeyond {display:block; color:#705132; margin-top:3px}
+.spireAtlas .saTravel {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 12px; min-height:46px; width:100%; margin-top:auto; border-radius:13px;
+  color:#342043; background:linear-gradient(110deg,#efbd6c,#ffeab1 53%,#f5c47d); border:1px solid #d29f56;
+  box-shadow:0 3px 8px #70451c17; font-size:16px; font-weight:800;
+}
+.spireAtlas .saTravel:disabled {opacity:.65}
+.spireAtlas[data-readonly=true] .saDetail+.saDetail {border-top:1px solid #e6dcef; padding-top:9px}
+@media (min-width:821px) {
+  .spireAtlas {grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .spireAtlas .saHead {padding:20px 20px 2px}
+  .spireAtlas .saChart {min-height:210px}
+  .spireAtlas .saHorizon {height:100%}
+  .spireAtlas .saHead h2 {font-size:27px}
+  .spireAtlas .saLegend,.spireAtlas .saLegendNote {padding-left:18px; padding-right:18px; font-size:13px}
+  .spireAtlas .saLegendNote {padding-bottom:17px}
+  .spireAtlas .saOrb {width:28px;height:28px;font-size:17px}
+  .spireAtlas :is([data-status=here],[data-status=open]) .saOrb {width:33px;height:33px;font-size:20px}
+  .spireAtlas .saPicture {height:66px}
+  .spireAtlas .saRight {padding:18px;gap:13px; justify-content:center}
+  .spireAtlas .saCard {font-size:15px; padding:8px 5px 10px}
+  .spireAtlas .saDetail {font-size:14px}
+}
+@media (max-width:359px) {
+  .spireAtlas .saLegend {gap:4px; padding-inline:8px}
+  .spireAtlas .saLegend span {gap:1px}
+  .spireAtlas .saLegend .saGlyph {font-size:13px}
+  .spireAtlas .saLegendNote {padding-inline:8px}
+  .spireAtlas .saRight {gap:8px; padding:10px}
+  .spireAtlas .saCards {gap:5px}
+  .spireAtlas .saCard {font-size:13px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .spireAtlas .saCard,.spireAtlas .saOrb,.spireAtlas .saTravel {transition:background-color .16s, transform .18s, box-shadow .2s}
+  .spireAtlas .saTravel:active,.spireAtlas .saCard:active {transform:scale(.974)}
+  .spireAtlas .saEdge[data-status=future][data-lit=true] {animation:saLight .65s linear 1}
+  @keyframes saLight {from {stroke-dashoffset:24} to {stroke-dashoffset:0}}
+}
+@media (hover:hover) {
+  .spireAtlas button.saStation:hover .saOrb {transform:scale(1.11)}
+  .spireAtlas button.saCard:hover {border-color:#654bae;box-shadow:0 3px 9px #4133661f}
+  .spireAtlas .saTravel:hover {filter:brightness(1.04)}
+}
+@media (forced-colors:active) {
+  .spireAtlas [aria-pressed=true] .saOrb,.spireAtlas .saCard[aria-pressed=true] {outline:2px solid Highlight}
+}

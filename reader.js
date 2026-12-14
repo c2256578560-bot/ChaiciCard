@@ -108,3 +108,35 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight')$('nextCard').click();
   if(e.key==='ArrowLeft')$('previous').click();
 });
+
+{
+  const button=$('battleFromReader');
+  const available=()=>!opening&&!button.disabled&&!$('result').inert&&!$('result').hidden&&!$('reader').hidden;
+  button.addEventListener('click',()=>{
+    if(available())show('battle',{fromPack:true});
+  });
+  let tap;
+  const drift=(point,start)=>Math.hypot(point.clientX-start.x,point.clientY-start.y)>10;
+  button.addEventListener('touchstart',e=>{
+    const pt=e.touches[0];
+    tap=available()&&e.touches.length===1?{id:pt.identifier,x:pt.clientX,y:pt.clientY,time:e.timeStamp}:null;
+  },{passive:true});
+  button.addEventListener('touchmove',e=>{
+    const pt=e.touches[0];
+    if(tap&&(e.touches.length!==1||pt.identifier!==tap.id||drift(pt,tap)))tap=null;
+  },{passive:true});
+  button.addEventListener('touchcancel',()=>{tap=null;},{passive:true});
+  button.addEventListener('touchend',e=>{
+    const start=tap;
+    tap=null;
+    const pt=e.changedTouches[0];
+    if(!start||!e.cancelable||e.touches.length||e.changedTouches.length!==1||
+       pt.identifier!==start.id||e.timeStamp-start.time>500||drift(pt,start)||
+       !button.contains(document.elementFromPoint(pt.clientX,pt.clientY))||
+       !available())return;
+    // A quick tap after tearing may not receive a browser-generated click.
+    // Cancel this tap's compatibility click and use the button's usual path.
+    e.preventDefault();
+    button.click();
+  },{passive:false});
+}
