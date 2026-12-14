@@ -119,6 +119,7 @@
     <ellipse cx="225" cy="159" rx="73" ry="9" fill="#130d2d" opacity=".6"/>
     <g fill="none" stroke="#ffdb91" opacity=".6"><path d="M78 168l5-10 4 8m281-17 2-6 5 7m-36 21 4-12 4 7M40 134l4-9 6 9"/></g></svg>
 ${foeArt(idx,variant,'qBody'+idx)}`;
+    window.Heroes.place(field);
     return field;
   }
   function stat(type, text) {
@@ -297,6 +298,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const prev=state;
       if(verb==='advance' && prev.elements) params.push({entries:owned(),...sampling()});
       let next;
+      if(verb==='answer')params.push(window.Heroes.stats());
       try { next=core[verb](prev,...params); }
       catch(err) {
         if(verb!=='advance' || !(err instanceof RangeError)) throw err;
@@ -318,6 +320,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       damage=Math.max(0,prev.enemy.hp-state.enemy.hp);
       mode=routeId='';
       render();
+      window.Heroes.perform(body.querySelector('.ccq-field'),verb==='answer'?next.previous:null,flavor);
       focusPanel();
     }
     function switchMode(next) {
@@ -331,12 +334,6 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     function top() {
       const title=node('h1','title','词塔远征');
       const tools=node('div','tools');
-      if(state && state.phase!=='question' && !draftMode()) {
-        const title=state.elements?(state.reactionRules?'元素 ':'旧局 · ')+names(state.elements):'旧版远征';
-        const open=control('tool',title,'deck',selectElements,null,'deck');
-        open.title='选择本局携带的元素';
-        tools.append(open);
-      }
       tools.append(control('tool','撕包','pack',goHome,null,'pouch'),
         control('tool','强化','market',shop,null,'coin'));
       progress.replaceChildren();
@@ -375,7 +372,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const player=node('div','player');
       const row=node('div','identity');
       const p=state.player;
-      row.append(node('strong','name','我方'),stat('heart',p.hp+' / '+p.maxHp),stat('shield','护盾 '+p.block));
+      const hero=window.Heroes.stats();
+      row.append(node('strong','name',hero.name+' Lv.'+hero.level),stat('heart',p.hp+' / '+p.maxHp),stat('shield','护盾 '+p.block));
       player.append(row,health(p,'我方'));
       const wrap=node('div','scene');
       wrap.append(field,player);
@@ -521,7 +519,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       consumables(container);
       const rules=node('details','rules');
       rules.append(node('summary','pile','玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
-        node('p','hint',state.elements?'携带的是元素，不是固定词卡。每层从这些元素的已收集单词中抽取最多 15 词，到期、容易忘的词更常出现。每个词的特性已计入牌面数值。':'旧版远征保留原牌组，重开后改为选择元素。'),
+        node('p','hint',state.elements?'携带的是元素，不是固定词卡。每层从这些元素的已收集单词中抽取最多 15 词，到期、容易忘的词更常出现。每个词的特性已计入牌面数值。':'本局沿用原牌组，重新开局时可选元素。'),
         node('p','hint','右上角闪电是能量消耗。答错也会消耗能量，回合结束时敌人按意图行动，之后护盾清零并补满能量。'),
         node('p','hint','词性决定基础技能，元素决定可触发哪种反应，战斗类型再补强这张牌的伤害、护盾、反应或回复。三个标签各自独立。'),
         node('p','hint','同回合连续答对，词性相同或搭配合适可联技，相关词还会共鸣。亮框显示额外伤害，两种效果可叠加。'),
@@ -533,6 +531,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         if(paths.size)container.append(pathGuide());
       } else if(state.elements)rules.append(node('p','hint','当前远征延用旧规则，新开一局即可体验战斗类型与元素反应。'));
       container.append(rules);
+      const labelText=state.elements?'调整元素 · '+names(state.elements):'选择元素并重新开局';
+      container.append(control('tool',labelText,'deck',selectElements,null,'deck'));
     }
     function question(container) {
       const q=state.question;
@@ -713,7 +713,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       container.append(header,intro,list,controls);
       if(active()) container.append(node('p','draftCaution',
-        (!state.reactionRules?'旧版远征仍可继续。':'')+'确认重开才会结束本局，已得金币保留。'));
+        (!state.reactionRules?'可以返回继续本局。':'')+'确认重开才会结束本局，已得金币保留。'));
       container.append(summary);
       if(paths.size)container.append(pathGuide());
       if(goElementPack) {
@@ -864,7 +864,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       render();
     }
-    return Object.freeze({show});
+    return Object.freeze({show,redraw:render});
   }
   global.ChaiciBattle=Object.freeze({mount});
 })(window);
