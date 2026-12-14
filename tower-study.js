@@ -227,7 +227,8 @@
     source.append(node('span',null,decks[entry.deck].title));
     const kind=elementId(entry),element=elements.find(e=>e.id===kind);
     if (element) {
-      const tag=node('span','skill',element.name+'系'+element.label);
+      const path=core.paths?.find(p=>p.id===core.preview(entry).path);
+      const tag=node('span','skill',element.name+'系'+(path?' · '+path.name:''));
       tag.dataset.element=kind;
       source.append(tag);
     }

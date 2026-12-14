@@ -119,10 +119,58 @@
   const elements = Object.freeze([
     {id:'strike',name:'火',label:'突击'}, {id:'guard',name:'岩',label:'守护'},
     {id:'boost',name:'光',label:'蓄势'}, {id:'haste',name:'风',label:'疾风'},
-    {id:'drain',name:'水',label:'汲取'}, {id:'link',name:'雷',label:'协力'}
+    {id:'drain',name:'水',label:'汲取'}, {id:'link',name:'雷',label:'协力'},
+    {id:'frost',name:'冰',label:'寒候与静止'}
   ].map(Object.freeze));
   const primaryOf = e => classes.has(e?.primary) ? e.primary : comboEngine()?.classify(e) || '';
-  const elementOf = e => classes.get(primaryOf(e)) || 'strike';
+  const baseElementOf = e => classes.get(primaryOf(e)) || 'strike';
+  // A small thematic branch, not a random reshuffle: frost joins cold/weather,
+  // slower movement and preservation words already in the dictionaries.
+  const frostWords = new Set(('ice icy snow snowy cold frost frozen freeze freezing chill winter chilly '+
+    'climate air weather conditions change environment remain remained remains maintain keeping still slow slower slowly '+
+    'reduce reduction preserve preservation protect protection calm cooling temperature').split(' '));
+  const frostGloss = /(?:冰雪|冰冷|冰冻|雪景|寒冷|严寒|寒冬|冷却|雪花|冰块|低温)/;
+  const elementOf = e => frostWords.has(String(e?.word||'').toLowerCase()) || frostGloss.test(e?.meaning || e?.definition || '')
+    ? 'frost' : baseElementOf(e);
+  const paths = Object.freeze([
+    {id:'assault',name:'破阵',label:'伤害 +2'},
+    {id:'guard',name:'守望',label:'伤害 −1，护盾 +3'},
+    {id:'insight',name:'博识',label:'作为反应收尾，额外伤害 +2'},
+    {id:'support',name:'调律',label:'伤害 −1，回复 +2'},
+    {id:'vanguard',name:'引锋',label:'伤害 −1，本回合下一张正确词卡伤害额外 +2'},
+    {id:'swift',name:'逐风',label:'伤害 −1，本回合首次返能 +1（与疾风共用）'}
+  ].map(Object.freeze));
+  function pathOf(entry) {
+    const k = String(entry?.key || entry?.word || '');
+    // Spell shape is already used by word traits; a separate stable hash
+    // gives each element several tactical paths without a runtime reroll.
+    return paths[hash('path/'+k)%paths.length].id;
+  }
+  function reactionEffect(r) {
+    return [r.damage && '伤害 +'+r.damage,r.block && '护盾 +'+r.block,r.heal && '回复 +'+r.heal].filter(Boolean).join(' · ');
+  }
+  const reactions = Object.freeze([
+    ['melt','霜融','strike','frost',5,0,0],
+    ['freeze','冻结','frost','drain',0,6,0],
+    ['forge','熔铸','strike','guard',2,4,0],
+    ['wildfire','燎原','strike','haste',4,0,0],
+    ['surge','涌雷','drain','link',4,0,1],
+    ['flare','引辉','boost','link',3,3,0],
+    ['squall','霜岚','haste','frost',2,3,0]
+  ].map(([id,label,a,b,damage,block,heal])=>{
+    const r={id,label,elements:Object.freeze([a,b]),damage,block,heal};
+    return Object.freeze({...r,effect:reactionEffect(r)});
+  }));
+  function reactionFor(previous,current) {
+    if(!previous || !current || (previous.key && previous.key===current.key))return null;
+    const a=previous.element||elementOf(previous), b=current.element||elementOf(current);
+    if(a===b)return null;
+    const recipe=reactions.find(r=>r.elements.includes(a)&&r.elements.includes(b));
+    if(!recipe)return null;
+    const pathBonus=(current.path||pathOf(current))==='insight'?2:0;
+    const result={...recipe,damage:recipe.damage+pathBonus,pathBonus};
+    return {...result,effect:reactionEffect(result)+(pathBonus?' · 含博识 +2':'')};
+  }
 
   // These are spelling clues, not phonetic guesses. The glyphs in the trait
   // come directly from the word. A trait adds one point, never per rank.
@@ -141,12 +189,14 @@
     return {id,name,effect:({damage:'伤害',heal:'回复',block:'护盾'})[stat]+' +1',
       damage:0,block:0,heal:0,[stat]:1};
   }
-  function preview(entry, level=0) {
+  function preview(entry, level=0, {legacy=false}={}) {
     const rank = capped(level,5);
     const id = entry.tier?.id || 'N';
     const bonus = Math.max(0, ['N','R','SR','SSR'].indexOf(id));
     const primary = primaryOf(entry);
     const kind = classes.get(primary) || 'strike';
+    const element = legacy ? kind : elementOf(entry);
+    const path = legacy ? null : pathOf(entry);
     const trait = traitOf(entry);
     // label, base damage, shield, healing, bonus to next correct card, energy refund
     const effects = {
@@ -157,14 +207,17 @@
       drain:['汲取',5,0,2+Math.floor(bonus/2),0,0],
       link:['协力',4,3+bonus,1,0,0]
     };
-    const [label,base,shield,healing,boost,refund] = effects[kind];
-    const damage=base+bonus+2*rank+trait.damage;
-    const block=(shield ? shield+rank : 0)+trait.block, heal=(healing ? healing+rank : 0)+trait.heal;
+    const [label,base,shield,healing,baseBoost,baseRefund] = effects[kind];
+    const boost=baseBoost+(path==='vanguard'?2:0);
+    const refund=Math.max(baseRefund,path==='swift'?1:0);
+    const damage=base+bonus+2*rank+trait.damage+(path==='assault'?2:path==='insight'||!path?0:-1);
+    const block=(shield ? shield+rank : 0)+trait.block+(path==='guard'?3:0);
+    const heal=(healing ? healing+rank : 0)+trait.heal+(path==='support'?2:0);
     const effect = ['伤害 '+damage,block && '护盾 +'+block,heal && '回复 +'+heal,
-      boost && '本回合下一张答对的牌伤害 +'+boost,refund && '每回合首次疾风返还 1 能量'].filter(Boolean).join(' · ');
+      boost && '本回合下一张答对的牌伤害 +'+boost,refund && (legacy?'每回合首次疾风返还 1 能量':'本回合首次返能牌返还 1 能量')].filter(Boolean).join(' · ');
     return {key:entry.key, word:entry.word, ipa:entry.ipa || '', deck:entry.deck || 'cet4',
       tier:{id,label:entry.tier?.label || id}, meaning:entry.meaning, definition:entry.meaning,
-      primary, label, kind, element:kind, trait, type:kind, level:rank, cost:1, damage, block, heal, boost, refund, effect};
+      primary, label, kind, element, ...(path ? {path} : {}), trait, type:kind, level:rank, cost:1, damage, block, heal, boost, refund, effect};
   }
 
   // Always derive shown numbers from the base, not the preceding hand.
@@ -180,10 +233,10 @@
     let pool = s._cards;
     for (const key of Object.keys(s._cards)) {
       // Old snapshots lack s.elements. Only those understand word-keyed ranks.
-      const item = s._cards[key], level = levelOf(levels,s.elements ? item.card.kind : key);
+      const item = s._cards[key], level = levelOf(levels,s.elements ? item.card.element || item.card.kind : key);
       if (item.card.level === level) continue;
       if (pool === s._cards) pool = {...pool};
-      pool[key] = {...item,card:s.tower ? preview(item.card,level) : makeCard(item.card,item.card.type,level)};
+      pool[key] = {...item,card:s.tower ? preview(item.card,level,{legacy:!s.reactionRules}) : makeCard(item.card,item.card.type,level)};
     }
     if (pool === s._cards) return s;
     const next = {...s,_cards:pool};
@@ -251,6 +304,7 @@
     s.ultimateCharge = 0;
     s.ultimateReady = s.ultimateUsed = false;
     s.previous = s.lastCombo = s.lastUltimate = null;
+    if(s.reactionRules)s.lastReaction=null;
     s.rewards = [];
     s.question = s.lastAnswer = null;
     const chosen = [...new Set(preferred)].filter(k => typeof k === 'string' && own(s._cards,k)).slice(0,s.elements ? 15 : 5);
@@ -264,14 +318,14 @@
   // Weighted sampling without replacement (exponential race) within each
   // category. Round-robin prevents a large noun collection crowding out the
   // other equipped elements. We only persist this floor, not the dictionary.
-  function elementSample(valid, ids, weights, rng) {
+  function elementSample(valid, ids, weights, rng, element) {
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 3 ||
         new Set(ids).size !== ids.length || ids.some(id=>!elements.some(e=>e.id===id))) {
       throw new RangeError('请选择 1 至 3 种不同的元素。');
     }
     const decks = new Map(ids.map(id=>[id,[]]));
     for (const [key,entry] of valid) {
-      const deck = decks.get(elementOf(entry));
+      const deck = decks.get(element(entry));
       if (!deck) continue;
       const w = weights && own(weights,key) ? weights[key] : 1;
       const weight = Number.isFinite(w) && w > 0 ? w : 1;
@@ -298,7 +352,7 @@
         const seen = new Set();
         let replace = -1;
         keys.forEach((k,i)=>{
-          const e = valid.get(k), pair = elementOf(e)+'/'+gloss(e.meaning);
+          const e = valid.get(k), pair = element(e)+'/'+gloss(e.meaning);
           if (seen.has(pair)) replace = i;
           seen.add(pair);
         });
@@ -318,12 +372,14 @@
           typeof e.meaning === 'string' && e.meaning.trim() && !valid.has(e.key)) valid.set(e.key, e);
     }
     const equipped = options.tower && own(options,'elements');
-    const keys = equipped ? elementSample(valid,options.elements,options.weights,rng) : [...valid.keys()];
+    const legacy=!(equipped && options.reactionRules!==false);
+    const element=legacy?baseElementOf:elementOf;
+    const keys = equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
     if (keys.length < 5) throw new RangeError('先收集至少 5 张不同的词卡。');
     const pool = Object.fromEntries(keys.map(k => {
       const e = valid.get(k);
-      const level = equipped ? levelOf(options.elementLevels,elementOf(e)) : levelOf(options.levels,k);
-      return [k,{card:options.tower ? preview(e,level) : makeCard(e,null,level), meaning:gloss(e.meaning)}];
+      const level = equipped ? levelOf(options.elementLevels,element(e)) : levelOf(options.levels,k);
+      return [k,{card:options.tower ? preview(e,level,{legacy}) : makeCard(e,null,level), meaning:gloss(e.meaning)}];
     }));
     const meanings = [...new Set(keys.map(k => pool[k].meaning))];
     if (meanings.length < 3) throw new RangeError('至少需要 3 种不同释义，请再拆一包。');
@@ -358,8 +414,9 @@
       stage:1, stages:options.tower ? tower.length : foes.length, tower:!!options.tower,
       routeHistory:[], correctKeys:[],
       ...deck,
+      ...(deck.elements&&options.reactionRules!==false?{reactionRules:1}:{}),
       player:{hp:36,maxHp:36,energy:3,maxEnergy:3,block:0},
-      stats:{correct:0,wrong:0,kills:0,coins:0,combos:0,ultimates:0},
+      stats:{correct:0,wrong:0,kills:0,coins:0,combos:0,ultimates:0,...(deck.elements&&options.reactionRules!==false?{reactions:0}:{})},
       _seed:rng._seed, _power:0
     }, Array.isArray(preferred) ? preferred : []);
   }
@@ -368,7 +425,7 @@
     if (s.phase !== 'turn') return s;
     const card = s.hand.find(c => c.key === key);
     if (!card || card.cost > s.player.energy) return s;
-    const next = {...s, phase:'question', lastAnswer:null, lastCombo:null, lastUltimate:null, feedback:'选出与这张词卡相符的中文释义。'};
+    const next = {...s, phase:'question', lastAnswer:null, lastCombo:null, lastUltimate:null,...(s.reactionRules?{lastReaction:null}:{}), feedback:'选出与这张词卡相符的中文释义。'};
     // Reserve the cost before answering, so another play/end-turn cannot skip the test.
     next.player = {...s.player, energy:s.player.energy - card.cost};
     const correct = s._cards[key].meaning;
@@ -411,9 +468,12 @@
     const combo = s.tower && s.previous ? evaluateCombo(s.previous,card) : null;
     next.lastCombo = combo;
     if (combo) next.stats.combos++;
-    const damage = card.damage + (combo?.damage || 0);
-    const shield = card.block + (combo?.block || 0);
-    const healed = Math.min(card.heal + (combo?.heal || 0), s.player.maxHp - s.player.hp);
+    const reaction=s.reactionRules ? reactionFor(s.previous,card) : null;
+    if(s.reactionRules)next.lastReaction=reaction;
+    if(reaction)next.stats.reactions=(next.stats.reactions||0)+1;
+    const damage = card.damage + (combo?.damage || 0) + (reaction?.damage || 0);
+    const shield = card.block + (combo?.block || 0) + (reaction?.block || 0);
+    const healed = Math.min(card.heal + (combo?.heal || 0) + (reaction?.heal || 0), s.player.maxHp - s.player.hp);
     next.player = {...s.player, hp:s.player.hp+healed, block:s.player.block+shield};
     // The first adverb each turn refunds exactly its own cost. Adjectives
     // refresh (not stack) a bonus for the next correct card this turn.
@@ -423,7 +483,7 @@
       next.hasteUsed = true;
     }
     if (s.boost || next.boost || card.refund) next.hand = next.hand.map(c=>handCard(next,c.key));
-    const prefix = combo ? combo.label + '！' : '答对！';
+    const prefix = [combo?.label,reaction?.label].filter(Boolean).map(label=>label+'！').join('') || '答对！';
     return hit(next,damage,!!combo,prefix,
       (shield ? '，护盾 +' + shield : '') + (healed ? '，回复 ' + healed : '') +
       (next.boost ? '，下次命中 +' + next.boost : '') + (card.refund ? '，能量 +1' : ''));
@@ -478,7 +538,7 @@
     const damage = Math.min(32,result.damage);
     const label = typeof result.label === 'string' && result.label ? result.label.slice(0,48) : '造句奥义';
     const next = {...s,ultimateReady:false,ultimateUsed:true,ultimateCharge:0,
-      lastAnswer:null,lastCombo:null,lastUltimate:{damage,label,sentence:result.sentence.slice(0,185)},
+      lastAnswer:null,lastCombo:null,...(s.reactionRules?{lastReaction:null}:{}),lastUltimate:{damage,label,sentence:result.sentence.slice(0,185)},
       stats:{...s.stats,ultimates:s.stats.ultimates+1}};
     return hit(next,damage,true,label+'！');
   }
@@ -521,7 +581,7 @@
       player.energy++;
       message = '本回合能量 +1';
     } else return s;
-    return {...s,player,feedback:message+'。',lastAnswer:null,lastCombo:null,lastUltimate:null};
+    return {...s,player,feedback:message+'。',lastAnswer:null,lastCombo:null,...(s.reactionRules?{lastReaction:null}:{}),lastUltimate:null};
   }
 
   function endTurn(s) {
@@ -531,7 +591,7 @@
     const feedback = lost ? s.enemy.name+'发动攻击，你损失了 '+lost+' 点生命。' :
       move.damage ? '护盾挡下全部 '+move.damage+' 点伤害。' : s.enemy.name+'获得 '+move.block+' 点护盾。';
     const next = {...s,player:{...s.player,hp:s.player.hp-lost,block:0,energy:s.player.maxEnergy},
-      lastAnswer:null, previous:null, lastCombo:null, lastUltimate:null, boost:0, hasteUsed:false, feedback};
+      lastAnswer:null, previous:null, lastCombo:null, lastUltimate:null,...(s.reactionRules?{lastReaction:null}:{}), boost:0, hasteUsed:false, feedback};
     if (next.player.hp === 0) {
       next.phase = 'defeat';
       next.feedback = '生命耗尽，远征结束。词卡仍在你的图鉴里。';
@@ -561,13 +621,13 @@
     }
     if (s.elements && options.entries) {
       const elementLevels = options.elementLevels ||
-        Object.fromEntries(Object.values(s._cards).map(({card})=>[card.kind,card.level]));
-      const deck = makePool(options.entries,{tower:true,elements:s.elements,elementLevels,weights:options.weights},next);
+        Object.fromEntries(Object.values(s._cards).map(({card})=>[card.element||card.kind,card.level]));
+      const deck = makePool(options.entries,{tower:true,elements:s.elements,elementLevels,weights:options.weights,reactionRules:!!s.reactionRules},next);
       return enterStage({...next,...deck},deck.entries.map(e=>e.key),routeId);
     }
     return enterStage(next,[],routeId);
   }
 
   return Object.freeze({start,play,answer,endTurn,advance,preview,syncLevels,castUltimate,useItem,
-    elements,elementOf,traitOf,forecast});
+    elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast});
 });

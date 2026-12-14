@@ -42,7 +42,7 @@
     const raised=[...Object.values(profile.towerLevels||{}),...Object.values(profile.towerElementLevels||{})].reduce((sum,l)=>sum+Math.min(5,count(l)),0);
     const series=[
       ['kills','初露锋芒','击败怪物','只',[1,10,50]],
-      ['combos','连锁星光','触发联招或共鸣','次',[1,20,100]],
+      ['combos','连锁星光','触发联招、共鸣或元素反应','次',[1,20,100]],
       ['ultimates','落笔成章','施放造句奥义','次',[1,10,50]],
       ['wins','破晓登塔','击败塔顶首领','次',[1,5,20]],
       ['elite','蚀月猎手','击败精英蚀月枭','次',[1,5,20]],
@@ -51,7 +51,7 @@
       ['correct','见词知意','在战斗中答对释义','次',[10,50,250]]
     ].map(([id,name,desc,unit,goals])=>({id,name,desc,unit,goals,
       group:id==='correct'?'study':'tower',nav:id==='upgrades'?'marketNav':'battleNav',
-      value:id==='upgrades'?raised:count(c[id])}));
+      value:id==='upgrades'?raised:id==='combos'?count(c.combos)+count(c.reactions):count(c[id])}));
     const study=badges.map(b=>{
       const [group,desc,nav]=inventory[b.id]||['study',b.name,'studyNav'];
       const earned=(profile.badges||[]).includes(b.id);
@@ -171,7 +171,7 @@
     const title=node('div','cover');
     const counter=node('p','counter');
     counter.append(node('strong','sum',String(earned)),node('span','of',' / '+total+' 枚勋章'));
-    title.append(node('span','kicker','单词塔　/　远征手记'),node('h1','heading','成就星图'),counter,
+    title.append(node('span','kicker','词界回响　/　远征手记'),node('h1','heading','成就星图'),counter,
       ratio(earned,total,'已获得的勋章'));
     const stats=node('div','stats');
     const c=profile.towerCareer||{};

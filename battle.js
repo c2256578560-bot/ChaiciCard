@@ -1,17 +1,18 @@
-/* 拆词Card · 词塔远征. The app owns the collection, inventory and save slot.
+/* 词界回响 · 词塔远征. The app owns the collection, inventory and save slot.
    Each successful transition is committed through one wallet + run callback.
    Original SVG scenery: no network requests or dynamic text in the artwork. */
 (function (global) {
   'use strict';
   const stops = ['萤露林', '遗忘塔', '晨曦峰'];
   const signs = {
-    // Six original silhouettes; the labels stay readable without colour.
+    // Original elemental silhouettes; the labels stay readable without colour.
     fire:'M12 1Q12 5 8 8Q5 10 5 13L3 11Q1 21 11 23Q5 16 13 11Q13 15 16 16Q18 19 14 23C26 20 21 8 17 6Q18 11 15 11Q17 7 12 1Z',
     rock:'M1 17 6 7 13 3 20 7 23 17 18 21 6 21ZM5 16 10 13 12 6 8 9ZM13 13 19 16 17 9 14 7ZM12 15 7 18 17 18Z',
     light:'M12 0 15 9 24 12 15 15 12 24 9 15 0 12 9 9ZM12 8 10 12 12 16 14 12ZM5 1 6 4 9 5 6 6 5 9 4 6 1 5 4 4ZM19 15 20 18 23 19 20 20 19 23 18 20 15 19 18 18Z',
     water:'M12 0Q20 10 20 15A8 8 0 1 1 4 15Q4 10 12 0ZM7 13Q5 20 12 20L12 18Q8 18 9 13Z',
     wind:'M1 8H11C17 8 16 0 11 1Q8 1 8 5H10Q11 2 12 5Q12 6 11 6H1ZM3 10H19C22 10 21 6 19 6Q18 6 18 8H16C16 2 24 3 24 8Q24 13 19 13H3ZM1 15H14C20 15 20 23 14 23Q10 23 10 19H13Q14 22 16 20Q17 18 14 18H1Z',
     thunder:'M13 1 1 15 10 14 8 24 23 8 14 10 19 1Z',
+    frost:'M11 1H13V8L17 4 19 6 15 10H22V12H15L20 17 18 19 13 14V22H11V14L6 19 4 17 9 12H2V10H9L5 6 7 4 11 8Z',
     book:'M1 4Q6 2 11 5V21Q7 18 1 20ZM13 5Q18 2 23 4V20Q17 18 13 21Z',
     deck:'M5 1H20V3H5ZM3 5H22V7H3ZM1 9H23V22H1ZM12 11 8 15.5 12 20 16 15.5Z',
     pouch:'M2 3H22V7H2ZM3 9H21L22 22H2ZM12 11 10.5 14 7 15.5 10.5 17 12 20 13.5 17 17 15.5 13.5 14Z',
@@ -148,9 +149,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
   ];
   const POOL_LIMIT=15, ELEMENT_LIMIT=3;
   const seals={
-    strike:['fire','动词 · 直接伤害'], guard:['rock','名词、数词 · 加盾'],
-    boost:['light','形容词 · 下次加伤'], haste:['wind','副词 · 首次回能'],
-    drain:['water','代词等 · 回血'], link:['thunder','介词等 · 盾与回血']
+    strike:['fire','和冰、岩或风触发反应'], guard:['rock','和火触发熔铸'],
+    boost:['light','和雷触发引辉'], haste:['wind','与火、冰触发反应'],
+    drain:['water','与冰、雷触发反应'], link:['thunder','与水、光触发反应'],
+    frost:['frost','搭配火、水触发反应']
   };
   const glyph={strike:'strike',guard:'shield',boost:'boost',haste:'haste',drain:'heart',link:'link'};
   const SCORE = c=>'伤 '+c.damage+(c.block?' · 盾 '+c.block:'')+(c.heal?' · 回 '+c.heal:'')+
@@ -171,6 +173,55 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='', selection=[], latest=[];
     let lastSpell='', lastChain='';
     const elements=new Map(core.elements.map(e=>[e.id,e]));
+    const paths=new Map((core.paths||[]).map(p=>[p.id,p]));
+    const elementOfCard=c=>elements.get(c?.element||c?.kind);
+    const iconForElement=id=>seals[id]?.[0]||'star';
+    const pathOfCard=c=>paths.get(c?.path);
+    const reactionFor=c=>state.reactionRules&&state.previous?core.reactionFor?.(state.previous,c):null;
+    const extrasText=e=>[
+      e?.damage?'伤害 +'+e.damage:'',e?.block?'护盾 +'+e.block:'',
+      e?.heal?'回复 +'+e.heal:''
+    ].filter(Boolean).join(' · ');
+    function reactionNote(r,preview=false) {
+      if(!r?.label)return null;
+      const out=node('span','reactionNote');
+      const tag=node('strong','reactionLabel',(preview?'可触发 · ':'元素反应 · ')+r.label);
+      tag.prepend(icon('spark'));
+      out.append(tag);
+      const effect=(extrasText(r)||r.effect||'')+(r.pathBonus?'（博识加成）':'');
+      if(effect)out.append(node('span','reactionEffect',effect));
+      return out;
+    }
+    function reactionGuide(ids) {
+      const data=Array.isArray(core.reactions)?core.reactions:[];
+      if(!data.length)return null;
+      const sheet=node('details','reactionGuide');
+      sheet.append(node('summary','pile','元素反应手册'));
+      const guide=node('div','reactionRecipes');
+      const chosen=rows=>rows.every(id=>ids?.includes(id));
+      const pairs=data.map(r=>({r,ids:r.elements||r.pair||[r.a,r.b]})).filter(x=>x.ids.every(id=>elements.has(id)));
+      pairs.sort((a,b)=>Number(chosen(b.ids))-Number(chosen(a.ids)));
+      guide.append(node('p','hint','同一回合连续答对两种相配的元素才会触发。顺序不限；反应可以和联招、共鸣叠加。'));
+      for(const {r,ids} of pairs){
+        const recipe=node('div','recipe');
+        if(chosen(ids))recipe.dataset.equipped='true';
+        const words=node('span','recipeElements',ids.map(id=>elements.get(id).name).join(' ＋ '));
+        recipe.append(words,node('strong','recipeName',r.label),node('span','recipePower',extrasText(r)||r.effect||''));
+        guide.append(recipe);
+      }
+      sheet.append(guide);return sheet;
+    }
+    function pathGuide() {
+      const guide=node('details','reactionGuide');
+      guide.append(node('summary','pile','战斗类型手册'));
+      const list=node('dl','pathRecipes');
+      for(const info of paths.values()){
+        const name=node('dt','pathName',info.name);name.dataset.path=info.id;
+        list.append(name,node('dd','pathDescription',info.label));
+      }
+      guide.append(node('p','hint','元素决定能和谁反应，类型决定这张牌擅长什么。同一种元素可以有多种战斗类型。'),list);
+      return guide;
+    }
     const names=ids=>ids.map(id=>elements.get(id)?.name).filter(Boolean).join('·');
     const draftMode=()=>['deck','fresh','suggest'].includes(mode);
     const active=()=>state && !['complete','defeat'].includes(state.phase);
@@ -281,7 +332,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const title=node('h1','title','词塔远征');
       const tools=node('div','tools');
       if(state && state.phase!=='question' && !draftMode()) {
-        const title=state.elements?'元素 '+names(state.elements):'旧版远征';
+        const title=state.elements?(state.reactionRules?'元素 ':'旧局 · ')+names(state.elements):'旧版远征';
         const open=control('tool',title,'deck',selectElements,null,'deck');
         open.title='选择本局携带的元素';
         tools.append(open);
@@ -315,7 +366,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const landscape=scenery(stage,e.id,e.enraged);
       if(flavor==='hit' && state.previous) {
         const burst=node('span','burst');burst.dataset.kind=state.previous.kind;
-        burst.append(icon(glyph[state.previous.kind]||'spark'));
+        if(state.lastReaction)burst.dataset.reaction='true';
+        burst.append(icon(state.lastReaction?'spark':iconForElement(elementOfCard(state.previous)?.id)));
         landscape.append(burst);
       }
       if(damage) landscape.append(node('b','damage',(flavor==='spell'?'奥义 ':'')+'−'+damage));
@@ -357,21 +409,37 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const badge=node('small','skill',skill);
       badge.prepend(icon(glyph[card.kind]||'star'));
       b.append(head,tile,word,badge);
-      const element=state.elements && elements.get(card.element||card.kind);
-      if(element && card.trait) {
+      const element=state.elements && elementOfCard(card);
+      const path=state.reactionRules && pathOfCard(card);
+      const reaction=reactionFor(card);
+      const identity=node('span','cardIdentity');
+      if(element) {
         b.dataset.element=element.id;
-        const mark=node('span','trait',element.name+' · '+card.trait.name);
-        mark.prepend(icon(seals[element.id][0]));b.append(mark);
+        const mark=node('span','trait',element.name+(card.trait?' · '+card.trait.name:''));
+        mark.prepend(icon(iconForElement(element.id)));identity.append(mark);
       }
+      if(path){
+        const line=node('span','wordPath',path.name);
+        line.dataset.path=path.id;
+        line.title=path.label||'';
+        identity.append(line);b.dataset.path=path.id;
+      }
+      if(identity.childElementCount)b.append(identity);
       b.append(node('span','effects',SCORE(card)));
       if(label) {
         const bonus=node('span','comboTag',(preview.resonance?'共鸣':'联技')+' +'+preview.damage);
         b.dataset.combo=preview.resonance?'resonance':'joint';
         head.firstChild.replaceWith(bonus);
       }
-      const accessible=[card.word,element?element.name+'元素':'',lv?'强化 '+lv+' 级':'',skill,
+      if(reaction?.label){
+        const flag=node('span','reactionFlag',reaction.label);
+        flag.prepend(icon('spark'));
+        b.append(flag);
+        b.dataset.reaction=reaction.id||reaction.label;
+      }
+      const accessible=[card.word,element?element.name+'元素':'',path?path.name+'类型，'+(path.label||''):'',lv?'强化 '+lv+' 级':'',skill,
         element && card.trait?card.trait.name+'，'+card.trait.effect:'',SCORE(card),'消耗 '+card.cost+' 能量',
-        card.boost?'本回合下次答对伤害提高':'',card.refund?'本回合首次疾风返还能量':'',label].filter(Boolean).join('，');
+        card.boost?'本回合下次答对伤害提高':'',card.refund?'本回合首次疾风返还能量':'',label,reaction?.label?'可触发'+reaction.label+'，'+extrasText(reaction):''].filter(Boolean).join('，');
       b.setAttribute('aria-label',accessible);
       b.disabled=card.cost>state.player.energy;
       b.title=b.disabled?'能量不足，结束回合后恢复':accessible;
@@ -390,6 +458,9 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
           status.append(node('span','correction',a.word+' · '+a.meaning));
         }
         status.append(node('span','correction','已记入学习页的错词本。'));
+      }
+      if(flavor==='hit'&&state.lastReaction){
+        const label=reactionNote(state.lastReaction);if(label)status.insertBefore(label,status.firstChild);
       }
       if(lastSpell||lastChain) {
         status.prepend(node('strong','chain',lastSpell?'奥义 · '+lastSpell:lastChain));
@@ -421,7 +492,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       if(flavor) feedback(container);
       else {
         const demo=state.stage===1 && state.turn===1 && ['read','books','learn'].every(k=>state.hand.some(c=>c.key===k));
-        container.append(node('p','hint',demo?'read 后接 books 共鸣，接 learn 联击。':
+        container.append(node('p','hint',demo?(state.reactionRules?'read 后接 books 可触发「熔铸」，还会搭配共鸣。':'read 后接 books 共鸣，接 learn 联击。'):
           hasMoves?'选一张词卡，答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
       }
       const after=node('div','end');
@@ -437,8 +508,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       after.append(ultimate,end);
       if(state.previous) {
         const prev=byKey.get(state.previous.key)||state.previous;
-        const desc=[prev.word,pos(prev)].filter(Boolean).join(' · ');
-        container.append(node('div','prev','上张：'+desc+(hand.querySelector('[data-combo]:enabled')?'　可接亮框词卡':'')+
+        const desc=[prev.word,elementOfCard(state.previous)?.name,pos(prev)].filter(Boolean).join(' · ');
+        container.append(node('div','prev','上张：'+desc+(hand.querySelector('[data-reaction]:enabled')?'　接闪光标签可反应':hand.querySelector('[data-combo]:enabled')?'　可接亮框词卡':'')+
           (state.boost?'　蓄势 +'+state.boost:'')));
       }
       // Fill the sixth slot in a five-card hand so the turn controls are
@@ -452,9 +523,15 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       rules.append(node('summary','pile','玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
         node('p','hint',state.elements?'携带的是元素，不是固定词卡。每层从这些元素的已收集单词中抽取最多 15 词，到期、容易忘的词更常出现。每个词的特性已计入牌面数值。':'旧版远征保留原牌组，重开后改为选择元素。'),
         node('p','hint','右上角闪电是能量消耗。答错也会消耗能量，回合结束时敌人按意图行动，之后护盾清零并补满能量。'),
-        node('p','hint','词卡按主要词性定技能：动词突击，名词和数词加盾，形容词给本回合下一张答对的牌加伤。副词每回合首次答对返还 1 能量，汲取会回血，协力同时回血加盾。'),
+        node('p','hint','词性决定基础技能，元素决定可触发哪种反应，战斗类型再补强这张牌的伤害、护盾、反应或回复。三个标签各自独立。'),
         node('p','hint','同回合连续答对，词性相同或搭配合适可联技，相关词还会共鸣。亮框显示额外伤害，两种效果可叠加。'),
         node('p','hint','每层答对两次即可造句，奥义每层一次，不耗能量。在商店用金币强化整个元素或补充道具。'));
+      if(state.reactionRules){
+        rules.append(node('p','hint','战斗类型与元素分开：同一元素可以同时有输出、护盾、反应和回复的词卡。'));
+        const guide=reactionGuide(state.elements);
+        if(guide)container.append(guide);
+        if(paths.size)container.append(pathGuide());
+      } else if(state.elements)rules.append(node('p','hint','当前远征延用旧规则，新开一局即可体验战斗类型与元素反应。'));
       container.append(rules);
     }
     function question(container) {
@@ -467,15 +544,22 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         const summary=node('div','castInfo',[pos(card),card.label,SCORE(card)].filter(Boolean).join(' · '));
         summary.dataset.kind=card.kind;
         summary.prepend(icon(glyph[card.kind]||'star'));prompt.append(summary);
-        const element=state.elements && elements.get(card.element||card.kind);
+        const element=state.elements && elementOfCard(card);
+        const path=state.reactionRules && pathOfCard(card);
+        if(path){
+          const role=node('p','questionPath',path.name+' · '+(path.label||'战斗类型'));
+          role.dataset.path=path.id;prompt.append(role);
+        }
         if(element && card.trait) {
           summary.dataset.element=element.id;
           const trait=node('p','trait',element.name+' · '+card.trait.name+'　'+card.trait.effect+'（已计入）');
           trait.dataset.kind=element.id;
-          trait.prepend(icon(seals[element.id][0]));prompt.append(trait);
+          trait.prepend(icon(iconForElement(element.id)));prompt.append(trait);
         }
       }
       if(preview?.label) prompt.append(node('p','chain',preview.label+' · 额外'+SCORE(preview)));
+      const reaction=card&&reactionFor(card), react= reactionNote(reaction,true);
+      if(react)prompt.append(react);
       const options=node('div','options');
       q.options.forEach((text,i)=>{
         const button=control('option',null,'answer',()=>move('answer',i),i);
@@ -571,9 +655,9 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
           update();
         },id);
         option.dataset.kind=option.dataset.element=id;
-        const [sign,role]=seals[id];
+        const [sign,role]=seals[id]||['star',label||'元素词卡'];
         const seal=node('span','seal');seal.append(icon(sign));
-        const nameplate=node('strong','elementName',name+' · '+label);
+        const nameplate=node('strong','elementName',name+'元素');
         const rank=levels[id]?' +'+levels[id]:'';
         const qty=node('small','elementQty',words.length?words.length+' 词'+rank:'未收集');
         const skill=node('span','elementRole',role);
@@ -581,7 +665,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         if(sample) {
           const clue=core.traitOf(sample);
           const example=node('span','sample');
-          example.append(node('b','sampleWord',sample.word),node('span','sampleTrait',clue.name));
+          const path=pathOfCard(core.preview(sample));
+          example.append(node('b','sampleWord',sample.word),node('span','sampleTrait',path?.name||clue.name));
           example.title=sample.word+' · '+clue.name+' · '+clue.effect;
           option.append(example);
         } else {
@@ -607,7 +692,12 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         start(selection);focusPanel();
       },null,'peak');
       info.append(count,tip);summary.append(info,submit);
+      let guide;
       function update() {
+        const wasOpen=guide?.open;
+        if(guide)guide.remove();
+        guide=reactionGuide(selection);
+        if(guide){guide.open=!!wasOpen;container.append(guide);}
         const n=poolSize(selection), max=selection.length===ELEMENT_LIMIT;
         count.textContent=selection.length+' / '+ELEMENT_LIMIT+' 元素 · '+n+' 词';
         tip.textContent=n<5?(poolSize(recommend())<5?'请再撕一包收集词卡':max?'先取消一项，再换更多词的元素':'还需 '+(5-n)+' 词，点选上方元素'):
@@ -623,13 +713,14 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       container.append(header,intro,list,controls);
       if(active()) container.append(node('p','draftCaution',
-        (state.elements?'':'旧版远征仍可继续。')+'确认重开才会结束本局，已得金币保留。'));
+        (!state.reactionRules?'旧版远征仍可继续。':'')+'确认重开才会结束本局，已得金币保留。'));
       container.append(summary);
+      if(paths.size)container.append(pathGuide());
       if(goElementPack) {
         const packs=node('details','packList');
         const links=node('div','packLinks');
         for(const {id,name} of elements.values()) {
-          const link=control('packLink',name+'系包','elementPack',()=>goElementPack(id),id,seals[id][0]);
+          const link=control('packLink',name+'系包','elementPack',()=>goElementPack(id),id,iconForElement(id));
           link.dataset.kind=id;links.append(link);
         }
         packs.append(node('summary','pile','定向补词 · 去选元素包'),links);
@@ -643,10 +734,11 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const title=lost?'远征暂止':won?'登顶成功！':'第 '+state.stage+' 层通过';
       outcome.append(node('h2','result',title));
       if(lastSpell||lastChain) outcome.append(node('strong','chain',lastSpell?'奥义 · '+lastSpell:lastChain));
+      if(flavor==='hit'&&state.lastReaction){const nr=reactionNote(state.lastReaction);if(nr)outcome.append(nr);}
       if(won||lost) {
         outcome.append(node('p','hint',lost?'生命耗尽，词卡和已得金币都还在。':'晨曦照亮了塔顶，词卡都回到了你的书里。'));
         const results=node('div','results');
-        for(const [name,num] of [['金币','+'+stats.coins],['答对',stats.correct],['答错',stats.wrong],['联招',stats.combos],['奥义',stats.ultimates]]) {
+        for(const [name,num] of [['金币','+'+stats.coins],['答对',stats.correct],['答错',stats.wrong],['联招',stats.combos],['奥义',stats.ultimates],...(state.reactionRules?[['反应',stats.reactions||0]]:[])]) {
           const col=node('span','resultCol',name);
           col.prepend(node('b','resultNum',num));results.append(col);
         }
@@ -695,7 +787,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         node('p','hint','先撕开一包，收集 5 张不同的词卡。'),
         control('primary','去撕卡包','pack',goHome,null,'pouch'));
       const steps=node('div','steps');
-      for(const [sign,head,desc] of [['book','携带元素','每层换词，答对出招'],['spark','连出两张','同类联击，关联共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
+      for(const [sign,head,desc] of [['book','携带元素','每层换词，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
         const step=node('div','step');
         const explanation=node('span','stepDesc');
         for(const phrase of desc.split('，')) explanation.append(node('span','phrase',phrase));
@@ -733,7 +825,11 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         && Array.isArray(s.entries) && s.entries.length>=5 && s.entries.length<=POOL_LIMIT
         && (s.elements===undefined || (Array.isArray(s.elements) && s.elements.length>0 && s.elements.length<=ELEMENT_LIMIT
           && new Set(s.elements).size===s.elements.length && s.elements.every(id=>elements.has(id))
-          && s.entries.every(e=>s.elements.includes(s._cards?.[e?.key]?.card?.kind))))
+          && s.entries.every(e=>{
+            const card=s._cards?.[e?.key]?.card;
+            return s.elements.includes(card?.element||card?.kind)
+              && (!s.reactionRules||paths.has(card?.path));
+          })))
         && s.entries.every(e=>has(e?.key)) && Array.isArray(s.hand) && s.hand.every(e=>has(e?.key))
         && Array.isArray(s._draw) && s._draw.every(has) && Array.isArray(s._discard) && s._discard.every(has)
         && (s.phase!=='question'||(s.question?.options?.length&&has(s.question.key)))

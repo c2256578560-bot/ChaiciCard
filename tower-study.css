@@ -165,3 +165,4 @@ body[data-view=study] #quiz #quizMeaning {max-height:32dvh;overflow:auto;overflo
   #study .ts-meaning[open] {grid-area:3/1/4/3}
   #study .ts-tab {font-size:12px}
 }
+#study .ts-skill[data-element=frost]{color:#225e81}

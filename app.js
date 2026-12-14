@@ -89,10 +89,12 @@ function buildCard(entry, review = true) {
     const tile=document.createElement('div');
     const categories={strike:'⚔',guard:'◈',drain:'✚',boost:'✦',haste:'ϟ',link:'✧'};
     tile.className='word-skill';
-    tile.dataset.kind=skill.kind;
+    tile.dataset.kind=element?.id||skill.kind;
     const badge=document.createElement('b');
     const pos=combo?.posLabel(entry);
-    badge.textContent=[categories[skill.kind]||'✦',element?element.name+'元素'+(skill.level?' +'+skill.level:''):'',pos||'未标注',skill.label].filter(Boolean).join(' · ');
+    const combat=core.paths?.find(t=>t.id===skill.path);
+    badge.textContent=[element?.id==='frost'?'❄':categories[element?.id||skill.kind]||'✦',element?element.name+'元素'+(skill.level?' +'+skill.level:''):'',combat?.name||skill.label].filter(Boolean).join(' · ');
+    badge.title=[pos||'未标注',skill.label,combat?.label].filter(Boolean).join(' · ');
     const effect=document.createElement('span');
     effect.textContent=[skill.cost+' 能量',skill.damage?skill.damage+' 伤害':'',skill.block?skill.block+' 护盾':'',skill.heal?skill.heal+' 回复':'',skill.boost?'强化下张伤害':'',skill.refund?'回充能量':''].filter(Boolean).join(' · ');
     tile.append(badge,effect);
@@ -260,7 +262,7 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
   const career=fresh.towerCareer={...fresh.towerCareer};
   const add=(key,value)=>{if(value>0)career[key]=(career[key]||0)+value;};
   if(previous && next?.stats && previous.stats && next.stats.correct>=previous.stats.correct) {
-    for(const key of ['kills','correct','wrong','combos','ultimates']) {
+    for(const key of ['kills','correct','wrong','combos','ultimates','reactions']) {
       add(key,(next.stats[key]||0)-(previous.stats[key]||0));
     }
   }
@@ -294,7 +296,7 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
   else if(earned) tearSound.battle(next.phase==='complete'?'win':'loot');
   else if(item) tearSound.battle('item');
   else if(previous?.phase==='question'&&next?.lastAnswer) {
-    tearSound.battle(next.lastAnswer.correct?(next.lastCombo?'combo':'hit'):'miss');
+    tearSound.battle(next.lastAnswer.correct?(next.lastReaction?'reaction':next.lastCombo?'combo':'hit'):'miss');
   } else if(previous?.stage===next?.stage && next.turn>previous.turn) tearSound.battle('return');
   return true;
 }

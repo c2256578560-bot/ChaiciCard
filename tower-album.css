@@ -243,3 +243,7 @@
   #albumCards .card {padding:7px}
   #albumCards .ta-actions button {font-size:12px}
 }
+#album .ta-selects{grid-template-columns:repeat(4,minmax(0,1fr));}
+#album .ta-dialog [data-kind=frost]{--ta-role:#225e81;--ta-tint:#e7f6ff}
+#album .ta-pair .ta-reaction{font-weight:800;color:#6b3585;background:#f1e8fa;padding:2px 5px;border-radius:5px;width:fit-content}
+@media(max-width:520px){#album .ta-selects{grid-template-columns:repeat(2,minmax(0,1fr));}}

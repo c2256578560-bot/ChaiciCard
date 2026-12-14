@@ -298,3 +298,4 @@
   color:#185848;background:#e0f3e8;overflow-wrap:anywhere;text-wrap:balance;line-height:1.5;
   padding:8px 10px;border-radius:8px;font-size:13px;font-weight:650;
 }
+#towerMarket :is([data-tm-element=frost],[data-tm-element-preview=frost]){--ink:#225e81;--wash:#e6f5ff;--frame:#90b9d5}
