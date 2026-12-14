@@ -22,7 +22,8 @@ window.spellShow=function(field,sentence,job){
  const teal=['#87f7ff','#85ffd2','#ffcf83'][job],violet=['#a884ff','#57baff','#ff82ae'][job];
  const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-clamp(x))**3;
  const letters=sentence.split(/\s+/).filter(Boolean).slice(0,12);
- const x0=w*.318,y0=h*.49,x1=w*.744,y1=h*.5,r=Math.min(h*.39,w*.165);
+ const slot=field.querySelector('[data-struck] .ccq-unitArt')?.getBoundingClientRect();
+ const x0=w*(slot ? .21 : .318),y0=h*.49,x1=slot?slot.left+slot.width/2-field.getBoundingClientRect().left:w*.744,y1=h*.5,r=Math.min(h*.39,w*.165);
  function line(x,y,X,Y,color,width){
   g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
  }

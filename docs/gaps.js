@@ -33,7 +33,7 @@ r08|Li, ___ teaches art, is here.|Eva, ___ lives upstairs, called me.|who that w
 r09|The reason ___ she left is unclear.|Tell me the reason ___ the bus stopped.|why what who whose|先行词为 reason 且从句缺原因状语，用 why。
 r10|The bridge ___ crosses the river is new.|The clock ___ hangs there is broken.|which where when what|从句缺主语，先行词指物，用 which。
 a01|___ it was raining, we still went out.|___ he was tired, he still finished first.|Although Despite During Unless|前后构成让步关系，Although 后接完整分句。
-a02|We stayed home ___ the road was flooded.|The match stopped ___ lightning struck the field.|because because of despite during|说明原因且后接完整分句，用 because。
+a02|We stayed home ___ the road was flooded.|The match stopped ___ lightning struck the field.|because/because of/despite/during|说明原因且后接完整分句，用 because。
 a03|Wait here ___ I return.|Keep stirring ___ the sugar dissolves.|until during despite by|表示动作持续到某一时刻，用 until 引导时间从句。
 a04|You cannot enter ___ you have a pass.|The plant will die ___ you water it.|unless despite during without|unless 表示除非，引出必要条件。
 a05|It was so dark ___ I could barely see.|She spoke so softly ___ nobody heard her.|that as than what|so 加形容词或副词再接 that 引出结果。

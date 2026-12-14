@@ -250,7 +250,12 @@ let towerRevision = 0;
 function readTowerRun() {
   const saved=readProfile();
   towerRevision=saved.towerRevision||0;
-  return saved.towerRun||null;
+  const run=saved.towerRun;
+  // JSON breaks aliases. The selected unit is the same object in memory,
+  // but keep malformed data unmodified for the UI's read-only error path.
+  if(run?.enemies && window.TowerSpire?.validFormation?.(run))
+    run.enemy=run.enemies[run.targetIndex];
+  return run||null;
 }
 function getTowerLore(p=readProfile()) {
   const journal=window.TowerLoreJournal;
@@ -267,6 +272,7 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     return false;
   }
   const previous=fresh.towerRun;
+  if(next?.enemies && next.phase!=='stop' && !window.TowerSpire?.validFormation?.(next))return false;
   const result=next?.breakResult;
   if(result && !result.correct && previous?.phase==='turn' &&
     previous.breakResult?.slot!==result.slot){
@@ -279,23 +285,41 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
   }
   if(previous?.tower&&!previous.spire&&next?.spire&&!fresh.towerLegacyArchive)
     fresh.towerLegacyArchive=previous;
-  if(next?.spire&&next.phase!=='stop'&&window.TowerBestiary?.byId(next.enemy?.id)){
-    const enemyId=next.enemy.id, ledger=fresh.towerBestiary={...fresh.towerBestiary};
-    ledger[enemyId]=Math.max(0,Number(ledger[enemyId])||0);
-    if(next.stats.kills>(previous?.stats?.kills||0)&&['victory','complete'].includes(next.phase))ledger[enemyId]++;
+  // Compare stable slots, not the active target: an individual KO may
+  // immediately retarget, and the final target need not be the leader.
+  const entered=previous?.spire && previous.spire.seed===next?.spire?.seed;
+  const sameFight=entered && previous.stage===next.stage &&
+    ['turn','question'].includes(previous.phase);
+  const oldFoes=previous?.enemies || [previous?.enemy];
+  const foes=next?.enemies || [next?.enemy];
+  let kills=0;
+  if(next?.spire && next.phase!=='stop'){
+    const ledger=fresh.towerBestiary={...fresh.towerBestiary};
+    foes.forEach((e,i)=>{
+      if(!window.TowerBestiary?.byId(e?.id))return;
+      const fell=sameFight && oldFoes[i]?.id===e.id && oldFoes[i].hp>0 && e.hp===0;
+      ledger[e.id]=Math.max(0,Number(ledger[e.id])||0)+(fell?1:0);
+      if(fell)kills++;
+    });
   }
-  const earned=Number.isSafeInteger(coins)?Math.max(0,Math.min(coins,100)):0;
+  // A reward goes with the transition, never a replay of the checkpoint.
+  const won=kills>0 && ['victory','complete'].includes(next.phase) && foes.every(e=>e.hp===0);
+  const stop=entered && next.phase==='stop' && next.stage===previous.stage+1 &&
+    ['victory','stop'].includes(previous.phase);
+  const delta=(won||stop)?next.stats.coins-previous.stats.coins:0;
+  const earned=Number.isSafeInteger(coins)&&Number.isSafeInteger(delta)?Math.max(0,Math.min(coins,delta,100)):0;
   fresh.towerGold=(fresh.towerGold||0)+earned;
   const career=fresh.towerCareer={...fresh.towerCareer};
   const add=(key,value)=>{if(value>0)career[key]=(career[key]||0)+value;};
   if(previous && next?.stats && previous.stats && next.stats.correct>=previous.stats.correct) {
-    for(const key of ['kills','correct','wrong','combos','ultimates','reactions']) {
+    add('kills',kills);
+    for(const key of ['correct','wrong','combos','ultimates','reactions']) {
       add(key,(next.stats[key]||0)-(previous.stats[key]||0));
     }
   }
   if(earned) {
     add('coins',earned);
-    if(next.phase!=='stop'&&next.enemy?.elite)add('elite',1);
+    if(won && foes[0].elite)add('elite',1);
     if(next.phase==='complete')add('wins',1);
   }
   if(next?.phase==='turn' && (!previous || next.turn!==previous.turn || next.stage!==previous.stage || previous.phase==='stop')) {
@@ -305,7 +329,7 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
       h.lastDeal=now;
     }
   }
-  if(previous?.phase==='question' && next?.lastAnswer) {
+  if(previous?.phase==='question' && next?.lastAnswer && previous.question?.key===next.lastAnswer.key) {
     const {key,correct}=next.lastAnswer;
     if(collection.has(key)) {
       const history=fresh.history[key] ||= {};

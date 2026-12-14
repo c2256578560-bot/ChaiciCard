@@ -236,11 +236,14 @@ STEP="""() => {
   tap('[data-sa-go]');
   const after=run();
   requireOK(after.stage===floor+1&&after.spire.history.at(-1)===id,'Bad route '+floor);
-  if(after.phase==='turn')requireOK(preview.includes(after.enemy.maxHp+' 生命'),'Preview mismatch '+preview+' vs '+after.enemy.maxHp);
+  if(after.phase==='turn'){
+   const hp=after.enemies?.reduce((n,e)=>n+e.maxHp,0)??after.enemy.maxHp;
+   requireOK(preview.includes(hp+' 生命'),'Preview mismatch '+preview+' vs '+hp);
+  }
  }
  const next=readProfile();
  requireOK(next.towerGold===next.towerRun.stats.coins && next.towerCareer.coins===next.towerGold,'Gold mismatch '+floor);
- requireOK(next.towerCareer.kills===next.towerRun.stats.kills,'Kill mismatch '+floor);
+ requireOK(next.towerCareer.kills===next.towerRun.stats.kills+(next.towerRun.stats.groupKills||0),'Kill mismatch '+floor);
  requireOK(next.towerRun.heroId===0,'Changed class');
  return {floor,boss,health,phase:v.phase,after:next.towerRun.phase,earned:v.stats.coins-before};
 }"""
@@ -264,7 +267,7 @@ def finish(p,errors):
     assert cleared_bosses==[8,16,24,32,40],cleared_bosses
     assert final['run']['phase']=='complete' and final['career']['wins']==1
     assert final['run']['stats']['kills']+stops==40 and stops>0
-    assert sum(final['seen'].values())==final['run']['stats']['kills']
+    assert sum(final['seen'].values())==final['run']['stats']['kills']+final['run']['stats'].get('groupKills',0)
     assert not errors,errors
     print('PASS 40 floors',cleared_bosses,stops,'noncombat nodes',final['wallet'],'gold',flush=True)
 

@@ -76,26 +76,43 @@
         '<span data-hot="'+(row[0]?.stage === selected?.stage)+'">'+pad(row[0]?.stage)+'</span>').join('')+'</div></div>';
   }
 
-  function routeCard(n, selected) {
+  // Preview and resolver share the same seed, encounter and scaled HP.
+  // No fight is rolled by opening a map. Legacy maps stay fully functional.
+  function formation(v,n) {
+    if (!n.monsterId || !Number.isInteger(v.seed)) return [];
+    return world.TowerFormation?.preview(n,v.seed) || [];
+  }
+
+  function routeCard(v,n,selected) {
+    const roster = formation(v,n);
+    const multi = roster.length > 1;
+    const caption = badge(n)+(multi ? ' · '+roster.length+' 敌' : '');
     let picture = '';
     const bestiary = world.TowerBestiary;
     if (n.monsterId && bestiary?.byId?.(n.monsterId) && bestiary.dataUri) {
-      const uri = bestiary.dataUri(n.monsterId);
-      if (uri.startsWith('data:image/svg+xml')) picture = '<img alt="" src="'+esc(uri)+'">';
+      picture = (multi ? roster.map(e=>e.id) : [n.monsterId]).map(id=>{
+        const uri = bestiary.dataUri(id);
+        return uri.startsWith('data:image/svg+xml') ? '<img alt="" src="'+esc(uri)+'">' : '';
+      }).join('');
     }
     const gain = isFight(n) ? '<span class="saStats"><span>'+num(n.hp)+' 生命</span><span>+'+num(n.reward)+' 金币</span></span>' : '';
     return '<button class="saCard" type="button" data-sa-choice="'+esc(n.id)+'" data-kind="'+kind(n)+'" aria-pressed="'+(n.id === selected?.id)+'">'+
-      '<span class="saPicture" aria-hidden="true">'+(picture || icon(kind(n)))+'</span><span class="saBadge">'+badge(n)+'</span>'+
+      '<span class="saPicture'+(multi?' saTeam':'')+'" aria-hidden="true">'+(picture || icon(kind(n)))+'</span><span class="saBadge">'+caption+'</span>'+
       '<strong>'+esc(n.name)+'</strong>'+gain+'<span class="saChosen" aria-hidden="true">'+icon('check')+'</span></button>';
   }
 
   function detail(v, n) {
     const after = v.rows.flat().filter(f => n.next?.includes(f.id));
     const kinds = [...new Set(after.map(badge))];
-    const reward = isFight(n) ? num(n.hp)+' 生命 · +'+num(n.reward)+' 金币' : '';
+    const roster = formation(v,n);
+    const multi = roster.length>1;
+    const reward = isFight(n) ? (multi ? '合计 ' : '')+num(n.hp)+' 生命 · +'+num(n.reward)+' 金币' : '';
+    const escorts = multi ? '<div class="saWings">'+roster.slice(1).map(e=>
+      '<span><b>'+esc(e.roleLabel)+'</b> '+esc(e.name)+' '+num(e.hp)+'</span>').join('')+'</div>' : '';
+    const counter = multi ? '联招可打断支援。' : '';
     const description = n.description || world.TowerBestiary?.byId?.(n.monsterId)?.description || '';
     return '<div class="saDetailTitle">'+icon(kind(n))+'<b>'+esc(n.name)+'</b><span>'+reward+'</span></div>'+
-      '<div class="saDescription">'+esc(description)+'</div>'+
+      escorts+'<div class="saDescription">'+esc(counter+description)+'</div>'+
       (kinds.length ? '<span class="saBeyond">之后可去：'+kinds.join(' / ')+'</span>' : '');
   }
 
@@ -115,7 +132,7 @@
       '<div class="saLegend">'+Object.keys(labels).map(key=>'<span>'+icon(key)+labels[key]+'</span>').join('')+'</div>'+
       '<div class="saLegendNote"><span>'+icon('flag')+esc(current)+'</span><span>'+icon('lock')+'暗色节点未开放</span></div></div>'+
       '<div class="saRight"><div class="saNext"><strong>'+side+'</strong>'+(selected?'<span>第 '+num(selected.stage)+' 层</span>':'')+'</div>'+
-      (selected && !v.readonly ? '<div class="saCards" role="group" aria-label="选择路线">'+v.choices.map(n=>routeCard(n,selected)).join('')+'</div>'+
+      (selected && !v.readonly ? '<div class="saCards" role="group" aria-label="选择路线">'+v.choices.map(n=>routeCard(v,n,selected)).join('')+'</div>'+
         '<div class="saDetail" aria-live="polite" aria-atomic="true">'+detail(v,selected)+'</div>'+
         '<button type="button" class="saTravel" data-sa-go>前往'+esc(selected.name)+icon('arrow')+'</button>' :
         (v.done && v.current ? [v.current] : v.choices).map(n=>'<div class="saDetail">'+detail(v,n)+'</div>').join(''))+'</div></section>';
