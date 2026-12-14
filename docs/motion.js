@@ -147,10 +147,15 @@ function makeSlot(entry,index){
   slot.className='slot';
   const inner=document.createElement('div');inner.className='rotor';
   const back=document.createElement('div');back.className='card-back';
-  const face=buildCard(entry);
-  if(entry.word.length>9)face.querySelector('h2').classList.add('long');
+  const face=buildCard(entry,false);
+  const title=face.querySelector('h2');
+  const meaning=face.querySelectorAll(':scope > p')[1];
+  title.classList.add('receipt-word');
+  meaning.classList.add('receipt-meaning');
+  face.querySelector('.specimen').before(title,meaning);
+  slot.classList.add('receipt-slot');
   const inspect=document.createElement('button');
-  inspect.className='inspect';inspect.textContent='查看词卡';
+  inspect.className='inspect';inspect.type='button';inspect.textContent='查看 '+entry.word+' 详情';
   inspect.onclick=()=>focusCard(entry);
   face.querySelector('.rank').before(inspect);
   inner.append(back,face);slot.append(inner);

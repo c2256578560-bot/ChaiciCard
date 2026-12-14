@@ -1,0 +1,31 @@
+/* The overview is already revealed: no height cap or 3D backface is needed. */
+#cards .receipt-slot {height:auto; min-width:0}
+#cards .receipt-slot .rotor {display:flex; height:100%; transform:none; transition:none}
+#cards .receipt-slot .card-back {display:none}
+#cards .receipt-slot .card {
+  position:relative; inset:auto; height:auto; min-height:0; min-width:0;
+  transform:none; transition:none; backface-visibility:visible;
+}
+#cards .receipt-slot .card {padding:10px; gap:5px}
+#cards .receipt-slot .card > .receipt-word,
+#cards .receipt-slot .card > p.receipt-meaning {
+  display:block; flex:none; min-width:0; max-height:none; overflow:visible;
+  -webkit-line-clamp:unset; white-space:normal; overflow-wrap:anywhere;
+}
+#cards .receipt-slot .card > .receipt-word {
+  font-size:clamp(16px, 2vw, 22px); line-height:1.22; letter-spacing:0; margin:2px 0 0;
+}
+#cards .receipt-slot .card > p.receipt-meaning {
+  font-size:clamp(13px, 1.2vw, 15px); line-height:1.4; color:#352c4c; margin:0 0 3px;
+}
+#cards .receipt-slot .specimen {height:clamp(46px, 13vw, 86px); margin-top:auto}
+#cards .receipt-slot .word-skill {flex:none; margin:2px 0 0; padding:4px 6px}
+#cards .receipt-slot .word-trait {display:none} /* Full effects in the details dialog. */
+#cards .receipt-slot .card .inspect {inset:0}
+@media(max-width:620px) {
+  #cards {grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px}
+  #cards .receipt-slot:nth-child(n) {grid-column:auto}
+  #cards .receipt-slot .card {padding:8px}
+  #cards .receipt-slot .card > .receipt-word {font-size:clamp(15px,4vw,20px)}
+  #cards .receipt-slot .card > p.receipt-meaning {font-size:13px}
+}
