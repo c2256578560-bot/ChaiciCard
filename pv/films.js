@@ -8,6 +8,13 @@ window.LexoriaCinema = {
   },
   films: [
     {
+      id: 'recall', category: 'game', serial: 'PV 04', title: '记住这个词', english: 'Remember This Word',
+      kind: '竖屏玩法短片', published: '2026-12-14', seconds: 38,
+      portrait: true, poster: 'media/recall-portrait.jpg',
+      hook: '当世界遗忘了文字，\n你还会记得哪个词？',
+      desc: '跟着一张 read 词卡踏入萤露林。认出词义，唤起曙光壁垒，再用一句英语释放奥义。'
+    },
+    {
       id: 'world', category: 'world', serial: 'PV 01', title: '万言之初', english: 'The First Word',
       kind: '世界观剧情 PV', published: '2026-12-14', seconds: 100,
       hook: '如果世界终将遗忘一切，\n你还愿意记住什么？',
