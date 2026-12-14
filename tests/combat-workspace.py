@@ -44,12 +44,16 @@ def check_portrait_hand(page):
         const cards=[...hand.querySelectorAll('.ccq-word')], box=cards.map(c=>c.getBoundingClientRect());
         const hits=box.filter((b,i)=>b.top>=clip.top-.5 && b.bottom<=clip.bottom+.5 &&
             cards[i].contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))).length;
-        return {ordered:box.every((r,i)=>i===0 || r.top>=box[i-1].bottom-.5),
-          fit:box.every(r=>r.left>=bounds.left-.5 && r.right<=bounds.right+.5 && r.width>=bounds.width-14),
+        const spans=box.every((r,i)=> i%2===1
+            ? Math.abs(r.top-box[i-1].top)<1 && r.left>=box[i-1].right
+            : i===0 || (r.top>=box[i-1].bottom-.5 && r.left===box[0].left));
+        return {ordered:spans,
+          fit:box.every(r=>r.left>=bounds.left-.5 && r.right<=bounds.right+.5 &&
+            r.width>=bounds.width*.45 && r.width<=bounds.width*.51),
           clips:cards.some(c=>c.scrollWidth>c.clientWidth+1) || hand.scrollWidth>hand.clientWidth+1,
           hits, total:cards.length};
     }""")
-    assert info['ordered'] and info['fit'] and not info['clips'] and info['hits'] >= 1,info
+    assert info['ordered'] and info['fit'] and not info['clips'] and info['hits'] >= 2,info
     arena=page.locator('.ccq-arena').bounding_box()
     end=act(page,'endTurn').bounding_box()
     workbench=page.locator('.ccq-workbench')
@@ -73,7 +77,7 @@ def check_portrait_hand(page):
     assert page.locator('.ccq-arena').bounding_box()==arena and act(page,'endTurn').bounding_box()==end
     assert page.evaluate('scrollY')==0
     workbench.evaluate('el=>{el.scrollTop=0;}')
-    print('VERTICAL HAND',info,flush=True)
+    print('PORTRAIT 2-COLUMN HAND',info,flush=True)
 
 
 def measure(page, turn=False, term=False):
