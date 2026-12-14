@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>标题页布局验收</title>
+<style>body{margin:0;display:flex;flex-wrap:wrap;align-items:start;gap:6px;background:#111;color:white}iframe{border:0}pre{margin:0;width:100%;font-size:15px}</style>
+<pre>主菜单</pre>
+<script>
+const report=t=>document.querySelector('pre').textContent+=' · '+t;
+(async()=>{
+ const root=new URL(location.pathname.includes('/tests/')?'../docs/':'./',location.href);
+ const html=await (await fetch(new URL('index.html',root))).text();
+ for(const [width,height] of [[353,607],[390,844],[320,568],[844,390]]){
+  const f=document.createElement('iframe');f.width=width;f.height=height;
+  f.onload=()=>{
+    const d=f.contentDocument,$=s=>d.querySelector(s);
+    try{
+      const buttons=[...d.querySelectorAll('#titleBody button,#titleBody a')];
+      const inside=buttons.length===5&&buttons.every(b=>{
+        const r=b.getBoundingClientRect();
+        return r.top>=0&&r.bottom<=height&&r.width>=44&&r.height>=44&&r.left>=0&&r.right<=width&&b.contains(d.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      });
+      report(width+'×'+height+' '+(inside&&$('.echo-world img').naturalWidth&&$('.embers').childElementCount?'OK':'FAIL'));
+    }catch(e){report(e.message)}
+  };
+  f.srcdoc=html.replace('<head>','<head><base href="'+root+'"><script>const qaMemory=new Map([["chaici-intro-pv-v1","1"]]);Object.defineProperty(window,"localStorage",{value:{getItem:k=>qaMemory.get(k)??null,setItem:(k,v)=>qaMemory.set(k,v),removeItem:k=>qaMemory.delete(k)}})<\/script>');
+  document.body.append(f);
+ }
+})();
+</script>

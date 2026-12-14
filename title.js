@@ -1,9 +1,29 @@
 (()=>{
  const title=document.createElement('div');
  title.id='titleScreen';
- title.innerHTML=`<div class="painting">${Heroes.jobs.map(([name],i)=>`<img src="art/job${i}.webp" alt="${name}" fetchpriority="${i?'low':'high'}">`).join('')}</div><div id="titleBody"></div>`;
+ title.innerHTML=`<div class="painting">${Heroes.jobs.map(([name],i)=>`<img src="art/job${i}.webp" alt="${name}" fetchpriority="low">`).join('')}</div><div id="titleBody"></div>`;
  document.body.append(title);
  const panel=$('titleBody'),arts=title.querySelectorAll('img');
+ // The key art and its light sources share an aspect ratio, so the glow
+ // stays on the book and the rift even when the viewport crops the edges.
+ const vista=document.createElement('div');
+ vista.className='echo-scene';
+ vista.setAttribute('aria-hidden','true');
+ vista.innerHTML='<div class="echo-world"><img src="title-echo.webp" alt="" fetchpriority="high"><i class="rift"></i><i class="folio"></i></div><div class="embers"></div>';
+ title.prepend(vista);
+ const motes=vista.querySelector('.embers');
+ for(let i=0;i<48;i++){
+   const mote=document.createElement('i');
+   mote.style.cssText=`left:${Math.random()*100}%;top:${15+Math.random()*100}%;--drift:${Math.floor(Math.random()*60)-30}px;--size:${i%7?1+Math.random()*2:5}px;animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;
+   motes.append(mote);
+ }
+ const symbols={
+   load:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1',
+   prefs:'M12 1l3 4 5-.2-.2 5 3.2 2.2-3.2 2.2.2 5-5-.2-3 4-3-4-5 .2.2-5L1 12l3.2-2.2-.2-5 5 .2Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+   trophies:'M6 3h12v6c0 9-12 9-12 0zM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 4v5m-5 0h10',
+   guide:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z'
+ };
+ const symbol=id=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.4"><path d="${symbols[id]}"/></svg>`;
  let selected,revision;
  const key='chaici-quiet',started='chaici-adventure';
  try{document.body.classList.toggle('quiet',localStorage.getItem(key)==='1')}catch{}
@@ -25,11 +45,15 @@
   profile=readProfile();Heroes.load();selected=Heroes.stats().id;
   revision=profile.towerRevision||0;
   paint(selected);
-  page(`<div class="sigil">✦　单 词 塔　✦</div><h1>词界回响</h1>
-   <div class="roman">ECHOES OF WORDS</div>
-   <button id="newGame" class="gold">开始游戏</button><button id="loadGame">读取存档</button>
-   <div class="twins"><button id="prefs">设置</button><button id="trophies">成就</button></div>
-   <a class="title-guide" href="./guide/">官网与攻略 ↗</a>`,'front');
+  page(`<div class="sigil">单词塔</div>
+   <h1>词界回响</h1><div class="roman">ECHOES OF WORDS</div>
+   <button id="newGame"><span>开始游戏</span></button>
+   <nav aria-label="主菜单" class="echo-links">
+    <button id="loadGame">${symbol('load')}读取存档</button>
+    <button id="prefs">${symbol('prefs')}设置</button>
+    <button id="trophies">${symbol('trophies')}成就</button>
+    <a class="title-guide" href="./guide/">${symbol('guide')}官网与攻略</a>
+   </nav>`,'front');
   $('newGame').onclick=()=>choose();
   $('loadGame').onclick=load;
   $('prefs').onclick=settings;
