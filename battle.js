@@ -5,6 +5,13 @@
   'use strict';
   const stops = ['萤露林', '遗忘塔', '晨曦峰'];
   const signs = {
+    // Six original silhouettes; the labels stay readable without colour.
+    fire:'M12 1Q12 5 8 8Q5 10 5 13L3 11Q1 21 11 23Q5 16 13 11Q13 15 16 16Q18 19 14 23C26 20 21 8 17 6Q18 11 15 11Q17 7 12 1Z',
+    rock:'M1 17 6 7 13 3 20 7 23 17 18 21 6 21ZM5 16 10 13 12 6 8 9ZM13 13 19 16 17 9 14 7ZM12 15 7 18 17 18Z',
+    light:'M12 0 15 9 24 12 15 15 12 24 9 15 0 12 9 9ZM12 8 10 12 12 16 14 12ZM5 1 6 4 9 5 6 6 5 9 4 6 1 5 4 4ZM19 15 20 18 23 19 20 20 19 23 18 20 15 19 18 18Z',
+    water:'M12 0Q20 10 20 15A8 8 0 1 1 4 15Q4 10 12 0ZM7 13Q5 20 12 20L12 18Q8 18 9 13Z',
+    wind:'M1 8H11C17 8 16 0 11 1Q8 1 8 5H10Q11 2 12 5Q12 6 11 6H1ZM3 10H19C22 10 21 6 19 6Q18 6 18 8H16C16 2 24 3 24 8Q24 13 19 13H3ZM1 15H14C20 15 20 23 14 23Q10 23 10 19H13Q14 22 16 20Q17 18 14 18H1Z',
+    thunder:'M13 1 1 15 10 14 8 24 23 8 14 10 19 1Z',
     book:'M1 4Q6 2 11 5V21Q7 18 1 20ZM13 5Q18 2 23 4V20Q17 18 13 21Z',
     deck:'M5 1H20V3H5ZM3 5H22V7H3ZM1 9H23V22H1ZM12 11 8 15.5 12 20 16 15.5Z',
     pouch:'M2 3H22V7H2ZM3 9H21L22 22H2ZM12 11 10.5 14 7 15.5 10.5 17 12 20 13.5 17 17 15.5 13.5 14Z',
@@ -139,13 +146,18 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
   const supplies = [
     ['potion','生命 +15','heart'], ['guard','护盾 +12','shield'], ['spark','能量 +1','bolt']
   ];
-  const LANG = {cet4:'四级',ja:'日语',fr:'法语',es:'西语'};
-  const DECK_LIMIT=15;
+  const POOL_LIMIT=15, ELEMENT_LIMIT=3;
+  const seals={
+    strike:['fire','动词 · 直接伤害'], guard:['rock','名词、数词 · 加盾'],
+    boost:['light','形容词 · 下次加伤'], haste:['wind','副词 · 首次回能'],
+    drain:['water','代词等 · 回血'], link:['thunder','介词等 · 盾与回血']
+  };
   const glyph={strike:'strike',guard:'shield',boost:'boost',haste:'haste',drain:'heart',link:'link'};
   const SCORE = c=>'伤 '+c.damage+(c.block?' · 盾 '+c.block:'')+(c.heal?' · 回 '+c.heal:'')+
     (c.boost?' · 蓄 +'+c.boost:'')+(c.refund?' · 能 +1':'');
-  function mount({root,getEntries,goHome,getFirstKeys=()=>[],goMarket,
-    getItems=()=>({}),getLevels=()=>({}),loadRun=()=>null,saveRun=()=>true}) {
+  function mount({root,getEntries,goHome,getFirstKeys=()=>[],goMarket,goElementPack,
+    getItems=()=>({}),getLevels=()=>({}),getElementLevels=()=>({}),
+    getRecallWeights=()=>({}),loadRun=()=>null,saveRun=()=>true}) {
     const core=global.ChaiciBattleCore, combos=global.ChaiciTowerCombos, sentence=global.ChaiciTowerSentence;
     if (!core || !root || typeof getEntries!=='function') throw new Error('词塔远征组件未就绪');
     root.classList.add('ccq');
@@ -156,14 +168,30 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     const notice=node('div','notice');
     notice.setAttribute('role','alert');
     root.replaceChildren(heading,notice,body);
-    let state=null, byKey=new Map(), flavor='', damage=0, mode='', error='', routeId='', selection=[], latest=[];
+    let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='', selection=[], latest=[];
     let lastSpell='', lastChain='';
-    const level=k=>Number(getLevels()?.[k])||0;
+    const elements=new Map(core.elements.map(e=>[e.id,e]));
+    const names=ids=>ids.map(id=>elements.get(id)?.name).filter(Boolean).join('·');
+    const draftMode=()=>['deck','fresh','suggest'].includes(mode);
     const active=()=>state && !['complete','defeat'].includes(state.phase);
     const owned=()=>[...byKey.values()];
     const page=()=>state?.stage||1;
-    const keys=()=>state?.entries?.map(e=>e.key)||Object.keys(state?._cards||{});
-    const firstDeck=()=>[...new Set([...latest,...byKey.keys()])].slice(0,DECK_LIMIT);
+    const fromKeys=ks=>[...new Set(ks.filter(k=>byKey.has(k)).map(k=>core.elementOf(byKey.get(k))))];
+    // The editor never stores an ordered list of words. Even a suggestion
+    // from the album is a category preference, not a guaranteed first hand.
+    const groups=new Map();
+    const poolSize=ids=>ids.reduce((n,id)=>n+(groups.get(id)?.length||0),0);
+    function recommend(preferred=[]) {
+      const ids=[...new Set(preferred.filter(id=>groups.get(id)?.length))].slice(0,ELEMENT_LIMIT);
+      const largest=[...groups.keys()].filter(id=>!ids.includes(id)&&groups.get(id).length)
+        .sort((a,b)=>groups.get(b).length-groups.get(a).length);
+      for(const id of largest) {
+        if(ids.length===ELEMENT_LIMIT || poolSize(ids)>=5) break;
+        ids.push(id);
+      }
+      return ids;
+    }
+    const sampling=()=>({weights:getRecallWeights(),elementLevels:getElementLevels()});
     const pos=e=>combos?.posLabel(e)||'';
     function focusPanel() {
       const p=body.querySelector('.ccq-play, .ccq-empty');
@@ -193,29 +221,36 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       notice.textContent='';
       return true;
     }
-    function start(chosen=firstDeck()) {
-      const team=[...new Set(chosen)].map(k=>byKey.get(k)).filter(Boolean).slice(0,DECK_LIMIT);
-      if(team.length<5) {
-        if(state) return fail('请先选够 5 张不同的词卡。');
-        error='先撕开一包，收集 5 张不同的词卡。';
-        render(); return;
-      }
+    function start(chosen) {
       let next;
       try {
-        next=core.start(team,{tower:true,levels:getLevels(),firstKeys:team.slice(0,5).map(e=>e.key),
+        next=core.start(owned(),{tower:true,elements:[...chosen],...sampling(),
           seed:Math.floor(Math.random()*4294967295)});
       } catch(err) {
         if(!(err instanceof RangeError)) throw err;
-        if(state||mode==='suggest') return fail(err.message);
-        error=err.message; render(); return;
+        if(!draftMode()) {
+          selection=recommend(chosen);mode='deck';
+          render();
+        }
+        fail(err.message);
+        return;
       }
-      if(!commit(next)) { if(!state) render(); return; }
-      mode=flavor=error=lastSpell=lastChain=routeId=''; damage=0;
+      if(!commit(next)) {
+        if(!state && !draftMode()) { mode='deck';render(); }
+        return;
+      }
+      mode=flavor=lastSpell=lastChain=routeId=''; damage=0;
       render();
     }
     function move(verb,...params) {
       const prev=state;
-      const next=core[verb](prev,...params);
+      if(verb==='advance' && prev.elements) params.push({entries:owned(),...sampling()});
+      let next;
+      try { next=core[verb](prev,...params); }
+      catch(err) {
+        if(verb!=='advance' || !(err instanceof RangeError)) throw err;
+        fail(err.message);return;
+      }
       if(next===prev) {
         if(verb==='useItem') fail('现在用不了这件道具。');
         return;
@@ -235,18 +270,21 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       focusPanel();
     }
     function switchMode(next) {
-      mode=next; flavor=lastSpell=lastChain=''; damage=0;
+      mode=next; flavor=lastSpell=lastChain=notice.textContent=''; damage=0;
       render(); focusPanel();
     }
-    function selectDeck(fresh=false) {
-      selection=fresh?firstDeck():keys();
-      switchMode(fresh?'fresh':'deck');
+    function selectElements() {
+      selection=recommend(state?.elements||fromKeys(state.entries.map(e=>e.key)));
+      switchMode('deck');
     }
     function top() {
       const title=node('h1','title','词塔远征');
       const tools=node('div','tools');
-      if(state && state.phase!=='question') {
-        tools.append(control('tool','牌组 '+keys().length,'deck',()=>selectDeck(),null,'deck'));
+      if(state && state.phase!=='question' && !draftMode()) {
+        const title=state.elements?'元素 '+names(state.elements):'旧版远征';
+        const open=control('tool',title,'deck',selectElements,null,'deck');
+        open.title='选择本局携带的元素';
+        tools.append(open);
       }
       tools.append(control('tool','撕包','pack',goHome,null,'pouch'),
         control('tool','强化','market',shop,null,'coin'));
@@ -289,7 +327,15 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       player.append(row,health(p,'我方'));
       const wrap=node('div','scene');
       wrap.append(field,player);
-      if(e.tip && (e.elite||e.boss) && e.hp>0) wrap.append(node('p','intel',e.tip));
+      if(e.hp>0 && p.hp>0) {
+        const forecast=core.forecast?.(state);
+        if(forecast?.tip) {
+          const tip=node('p','intel',forecast.tip);
+          tip.dataset.loss=String(forecast.loss);
+          tip.dataset.risk=forecast.lethal?'lethal':forecast.loss?'hit':'safe';
+          tip.prepend(icon(forecast.loss?'heart':'shield'));wrap.append(tip);
+        } else if(e.tip && (e.elite||e.boss)) wrap.append(node('p','intel',e.tip));
+      }
       return wrap;
     }
     function playCard(card) {
@@ -297,7 +343,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const b=control('word',null,'play',()=>move('play',card.key),card.key);
       b.dataset.kind=card.kind;
       const head=node('span','wordtop');
-      const lv=level(card.key);
+      const lv=card.level||0;
       head.append(node('small','tier',(card.tier?.id||'')+(lv?' +'+lv:'')),stat('bolt',card.cost));
       const tile=node('span','tile');
       if(typeof wordArt!=='undefined' && typeof wordArt.create==='function' && entry.meaning) {
@@ -310,13 +356,21 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const label=preview?.label?preview.label+'，额外'+SCORE(preview):'';
       const badge=node('small','skill',skill);
       badge.prepend(icon(glyph[card.kind]||'star'));
-      b.append(head,tile,word,badge,node('span','effects',SCORE(card)));
+      b.append(head,tile,word,badge);
+      const element=state.elements && elements.get(card.element||card.kind);
+      if(element && card.trait) {
+        b.dataset.element=element.id;
+        const mark=node('span','trait',element.name+' · '+card.trait.name);
+        mark.prepend(icon(seals[element.id][0]));b.append(mark);
+      }
+      b.append(node('span','effects',SCORE(card)));
       if(label) {
         const bonus=node('span','comboTag',(preview.resonance?'共鸣':'联技')+' +'+preview.damage);
         b.dataset.combo=preview.resonance?'resonance':'joint';
         head.firstChild.replaceWith(bonus);
       }
-      const accessible=[card.word,lv?'强化 '+lv+' 级':'',skill,SCORE(card),'消耗 '+card.cost+' 能量',
+      const accessible=[card.word,element?element.name+'元素':'',lv?'强化 '+lv+' 级':'',skill,
+        element && card.trait?card.trait.name+'，'+card.trait.effect:'',SCORE(card),'消耗 '+card.cost+' 能量',
         card.boost?'本回合下次答对伤害提高':'',card.refund?'本回合首次疾风返还能量':'',label].filter(Boolean).join('，');
       b.setAttribute('aria-label',accessible);
       b.disabled=card.cost>state.player.energy;
@@ -350,8 +404,9 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         if(stock<=0) continue;
         const b=control('flask',txt+' ×'+stock,'useItem',()=>move('useItem',id,stock),id,sign);
         b.disabled=(id==='potion' && state.player.hp>=state.player.maxHp)||
+          (id==='guard' && core.forecast?.(state)?.guardUseful===false)||
           (id==='spark' && state.player.energy>=state.hand.reduce((n,c)=>n+c.cost,0));
-        b.title=b.disabled?(id==='potion'?'生命已满':'能量足够打出所有手牌'):'立即使用一件，'+txt;
+        b.title=b.disabled?(id==='potion'?'生命已满':id==='guard'?'本回合不会受到伤害':'能量足够打出所有手牌'):'立即使用一件，'+txt;
         bag.append(b);
       }
       if(bag.childElementCount) container.append(bag);
@@ -374,7 +429,12 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const ultimate=control('ultimate',label,'ultimate',()=>switchMode('sentence'),null,'spark');
       ultimate.disabled=!state.ultimateReady||state.ultimateUsed;
       ultimate.title=state.ultimateUsed?'下一层重置':state.ultimateReady?'用词卡造句，无需能量':'本层答对两次解锁';
-      after.append(ultimate,control(hasMoves?'minor':'primary','结束回合','endTurn',()=>move('endTurn')));
+      const end=control(hasMoves?'minor':'primary','结束回合','endTurn',()=>move('endTurn'));
+      if(core.forecast?.(state)?.lethal) {
+        end.dataset.risk='lethal';
+        end.append(node('small','warning','将落败'));
+      }
+      after.append(ultimate,end);
       if(state.previous) {
         const prev=byKey.get(state.previous.key)||state.previous;
         const desc=[prev.word,pos(prev)].filter(Boolean).join(' · ');
@@ -390,10 +450,11 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       consumables(container);
       const rules=node('details','rules');
       rules.append(node('summary','pile','玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
+        node('p','hint',state.elements?'携带的是元素，不是固定词卡。每层从这些元素的已收集单词中抽取最多 15 词，到期、容易忘的词更常出现。每个词的特性已计入牌面数值。':'旧版远征保留原牌组，重开后改为选择元素。'),
         node('p','hint','右上角闪电是能量消耗。答错也会消耗能量，回合结束时敌人按意图行动，之后护盾清零并补满能量。'),
         node('p','hint','词卡按主要词性定技能：动词突击，名词和数词加盾，形容词给本回合下一张答对的牌加伤。副词每回合首次答对返还 1 能量，汲取会回血，协力同时回血加盾。'),
         node('p','hint','同回合连续答对，词性相同或搭配合适可联技，相关词还会共鸣。亮框显示额外伤害，两种效果可叠加。'),
-        node('p','hint','每层答对两次即可造句，奥义每层一次，不耗能量。在商店用金币永久强化词卡或补充道具。'));
+        node('p','hint','每层答对两次即可造句，奥义每层一次，不耗能量。在商店用金币强化整个元素或补充道具。'));
       container.append(rules);
     }
     function question(container) {
@@ -406,6 +467,13 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         const summary=node('div','castInfo',[pos(card),card.label,SCORE(card)].filter(Boolean).join(' · '));
         summary.dataset.kind=card.kind;
         summary.prepend(icon(glyph[card.kind]||'star'));prompt.append(summary);
+        const element=state.elements && elements.get(card.element||card.kind);
+        if(element && card.trait) {
+          summary.dataset.element=element.id;
+          const trait=node('p','trait',element.name+' · '+card.trait.name+'　'+card.trait.effect+'（已计入）');
+          trait.dataset.kind=element.id;
+          trait.prepend(icon(seals[element.id][0]));prompt.append(trait);
+        }
       }
       if(preview?.label) prompt.append(node('p','chain',preview.label+' · 额外'+SCORE(preview)));
       const options=node('div','options');
@@ -463,7 +531,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         }
         if(values.length) container.append(node('h3','sub',title),row);
       }
-      row(bank.words,'牌组词卡','owned');
+      row(bank.words,'本层词卡','owned');
       row(bank.helpers,'辅助词 · 不消耗卡牌','helper');
       const examples=node('details','examples');
       const hints=bank.examples.slice(0,4);
@@ -479,82 +547,95 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       update();
     }
-    function deckPanel(container) {
-      paneTitle(container,mode==='fresh'?'带新卡出战？':mode==='suggest'?'组合已排进首手':'编辑牌组',active()?'继续本局':'返回');
-      const intro=node('p','hint',mode==='fresh'?'本包词卡已排在最前面。换牌开局会结束本局，已得金币保留。':
-        '选 5–15 张已收集的词卡，前 5 张先上手。'+(active()?'重新开局会结束本局。':''));
-      const selected=node('div','selection');
-      const tools=node('div','deckTools');
-      const count=node('strong','count');
-      const submit=control('primary',active()?'重开本局':'开始远征','start',()=>{
-        start(selection);focusPanel();
-      });
-      const clear=control('reset','清空','clear',()=>{selection=[];update();});
-      const latestButton=control('reset','最近抽到','latest',()=>{selection=latest.slice(0,5);update();});
-      const random=control('reset','随机 10 张','shuffle',()=>{
-        const all=[...byKey.keys()];
-        for(let i=all.length-1;i>0;i--) {
-          const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];
+    function elementPanel(container) {
+      const header=node('div','turn');
+      const title=mode==='suggest'?'推荐元素':mode==='fresh'?'新包元素':'选择元素';
+      header.append(node('h2','turnTitle',title));
+      if(state || mode==='suggest') {
+        header.append(control('reset',active()?'继续本局':state?'返回':'返回图鉴','cancel',()=>{
+          if(state) switchMode('');
+          else document.getElementById('albumNav')?.click();
+        }));
+      }
+      const intro=node('p','hint','选 1–3 种元素，合计至少 5 词。每层从已收集的词中抽取最多 15 个，到期、容易忘的词更常出现。');
+      const list=node('div','elementGrid');
+      list.setAttribute('role','group');list.setAttribute('aria-label','可携带的元素');
+      const levels=getElementLevels()||{};
+      for(const {id,name,label} of elements.values()) {
+        const words=groups.get(id), sample=words[0];
+        const unlock=!words.length && !!goElementPack;
+        const option=control('element',null,unlock?'elementPack':'toggle',()=>{
+          if(unlock) return goElementPack(id);
+          if(selection.includes(id)) selection=selection.filter(selected=>selected!==id);
+          else if(selection.length<ELEMENT_LIMIT && words.length) selection.push(id);
+          update();
+        },id);
+        option.dataset.kind=option.dataset.element=id;
+        const [sign,role]=seals[id];
+        const seal=node('span','seal');seal.append(icon(sign));
+        const nameplate=node('strong','elementName',name+' · '+label);
+        const rank=levels[id]?' +'+levels[id]:'';
+        const qty=node('small','elementQty',words.length?words.length+' 词'+rank:'未收集');
+        const skill=node('span','elementRole',role);
+        option.append(seal,nameplate,qty,skill);
+        if(sample) {
+          const clue=core.traitOf(sample);
+          const example=node('span','sample');
+          example.append(node('b','sampleWord',sample.word),node('span','sampleTrait',clue.name));
+          example.title=sample.word+' · '+clue.name+' · '+clue.effect;
+          option.append(example);
+        } else {
+          option.dataset.locked='true';
+          const more=node('span','sample',unlock?'去撕'+name+'系包 ↗':'请先撕包收集');
+          option.append(more);
         }
-        selection=all.slice(0,10);update();
-      });
-      if(byKey.size<=10) random.textContent='打乱顺序';
-      tools.append(count,submit);
+        list.append(option);
+      }
       const controls=node('div','deckTools');
-      controls.append(clear,random);
-      if(latest.length>=5) controls.append(latestButton);
-      const search=node('input','search');
-      search.type='search';search.placeholder='搜索已拥有的单词或释义';
-      search.setAttribute('aria-label',search.placeholder);
-      const list=node('div','deckList');
-      const pager=node('div','deckTools');
-      let offset=0;
-      const size=8;
-      const prev=action('reset','上一页',()=>{offset=Math.max(0,offset-size);update();});
-      const next=action('reset','下一页',()=>{offset+=size;update();});
-      const pageNum=node('span','count');
-      pager.append(prev,pageNum,next);
-      function toggle(key) {
-        const fromList=document.activeElement?.classList.contains('ccq-deckEntry');
-        if(selection.includes(key)) selection=selection.filter(k=>k!==key);
-        else if(selection.length<DECK_LIMIT) selection.push(key);
+      const clear=control('reset','清空','clear',()=>{selection=[];update();});
+      controls.append(control('reset','推荐搭配','shuffle',()=>{
+        selection=recommend(['strike','guard']);
+        if(poolSize(selection)<5) selection=recommend();
         update();
-        if(fromList) [...list.children].find(n=>n.dataset.value===key)?.focus({preventScroll:true});
-      }
+      }));
+      if(latest.length) controls.append(control('reset','最近一包','latest',()=>{selection=recommend(fromKeys(latest));update();}));
+      controls.append(clear);
+      const summary=node('div','summaryBox');
+      const info=node('div','summaryText');info.setAttribute('role','status');
+      const count=node('strong','count'), tip=node('span','draftTip');
+      const submit=control('primary',active()?'确认重开':'开始远征','start',()=>{
+        start(selection);focusPanel();
+      },null,'peak');
+      info.append(count,tip);summary.append(info,submit);
       function update() {
-        count.textContent='上阵 '+selection.length+' / '+DECK_LIMIT;
-        submit.disabled=selection.length<5;
-        clear.disabled=selection.length===0;
-        selected.replaceChildren();
-        for(const key of selection) {
-          const n=control('selected',byKey.get(key).word+' ×','remove',()=>toggle(key),key);
-          n.dataset.first=String(selection.indexOf(key)<5);
-          n.title='移出牌组'; selected.append(n);
+        const n=poolSize(selection), max=selection.length===ELEMENT_LIMIT;
+        count.textContent=selection.length+' / '+ELEMENT_LIMIT+' 元素 · '+n+' 词';
+        tip.textContent=n<5?(poolSize(recommend())<5?'请再撕一包收集词卡':max?'先取消一项，再换更多词的元素':'还需 '+(5-n)+' 词，点选上方元素'):
+          max?'已选满 · 取消一项可替换':'每层抽取 '+Math.min(POOL_LIMIT,n)+' 词';
+        submit.disabled=n<5;
+        clear.disabled=!selection.length;
+        for(const btn of list.children) {
+          const id=btn.dataset.element, selected=selection.includes(id);
+          if(btn.dataset.battleAction==='elementPack') continue;
+          btn.setAttribute('aria-pressed',String(selected));
+          btn.disabled=!groups.get(id).length||(!selected&&max);
         }
-        const q=search.value.trim().toLowerCase();
-        const results=owned().filter(e=>!q||(e.word+' '+e.meaning).toLowerCase().includes(q));
-        list.replaceChildren();
-        for(const e of results.slice(offset,offset+size)) {
-          const key=e.key;
-          const added=selection.includes(key);
-          const badge=level(key);
-          const option=control('deckEntry',null,'toggle',()=>toggle(key),key);
-          option.setAttribute('aria-pressed',String(added));
-          option.disabled=!added && selection.length===DECK_LIMIT;
-          const skill=core.preview(e,badge);
-          const abbr=node('strong','abbr',e.word+(badge?' +'+badge:''));
-          abbr.prepend(icon(glyph[skill.kind]||'star'));option.dataset.kind=skill.kind;
-          option.append(abbr,node('small','meta',[pos(e)||LANG[e.deck],skill.label,added?'已选':'添加'].filter(Boolean).join(' · ')),
-            node('span','deckEffect',SCORE(skill)));
-          option.title=e.meaning;list.append(option);
-        }
-        if(!results.length) list.append(node('p','hint','没有找到已收藏的词卡。'));
-        pager.hidden=results.length<=size;
-        prev.disabled=offset===0;next.disabled=offset+size>=results.length;
-        pageNum.textContent=(1+Math.floor(offset/size))+' / '+Math.ceil(results.length/size);
       }
-      search.addEventListener('input',()=>{offset=0;update();});
-      container.append(intro,tools,selected,controls,search,list,pager); update();
+      container.append(header,intro,list,controls);
+      if(active()) container.append(node('p','draftCaution',
+        (state.elements?'':'旧版远征仍可继续。')+'确认重开才会结束本局，已得金币保留。'));
+      container.append(summary);
+      if(goElementPack) {
+        const packs=node('details','packList');
+        const links=node('div','packLinks');
+        for(const {id,name} of elements.values()) {
+          const link=control('packLink',name+'系包','elementPack',()=>goElementPack(id),id,seals[id][0]);
+          link.dataset.kind=id;links.append(link);
+        }
+        packs.append(node('summary','pile','定向补词 · 去选元素包'),links);
+        container.append(packs);
+      }
+      update();
     }
     function outcome(container) {
       const won=state.phase==='complete', lost=state.phase==='defeat', stats=state.stats;
@@ -569,8 +650,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
           const col=node('span','resultCol',name);
           col.prepend(node('b','resultNum',num));results.append(col);
         }
-        outcome.append(results,control('primary','再来一局','replay',()=>{start(keys());focusPanel();}),
-          control('minor','去商店强化词卡','market',shop),control('reset','组一套新牌','deck',()=>selectDeck()));
+        outcome.append(results,control('primary','再来一局','replay',()=>{
+          if(state.elements) { start(state.elements);focusPanel(); }
+          else selectElements();
+        }),control('minor','去商店强化元素','market',shop),control('reset','更换元素','deck',selectElements));
       } else {
         const roads=node('div','fork');
         const label=node('h3','sub');
@@ -609,10 +692,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       world.append(stars);
       const note=node('div','intro');
       note.append(node('h2','emptyTitle','第一场战斗，从一包词卡开始'),
-        node('p','hint',error||'先撕开一包，收集 5 张不同的词卡。'),
+        node('p','hint','先撕开一包，收集 5 张不同的词卡。'),
         control('primary','去撕卡包','pack',goHome,null,'pouch'));
       const steps=node('div','steps');
-      for(const [sign,head,desc] of [['book','选词出招','答对释义，发动技能'],['spark','连出两张','同类联击，关联共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
+      for(const [sign,head,desc] of [['book','携带元素','每层换词，答对出招'],['spark','连出两张','同类联击，关联共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
         const step=node('div','step');
         const explanation=node('span','stepDesc');
         for(const phrase of desc.split('，')) explanation.append(node('span','phrase',phrase));
@@ -623,9 +706,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     }
     function render() {
       top();
-      if(!state && mode!=='suggest') { empty();return; }
+      body.dataset.view=draftMode()?'draft':'battle';
+      if(!state && !draftMode()) { empty();return; }
       const play=node('div','play');
-      if(mode==='deck'||mode==='fresh'||mode==='suggest') deckPanel(play);
+      if(draftMode()) elementPanel(play);
       else if(mode==='sentence') composer(play);
       else if(state.phase==='turn') turn(play);
       else if(state.phase==='question') question(play);
@@ -635,7 +719,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         // Album → first draft: don't write a placeholder run before consent.
         const preview=node('div','scene');
         const arena=node('div','arena');arena.append(scenery(1));
-        preview.append(arena,node('div','player','萤露林 · 用你的词卡挑战墨滴怪'));
+        preview.append(arena,node('div','player','萤露林 · 携带元素，挑战墨滴怪'));
         body.replaceChildren(preview,play);
       }
     }
@@ -646,7 +730,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       return !!(s?.tower && ['turn','question','victory','complete','defeat'].includes(s.phase)
         && [1,2,3].includes(s.stage) && s.enemy?.intent && s.player && s.stats
         && Array.isArray(s._meanings) && Array.isArray(s.correctKeys) && Array.isArray(s.routeHistory)
-        && Array.isArray(s.entries) && s.entries.length>=5 && s.entries.length<=DECK_LIMIT
+        && Array.isArray(s.entries) && s.entries.length>=5 && s.entries.length<=POOL_LIMIT
+        && (s.elements===undefined || (Array.isArray(s.elements) && s.elements.length>0 && s.elements.length<=ELEMENT_LIMIT
+          && new Set(s.elements).size===s.elements.length && s.elements.every(id=>elements.has(id))
+          && s.entries.every(e=>s.elements.includes(s._cards?.[e?.key]?.card?.kind))))
         && s.entries.every(e=>has(e?.key)) && Array.isArray(s.hand) && s.hand.every(e=>has(e?.key))
         && Array.isArray(s._draw) && s._draw.every(has) && Array.isArray(s._discard) && s._discard.every(has)
         && (s.phase!=='question'||(s.question?.options?.length&&has(s.question.key)))
@@ -655,22 +742,29 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     }
     function show(options={}) {
       byKey=new Map(getEntries().map(e=>[e.key,e]));
+      for(const id of elements.keys()) groups.set(id,[]);
+      for(const e of byKey.values()) groups.get(core.elementOf(e)).push(e);
       const saved=loadRun();
-      state=validRun(saved)?core.syncLevels(saved,getLevels()):null;
+      state=validRun(saved)?core.syncLevels(saved,saved.elements?getElementLevels():getLevels()):null;
       const newKeys=getFirstKeys();
       latest=[...new Set(Array.isArray(newKeys)?newKeys:[])].filter(k=>byKey.has(k));
       notice.textContent='';
-      flavor=mode=error=lastChain=lastSpell=''; damage=0;
+      flavor=mode=lastChain=lastSpell=''; damage=0;
       if(!Array.isArray(state?.routes)||!state.routes.some(r=>r.id===routeId)) routeId='';
-      const suggested=Array.isArray(options?.suggestedKeys) ?
-        [...new Set(options.suggestedKeys.filter(k=>byKey.has(k)))] : [];
-      if(!state && (!suggested.length||byKey.size<5)) { start();return; }
+      const suggested=Array.isArray(options?.suggestedElements)?options.suggestedElements.filter(id=>groups.get(id)?.length):
+        Array.isArray(options?.suggestedKeys)?fromKeys(options.suggestedKeys):[];
       if(suggested.length) {
-        selection=[...new Set([...suggested,...keys(),...firstDeck()])].slice(0,Math.min(DECK_LIMIT,Math.max(5,keys().length,suggested.length)));
+        selection=recommend(suggested);
         mode='suggest';
-      } else if(options?.fromPack && latest.length) {
-        if(!active()) { start();return; }
-        selection=firstDeck();mode='fresh';
+      } else if(!state && byKey.size>=5) {
+        // One starter pack has only one viable combination. Introduce the
+        // picker as soon as there is a choice; never overwrite a live run.
+        selection=recommend(latest.length?fromKeys(latest):['strike','guard']);
+        if(poolSize(selection)<5) selection=recommend();
+        if(byKey.size===5 && poolSize(selection)===5) { start(selection);return; }
+        mode='deck';
+      } else if(state && options?.fromPack && latest.length) {
+        selection=recommend(fromKeys(latest));mode='fresh';
       }
       render();
     }

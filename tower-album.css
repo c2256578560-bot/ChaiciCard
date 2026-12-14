@@ -145,20 +145,48 @@
 }
 #albumCards .ta-actions .ta-pair-open {background:#382d59; color:#fff0ce}
 #album .ta-dialog {padding:15px; color:var(--ta-ink); background:#fffcf7; width:min(92vw,475px);overscroll-behavior:contain}
-#album .ta-dhead {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#album .ta-dhead {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  position:sticky;top:0;z-index:1;background:#fffcf7;box-shadow:0 -16px #fffcf7,0 4px #fffcf7;
+}
 #album .ta-dhead h2 {margin:0;font-size:21px;overflow-wrap:anywhere}
 #album .ta-close {flex:none;background:#ede7f9;color:#413664;padding:9px 14px;border:0;border-radius:18px;font-size:13px}
-#album .ta-dialog>p {font-size:14px; line-height:1.55;color:#695e7a;margin:10px 0 13px}
+#album .ta-dialog>p {font-size:13px; line-height:1.55;color:#695e7a;margin:9px 0 11px}
+#album .ta-identity {
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin:8px 0;
+  font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:#4f416c;
+}
+#album .ta-dialog [data-kind=strike] {--ta-role:#912e31;--ta-tint:#ffefe6}
+#album .ta-dialog [data-kind=guard] {--ta-role:#8a5324;--ta-tint:#fff0dd}
+#album .ta-dialog [data-kind=drain] {--ta-role:#205593;--ta-tint:#e3f4ff}
+#album .ta-dialog [data-kind=boost] {--ta-role:#765111;--ta-tint:#fff3cd}
+#album .ta-dialog [data-kind=haste] {--ta-role:#1b634d;--ta-tint:#e3f8ef}
+#album .ta-dialog [data-kind=link] {--ta-role:#723497;--ta-tint:#f1e4fd}
+#album .ta-identity strong {padding:4px 10px;background:var(--ta-role);color:white;border-radius:8px}
+#album .ta-find {display:grid;grid-template-columns:minmax(0,1fr) minmax(101px,32%);gap:6px}
+#album .ta-find input {
+  min-width:0;height:40px;padding:7px 10px;font-size:16px;
+  color:#403656;background:#fff;border:1px solid var(--ta-line);border-radius:9px;
+}
+#album .ta-find input::placeholder {font-size:13px;color:#766d84}
+#album .ta-pages {display:flex;align-items:center;gap:6px;margin-block:8px}
+#album .ta-status {font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;margin-right:auto;color:#524269}
+#album .ta-pages button {
+  min-height:38px;border:0;border-radius:9px;padding:5px 12px;
+  font-size:13px;color:#493874;background:#eee7fb;font-weight:650;
+}
+#album .ta-pages button:disabled {opacity:.45;cursor:default}
 #album .ta-options {display:grid;gap:10px}
 #album .ta-row {
   display:grid; gap:10px; align-items:center; grid-template-columns:52px minmax(0,1fr) auto;
-  background:#f4f1f8; border-radius:12px; padding:9px;
+  background:linear-gradient(110deg,var(--ta-tint),#f6f3f9 92%);border-radius:12px;padding:9px;
 }
 #album .ta-mini {position:relative; aspect-ratio:1.1; overflow:hidden; border-radius:8px}
 #album .ta-pair {display:grid;gap:4px;overflow-wrap:anywhere}
 #album .ta-pair strong {font-size:15px;line-height:1.25}
 #album .ta-pair span {font-size:12px;color:#624b8f;font-weight:650}
 #album .ta-pair b {font-size:12px;color:#95452c}
+#album .ta-pair small {color:var(--ta-role);font-size:12px}
 #album .ta-row .ta-draft {font-size:13px; padding-inline:10px}
 
 @media(hover:hover){
@@ -200,7 +228,8 @@
   #album .ta-atlas {width:38%;top:-19%}
   #album .ta-selects {gap:4px}
   #album select {font-size:12px}
-  #album .ta-row {grid-template-columns:1fr auto;gap:6px}
+  #album .ta-dialog {padding:12px}
+  #album .ta-row {grid-template-columns:minmax(0,1fr) auto;gap:6px}
   #album .ta-mini {display:none}
   #albumCards .card-top {font-size:11px;gap:4px}
   #albumCards .card-top b {font-size:12px; padding:3px 6px}

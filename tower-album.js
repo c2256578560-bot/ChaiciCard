@@ -5,7 +5,7 @@
   const root = $('album');
   const combos = window.ChaiciTowerCombos;
   const core = window.ChaiciBattleCore;
-  if (!root || !combos || !core) return;
+  if (!root || !combos || !core?.elements) return;
 
   const el = (tag,cls,text) => {
     const node = document.createElement(tag);
@@ -59,14 +59,14 @@
   tools.innerHTML=`<div class="ta-searchbar">
     <label class="ta-search">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
-      <input id="albumSearch" type="search" aria-label="搜索单词、释义、读音或主题" placeholder="搜单词、释义、读音或主题" autocomplete="off" spellcheck="false">
+      <input id="albumSearch" type="search" aria-label="搜索单词、释义、读音、主题、元素或特性" placeholder="搜单词、释义、元素或特性" autocomplete="off" spellcheck="false">
     </label>
     <button type="button" id="albumReset">重置</button>
     </div>
     <div class="ta-selects">
       <select id="albumDeck" aria-label="按语种筛选"><option value="">全部语种</option></select>
       <select id="albumPos" aria-label="按词性筛选，含兼类"><option value="">全部词性</option></select>
-      <select id="albumKind" aria-label="按战斗技能筛选"><option value="">全部技能</option></select>
+      <select id="albumKind" aria-label="按元素筛选"><option value="">全部元素</option></select>
     </div>`;
   heading.after(tools);
   tools.append($('learningFilters'),$('filters'));
@@ -74,8 +74,8 @@
   results.innerHTML=`<span id="albumResultCount" role="status"></span>
     <select id="albumSort" aria-label="图鉴排序">
       <option value="">图鉴顺序</option><option value="recent">最近收集</option>
-      <option value="level">强化优先</option><option value="mistake">错词优先</option>
-      <option value="word">字母排序</option><option value="kind">技能归类</option>
+      <option value="level">元素强化</option><option value="mistake">错词优先</option>
+      <option value="word">字母排序</option><option value="kind">元素归类</option>
       <option value="pos">词性归类</option>
     </select>
     <button type="button" id="albumPractice">本页复习</button>`;
@@ -87,7 +87,13 @@
   const selectors = [deck,pos,kind,sort];
   for (const [id,data] of Object.entries(decks)) deck.add(new Option(data.title,id));
   const tagNames = new Map();
-  const skillNames = new Map();
+  const elements = new Map(core.elements.map(item=>[item.id,item]));
+  const elementNames = new Map(core.elements.map(item=>[item.id,item.name+'系']));
+  const level = id=>Math.min(5,Math.max(0,Math.floor(Number(profile.towerElementLevels?.[id])||0)));
+  function elementLabel(id) {
+    const {name,label}=elements.get(id);
+    return name+' · '+label+(level(id)?' +'+level(id):'');
+  }
   const normalize = text => String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const metadata = new Map();
   // POS, card type and themes are independent of enhancement level. Cache only
@@ -95,11 +101,13 @@
   function meta(entry) {
     if (metadata.has(entry.key)) return metadata.get(entry.key);
     const tags = combos.tags(entry);
-    const skill = core.preview(entry);
+    const kind = core.elementOf(entry);
+    const trait = core.traitOf(entry);
     const names = tags.map(tag => combos.posLabel({pos:tag}));
     const searchText = [entry.word,entry.ipa,entry.meaning,entry.tier.id,decks[entry.deck].title,
-      skill.label,...names,...combos.topics(entry)].map(normalize).join(' ');
-    const result = {tags,kind:skill.kind,searchText};
+      elements.get(kind).label,elementNames.get(kind),elements.get(kind).name+'元素',trait.name,trait.effect,
+      ...names,...combos.topics(entry)].map(normalize).join(' ');
+    const result = {tags,kind,trait,searchText};
     metadata.set(entry.key,result);
     return result;
   }
@@ -113,10 +121,9 @@
         if (!tagNames.has(tag)) tagNames.set(tag,combos.posLabel({pos:tag}));
         posCounts.set(tag,(posCounts.get(tag)||0)+1);
       }
-      if (!skillNames.has(data.kind)) skillNames.set(data.kind,core.preview(entry).label);
       kindCounts.set(data.kind,(kindCounts.get(data.kind)||0)+1);
     }
-    for (const [control,names,counts] of [[pos,tagNames,posCounts],[kind,skillNames,kindCounts]]) {
+    for (const [control,names,counts] of [[pos,tagNames,posCounts],[kind,elementNames,kindCounts]]) {
       const chosen=control.value;
       control.options.length=1;
       for (const [code,label] of names) if (counts.has(code)) control.add(new Option(label+' · '+counts.get(code),code));
@@ -132,13 +139,12 @@
       return (!pos.value || data.tags.includes(pos.value)) && (!kind.value || data.kind===kind.value) &&
         query.every(term=>data.searchText.includes(term));
     });
-    const level = entry=>Number(profile.towerLevels?.[entry.key]) || 0;
     const wrong = entry=>Number(!!profile.history?.[entry.key]?.wrong);
     const order = sort.value;
     if (order==='recent') {
       const index=new Map(Array.from(collection,(key,i)=>[key,i]));
       subset.sort((a,b)=>index.get(b.key)-index.get(a.key));
-    } else if (order==='level') subset.sort((a,b)=>level(b)-level(a));
+    } else if (order==='level') subset.sort((a,b)=>level(meta(b).kind)-level(meta(a).kind));
     else if (order==='mistake') subset.sort((a,b)=>wrong(b)-wrong(a));
     else if (order==='word') subset.sort((a,b)=>a.word.localeCompare(b.word,'en',{sensitivity:'base'}));
     else if (order==='kind') subset.sort((a,b)=>meta(a).kind.localeCompare(meta(b).kind));
@@ -166,42 +172,118 @@
   // Offer real pairings from the entire collection, not just this filtered page.
   const dialog = el('dialog','popup ta-dialog');
   dialog.setAttribute('aria-labelledby','albumPartnerTitle');
+  dialog.addEventListener('close',()=>{if (!dialog.open) dialog.replaceChildren();});
   root.append(dialog);
   function partners(entry) {
     const heading=el('div','ta-dhead');
     const title=el('h2','',entry.word+' 的搭档');
     title.id='albumPartnerTitle';
     heading.append(title,makeButton('关闭',()=>dialog.close(),'ta-close'));
-    const options=[];
+
+    const source=meta(entry);
+    const identity=el('div','ta-identity');
+    identity.dataset.kind=source.kind;
+    identity.append(el('strong','',elementLabel(source.kind)),el('span','',source.trait.name+' · '+source.trait.effect));
+    const options=[], counts=new Map();
+    const run=profile.towerRun;
+    const floor=new Set(run?.elements && ['turn','question'].includes(run.phase) && Array.isArray(run.entries)
+      ?run.entries.map(e=>e?.key):[]);
+    // Check both directions once per owned word: books → read may miss the
+    // phrase "read books". Present the stronger order, one row per partner.
+    const score=b=>Number(!!b.resonance)*10 + b.damage + b.heal + b.block*.25;
     for (const key of collection) {
       if (key===entry.key) continue;
       const other=byKey.get(key);
       if (!other) continue;
-      const bonus=combos.evaluate(entry,other);
-      if (!bonus.label) continue;
-      const score=Number(!!bonus.resonance)*10 + bonus.damage + bonus.heal + bonus.block*.25;
-      options.push({other,bonus,score});
+      const forward=combos.evaluate(entry,other), backward=combos.evaluate(other,entry);
+      if (!forward.label && !backward.label) continue;
+      const reverse=score(backward)>score(forward) ||
+        (score(backward)===score(forward) && backward.resonance==='搭配共鸣');
+      const bonus=reverse?backward:forward;
+      const data=meta(other);
+      counts.set(data.kind,(counts.get(data.kind)||0)+1);
+      const onFloor=floor.has(entry.key) && floor.has(key);
+      options.push({other,bonus,reverse,onFloor,score:score(bonus),text:data.searchText+' '+normalize(bonus.label)});
     }
     options.sort((a,b)=>b.score-a.score);
-    const intro=el('p','',options.length?'同一回合按顺序答对两张牌。以下仅列额外效果，兼类词也能联击。':'还没有合适的搭档，试着再拆一包。');
+    const intro=el('p','',options.length?'只装备元素，单词自动轮换。同回合按箭头连续答对，触发额外效果。':'暂时没有搭档，试试同元素的卡包。');
     const grid=el('div','ta-options');
-    dialog.replaceChildren(heading,intro,grid);
-    if (!options.length) grid.append(makeButton('去拆卡包',()=>{dialog.close();$('homeNav').click();},'ta-draft'));
-    for (const {other,bonus} of options.slice(0,8)) {
+    dialog.replaceChildren(heading,identity,intro);
+    if (!options.length || collection.size<5) {
+      if (options.length) intro.append(' 集齐 5 张词卡后可搭配元素。');
+      dialog.append(makeButton('去拆'+elements.get(source.kind).name+'元素包',()=>{dialog.close();openElementPack(source.kind);},'ta-draft'));
+    }
+
+    function rowFor({other,bonus,reverse}) {
       const row=el('article','ta-row');
+      row.dataset.partner=other.key;
+      const {kind,trait}=meta(other);
+      row.dataset.kind=kind;
       const art=el('div','ta-mini');
       art.append(wordArt.create(other));
       const info=el('div','ta-pair');
-      info.append(el('strong','',entry.word+' → '+other.word),el('span','',bonus.label));
+      const sequence=reverse?[other,entry]:[entry,other];
+      info.append(el('strong','',sequence.map(e=>e.word).join(' → ')),el('span','',bonus.label));
       const effects=[bonus.damage && '伤害 +'+bonus.damage,bonus.block && '护盾 +'+bonus.block,bonus.heal && '回复 +'+bonus.heal].filter(Boolean);
-      info.append(el('b','',effects.join(' · ')));
+      info.append(el('b','',effects.join(' · ')),el('small','',elementLabel(kind)+' · '+trait.name));
       row.append(art,info);
       if (collection.size>=5) {
-        row.append(makeButton('带去组牌',()=>{
-          dialog.close();show('battle',{suggestedKeys:[entry.key,other.key]});
-        },'ta-draft'));
+        const suggestedElements=[...new Set([source.kind,kind])];
+        const action=makeButton('搭配元素',()=>{
+          dialog.close();show('battle',{suggestedElements});
+        },'ta-draft');
+        action.setAttribute('aria-label','搭配元素 · '+suggestedElements.map(id=>elementNames.get(id)).join('、')+' · '+other.word);
+        row.append(action);
       }
-      grid.append(row);
+      return row;
+    }
+
+    if (options.length) {
+      const tools=el('div','ta-find');
+      const input=el('input','ta-lookup');
+      input.type='search';input.autocomplete='off';input.spellcheck=false;
+      input.placeholder='搜词、特性或共鸣';
+      input.setAttribute('aria-label','搜索已收集的搭档、特性或联招');
+      const picker=el('select','ta-affinity');
+      picker.setAttribute('aria-label','按搭档元素或本层词池筛选');
+      picker.add(new Option('全部元素',''));
+      const here=options.filter(item=>item.onFloor).length;
+      if (here) picker.add(new Option('本层 · '+here,'floor'));
+      for (const [id,name] of elementNames) if (counts.has(id)) picker.add(new Option(name+' · '+counts.get(id),id));
+      tools.append(input,picker);
+
+      // Paginate the result set, not the candidates. Only visible rows need SVGs.
+      let page=0, matches=options;
+      const size=5;
+      const pager=el('div','ta-pages');
+      const status=el('span','ta-status');
+      status.setAttribute('role','status');
+      const prev=makeButton('上页',()=>{page--;paint();},'ta-prev');
+      const next=makeButton('下页',()=>{page++;paint();},'ta-next');
+      pager.append(status,prev,next);
+      function paint() {
+        const pages=Math.ceil(matches.length/size);
+        status.textContent='已收集搭档 '+matches.length+(pages>1?' · '+(page+1)+' / '+pages:'');
+        prev.hidden=next.hidden=pages<=1;
+        prev.disabled=page===0;next.disabled=page+1>=pages;
+        grid.replaceChildren(...matches.slice(page*size,(page+1)*size).map(rowFor));
+        if (!matches.length) {
+          grid.append(makeButton('清空搭档筛选',()=>{input.value=picker.value='';find();input.focus();},'ta-draft'));
+        }
+        dialog.scrollTop=0;
+      }
+      function find() {
+        const query=normalize(input.value);
+        const terms=query.split(/\s+/).filter(Boolean);
+        const group=picker.value;
+        matches=options.filter(({other,onFloor,text})=>
+          (!group || (group==='floor'?onFloor:meta(other).kind===group)) && terms.every(term=>text.includes(term)));
+        if (query) matches.sort((a,b)=>Number(normalize(b.other.word)===query)-Number(normalize(a.other.word)===query));
+        page=0;paint();
+      }
+      input.oninput=picker.onchange=find;
+      dialog.append(tools,pager,grid);
+      paint();
     }
     dialog.showModal();
     dialog.scrollTop=0;

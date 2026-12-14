@@ -8,8 +8,8 @@ const skinColors = {frost:['#55ddd0','#fbfcff','#68baff'],ember:['#ff924c','#eab
 const byKey = new Map(words.map(e=>[e.key,e]));
 const defaultProfile = {deck:'cet4',skin:'original',owned:['original'],newGoal:5,reviewGoal:5,days:{},history:{},badges:[]};
 function readProfile(){
-  try {return {...structuredClone(defaultProfile),...JSON.parse(localStorage.getItem(clubKey))};}
-  catch {return structuredClone(defaultProfile);}
+  try {return window.ChaiciRecallWeights.migrateUpgrade({...structuredClone(defaultProfile),...JSON.parse(localStorage.getItem(clubKey))},wordKeys);}
+  catch {return window.ChaiciRecallWeights.migrateUpgrade(structuredClone(defaultProfile),wordKeys);}
 }
 let profile=readProfile(), quizMissed=false, sessionQueue=[], toastTimer;
 function dayKey(offset=0){
@@ -40,7 +40,7 @@ function toast(message){
 }
 function recordMiss(entry){
   const h=profile.history[entry.key] ||= {};
-  if(!quizMissed)h.misses=(h.misses||0)+1;
+  if(!quizMissed){h.misses=(h.misses||0)+1;window.ChaiciRecallWeights.record(h,false);}
   h.wrong=true;h.due=dayKey();h.streak=0;quizMissed=true;save();
   $('quizFeedback').textContent='已记入错词本。再试一次，或关闭后重新练习。';
 }
@@ -49,6 +49,7 @@ function recordCorrect(entry){
   const d=today(), first=!d.correct.includes(entry.key);
   if(first)d.correct.push(entry.key);
   if(!quizMissed){
+    window.ChaiciRecallWeights.record(h,true);
     h.wrong=false;
     if(h.last!==dayKey())h.streak=(h.streak||0)+1;
     h.due=dayKey([1,3,7,14][Math.min(3,Math.max(0,h.streak-1))]);

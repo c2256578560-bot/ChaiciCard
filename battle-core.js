@@ -1,5 +1,6 @@
 /* 拆词 · 词境远征. Pure, serializable state. The caller supplies collected cards only.
-   start(entries, {tower:true, levels, firstKeys, seed}) enables branching encounters.
+   start(owned, {tower:true, elements, elementLevels, weights, seed}) equips elements.
+   advance(run, reward, route, {entries:owned, elementLevels, weights}) refreshes a floor.
    One state = one run, including the RNG, draw/discard piles and pending question.
    No access to DOM, localStorage, currency or the spelling-review system. */
 (function (host, factory) {
@@ -54,11 +55,14 @@
     for (const ch of String(key)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
     return h >>> 0;
   }
+  function random(s) {
+    s._seed = (Math.imul(1664525, s._seed) + 1013904223) >>> 0;
+    return s._seed / 4294967296;
+  }
   // Only mutate new, local arrays; the previous state can safely be kept by callers.
   function shuffle(s, list) {
     for (let i = list.length - 1; i > 0; i--) {
-      s._seed = (Math.imul(1664525, s._seed) + 1013904223) >>> 0;
-      const j = Math.floor(s._seed / 4294967296 * (i + 1));
+      const j = Math.floor(random(s) * (i + 1));
       [list[i], list[j]] = [list[j], list[i]];
     }
     return list;
@@ -112,12 +116,38 @@
     ['pron','drain'], ['aux','drain'], ['art','drain'], ['det','drain'], ['int','drain'],
     ['prep','link'], ['conj','link'], ['prefix','link']
   ]);
+  const elements = Object.freeze([
+    {id:'strike',name:'火',label:'突击'}, {id:'guard',name:'岩',label:'守护'},
+    {id:'boost',name:'光',label:'蓄势'}, {id:'haste',name:'风',label:'疾风'},
+    {id:'drain',name:'水',label:'汲取'}, {id:'link',name:'雷',label:'协力'}
+  ].map(Object.freeze));
+  const primaryOf = e => classes.has(e?.primary) ? e.primary : comboEngine()?.classify(e) || '';
+  const elementOf = e => classes.get(primaryOf(e)) || 'strike';
+
+  // These are spelling clues, not phonetic guesses. The glyphs in the trait
+  // come directly from the word. A trait adds one point, never per rank.
+  function traitOf(entry) {
+    const word = (entry?.word || '').trim().normalize('NFC').toLowerCase();
+    const letters = Array.from(word).filter(ch => /\p{L}/u.test(ch));
+    const pair = word.match(/([a-z])\1/), ending = word.match(/(tion|ment|ness|ing|ful|ly|ed|er)$/);
+    const clue = pair ? ['double',pair[0]+' 双生','heal'] :
+      ending ? ['tail','-'+ending[0]+' 尾印','damage'] :
+      letters.length <= 3 ? ['quick',letters.length+' 字闪击','damage'] :
+      letters.length >= 7 ? ['long',letters.length+' 字长城','block'] :
+      /^[aeiou]/.test(word) ? ['initial',letters[0]+' 泉涌','heal'] :
+      /[bcdfghjklmnpqrstvwxyz]{2}$/.test(word) ? ['cluster',word.slice(-2)+' 追击','damage'] :
+      ['seal',letters.slice(-1).join('')+' 尾盾','block'];
+    const [id,name,stat] = clue;
+    return {id,name,effect:({damage:'伤害',heal:'回复',block:'护盾'})[stat]+' +1',
+      damage:0,block:0,heal:0,[stat]:1};
+  }
   function preview(entry, level=0) {
     const rank = capped(level,5);
     const id = entry.tier?.id || 'N';
     const bonus = Math.max(0, ['N','R','SR','SSR'].indexOf(id));
-    const primary = comboEngine()?.classify(entry) || '';
+    const primary = primaryOf(entry);
     const kind = classes.get(primary) || 'strike';
+    const trait = traitOf(entry);
     // label, base damage, shield, healing, bonus to next correct card, energy refund
     const effects = {
       guard:['守护',4,6+bonus,0,0,0],
@@ -128,12 +158,13 @@
       link:['协力',4,3+bonus,1,0,0]
     };
     const [label,base,shield,healing,boost,refund] = effects[kind];
-    const damage=base+bonus+2*rank, block=shield ? shield+rank : 0, heal=healing ? healing+rank : 0;
+    const damage=base+bonus+2*rank+trait.damage;
+    const block=(shield ? shield+rank : 0)+trait.block, heal=(healing ? healing+rank : 0)+trait.heal;
     const effect = ['伤害 '+damage,block && '护盾 +'+block,heal && '回复 +'+heal,
       boost && '本回合下一张答对的牌伤害 +'+boost,refund && '每回合首次疾风返还 1 能量'].filter(Boolean).join(' · ');
     return {key:entry.key, word:entry.word, ipa:entry.ipa || '', deck:entry.deck || 'cet4',
       tier:{id,label:entry.tier?.label || id}, meaning:entry.meaning, definition:entry.meaning,
-      primary, label, kind, type:kind, level:rank, cost:1, damage, block, heal, boost, refund, effect};
+      primary, label, kind, element:kind, trait, type:kind, level:rank, cost:1, damage, block, heal, boost, refund, effect};
   }
 
   // Always derive shown numbers from the base, not the preceding hand.
@@ -148,7 +179,8 @@
     if (!s || !levels) return s;
     let pool = s._cards;
     for (const key of Object.keys(s._cards)) {
-      const item = s._cards[key], level = levelOf(levels,key);
+      // Old snapshots lack s.elements. Only those understand word-keyed ranks.
+      const item = s._cards[key], level = levelOf(levels,s.elements ? item.card.kind : key);
       if (item.card.level === level) continue;
       if (pool === s._cards) pool = {...pool};
       pool[key] = {...item,card:s.tower ? preview(item.card,level) : makeCard(item.card,item.card.type,level)};
@@ -221,7 +253,7 @@
     s.previous = s.lastCombo = s.lastUltimate = null;
     s.rewards = [];
     s.question = s.lastAnswer = null;
-    const chosen = [...new Set(preferred)].filter(k => typeof k === 'string' && own(s._cards,k)).slice(0,5);
+    const chosen = [...new Set(preferred)].filter(k => typeof k === 'string' && own(s._cards,k)).slice(0,s.elements ? 15 : 5);
     s._draw = shuffle(s, Object.keys(s._cards).filter(k => !chosen.includes(k))).concat(chosen.reverse());
     s._discard = [];
     s.feedback = '选择一张词卡，答对释义才能发动效果。';
@@ -229,18 +261,70 @@
     return s;
   }
 
-  function start(entries, options = {}) {
+  // Weighted sampling without replacement (exponential race) within each
+  // category. Round-robin prevents a large noun collection crowding out the
+  // other equipped elements. We only persist this floor, not the dictionary.
+  function elementSample(valid, ids, weights, rng) {
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 3 ||
+        new Set(ids).size !== ids.length || ids.some(id=>!elements.some(e=>e.id===id))) {
+      throw new RangeError('请选择 1 至 3 种不同的元素。');
+    }
+    const decks = new Map(ids.map(id=>[id,[]]));
+    for (const [key,entry] of valid) {
+      const deck = decks.get(elementOf(entry));
+      if (!deck) continue;
+      const w = weights && own(weights,key) ? weights[key] : 1;
+      const weight = Number.isFinite(w) && w > 0 ? w : 1;
+      deck.push({key,score:-Math.log1p(-random(rng))/weight});
+    }
+    const groups = shuffle(rng,[...decks.values()]);
+    for (const group of groups) {
+      if (!group.length) throw new RangeError('所选元素尚未解锁，请先拆包。');
+      group.sort((a,b)=>b.score-a.score);
+    }
+    const keys = [];
+    while (keys.length < 15 && groups.some(group=>group.length)) {
+      for (const group of groups) if (group.length && keys.length < 15) keys.push(group.pop().key);
+    }
+    if (keys.length < 5) throw new RangeError('所选元素合计至少需要 5 个不同单词，请再选一种元素或拆包。');
+
+    // Cross-language synonyms may collide. Rescue a quiz with too few
+    // distinct answers from eligible reserves, never from another category.
+    const senses = new Set(keys.map(k=>gloss(valid.get(k).meaning)));
+    for (const group of groups) {
+      while (senses.size < 3 && group.length) {
+        const key = group.pop().key, sense = gloss(valid.get(key).meaning);
+        if (senses.has(sense)) continue;
+        const seen = new Set();
+        let replace = -1;
+        keys.forEach((k,i)=>{
+          const e = valid.get(k), pair = elementOf(e)+'/'+gloss(e.meaning);
+          if (seen.has(pair)) replace = i;
+          seen.add(pair);
+        });
+        // A full 15-card sample with <=2 meanings and <=3 elements must
+        // contain a repeated element/meaning pair.
+        keys[replace] = key;
+        senses.add(sense);
+      }
+    }
+    return keys;
+  }
+
+  function makePool(entries, options, rng) {
     const valid = new Map();
     for (const e of entries || []) {
       if (e && typeof e.key === 'string' && e.key.trim() && typeof e.word === 'string' && e.word.trim() &&
           typeof e.meaning === 'string' && e.meaning.trim() && !valid.has(e.key)) valid.set(e.key, e);
     }
-    if (valid.size < 5) throw new RangeError('先收集至少 5 张不同的词卡。');
-    const keys = [...valid.keys()];
-    const pool = Object.fromEntries(keys.map(k => [k,{
-      card:options.tower ? preview(valid.get(k),levelOf(options.levels,k)) : makeCard(valid.get(k),null,levelOf(options.levels,k)),
-      meaning:gloss(valid.get(k).meaning)
-    }]));
+    const equipped = options.tower && own(options,'elements');
+    const keys = equipped ? elementSample(valid,options.elements,options.weights,rng) : [...valid.keys()];
+    if (keys.length < 5) throw new RangeError('先收集至少 5 张不同的词卡。');
+    const pool = Object.fromEntries(keys.map(k => {
+      const e = valid.get(k);
+      const level = equipped ? levelOf(options.elementLevels,elementOf(e)) : levelOf(options.levels,k);
+      return [k,{card:options.tower ? preview(e,level) : makeCard(e,null,level), meaning:gloss(e.meaning)}];
+    }));
     const meanings = [...new Set(keys.map(k => pool[k].meaning))];
     if (meanings.length < 3) throw new RangeError('至少需要 3 种不同释义，请再拆一包。');
 
@@ -255,18 +339,29 @@
         used.add(k);
       }
     }
-    const seed = options.seed ?? Math.floor(Math.random()*4294967296);
-    return enterStage({
-      stage:1, stages:options.tower ? tower.length : foes.length, tower:!!options.tower,
-      routeHistory:[], correctKeys:[],
+    return {
       entries:keys.map(k => {
         const {key,word,ipa,deck,meaning,tier} = pool[k].card;
         return {key,word,ipa,deck,meaning,tier};
       }),
+      _cards:pool, _meanings:meanings,
+      ...(equipped ? {elements:options.elements.slice()} : {})
+    };
+  }
+
+  function start(entries, options = {}) {
+    const seed = options.seed ?? Math.floor(Math.random()*4294967296);
+    const rng = {_seed:hash(seed)};
+    const deck = makePool(entries,options,rng);
+    const preferred = deck.elements ? deck.entries.map(e=>e.key) : options.firstKeys;
+    return enterStage({
+      stage:1, stages:options.tower ? tower.length : foes.length, tower:!!options.tower,
+      routeHistory:[], correctKeys:[],
+      ...deck,
       player:{hp:36,maxHp:36,energy:3,maxEnergy:3,block:0},
       stats:{correct:0,wrong:0,kills:0,coins:0,combos:0,ultimates:0},
-      _seed:hash(seed), _cards:pool, _meanings:meanings, _power:0
-    }, Array.isArray(options.firstKeys) ? options.firstKeys : []);
+      _seed:rng._seed, _power:0
+    }, Array.isArray(preferred) ? preferred : []);
   }
 
   function play(s, key) {
@@ -388,6 +483,28 @@
     return hit(next,damage,true,label+'！');
   }
 
+  // Intent is fixed when announced. Enemy block on an intent protects the
+  // enemy *next* turn; only the player's present shield absorbs this attack.
+  function forecast(s) {
+    if (!s || (s.phase !== 'turn' && s.phase !== 'question')) {
+      return {incoming:0,absorbed:0,loss:0,lethal:false,guardUseful:false,tip:''};
+    }
+    const move = s.enemy.intent, incoming = move.damage;
+    const absorbed = Math.min(incoming,s.player.block);
+    const loss = Math.min(s.player.hp,incoming-absorbed);
+    const lethal = loss >= s.player.hp;
+    const guardUseful = s.phase === 'turn' && loss > 0;
+    const risk = !incoming ? '本回合不受伤' : !loss ? '已全部格挡' :
+      '回合末 −'+loss+' 生命'+(lethal ? '，致命' : '');
+    let hint = '';
+    if (move.counter === 'shield') hint = '再破 '+s.enemy.block+' 盾可打断';
+    else if (move.counter === 'combo') hint = s.ultimateReady ? '联招或奥义可打断' : '联招可打断';
+    else if (move.kind === 'stagger') hint = '已打断蓄力';
+    else if (move.block) hint = '敌方下回合护盾 +'+move.block;
+    else if (absorbed) hint = '护盾抵消 '+absorbed;
+    return {incoming,absorbed,loss,lethal,guardUseful,tip:risk+(hint ? ' · '+hint : '')};
+  }
+
   // The caller owns the inventory. Consume precisely one item iff next !== s.
   function useItem(s, id, stock=1) {
     if (!s.tower || s.phase !== 'turn' || !Number.isInteger(stock) || stock < 1) return s;
@@ -397,7 +514,7 @@
       const restored = Math.min(15,player.maxHp-player.hp);
       player.hp += restored;
       message = '生命 +' + restored;
-    } else if (id === 'guard') {
+    } else if (id === 'guard' && forecast(s).guardUseful) {
       player.block += 12;
       message = '本回合护盾 +12';
     } else if (id === 'spark' && s.hand.length && player.energy < s.hand.reduce((n,c)=>n+c.cost,0)) {
@@ -410,9 +527,11 @@
   function endTurn(s) {
     if (s.phase !== 'turn') return s;
     const move = s.enemy.intent;
-    const lost = Math.min(s.player.hp, Math.max(0, move.damage - s.player.block));
+    const {loss:lost} = forecast(s);
+    const feedback = lost ? s.enemy.name+'发动攻击，你损失了 '+lost+' 点生命。' :
+      move.damage ? '护盾挡下全部 '+move.damage+' 点伤害。' : s.enemy.name+'获得 '+move.block+' 点护盾。';
     const next = {...s,player:{...s.player,hp:s.player.hp-lost,block:0,energy:s.player.maxEnergy},
-      lastAnswer:null, previous:null, lastCombo:null, lastUltimate:null, boost:0, hasteUsed:false, feedback:s.enemy.name + '发动攻击，你损失了 ' + lost + ' 点生命。'};
+      lastAnswer:null, previous:null, lastCombo:null, lastUltimate:null, boost:0, hasteUsed:false, feedback};
     if (next.player.hp === 0) {
       next.phase = 'defeat';
       next.feedback = '生命耗尽，远征结束。词卡仍在你的图鉴里。';
@@ -427,7 +546,7 @@
     return next;
   }
 
-  function advance(s, rewardIndex = 0, routeId) {
+  function advance(s, rewardIndex = 0, routeId, options = {}) {
     if (s.phase !== 'victory' || !Number.isInteger(rewardIndex) || !s.rewards[rewardIndex]) return s;
     if (s.tower) {
       routeId = routeId ?? s.routes[0]?.id;
@@ -440,8 +559,15 @@
       const maxHp = s.player.maxHp + 5;
       next.player = {...s.player,maxHp,hp:Math.min(maxHp,s.player.hp+15)};
     }
+    if (s.elements && options.entries) {
+      const elementLevels = options.elementLevels ||
+        Object.fromEntries(Object.values(s._cards).map(({card})=>[card.kind,card.level]));
+      const deck = makePool(options.entries,{tower:true,elements:s.elements,elementLevels,weights:options.weights},next);
+      return enterStage({...next,...deck},deck.entries.map(e=>e.key),routeId);
+    }
     return enterStage(next,[],routeId);
   }
 
-  return Object.freeze({start,play,answer,endTurn,advance,preview,syncLevels,castUltimate,useItem});
+  return Object.freeze({start,play,answer,endTurn,advance,preview,syncLevels,castUltimate,useItem,
+    elements,elementOf,traitOf,forecast});
 });

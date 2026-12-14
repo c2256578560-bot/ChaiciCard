@@ -59,9 +59,14 @@
 #study #mistakes {padding:clamp(14px,3vw,28px);border-radius:24px;background:#fffdfa;
   border:1px solid var(--ts-line);scroll-margin-top:12px}
 #study .ts-row,#study .ts-meta,#study .ts-pager {display:flex;align-items:center;gap:8px;justify-content:space-between}
-#study #tsTitle {outline:none;font-size:24px}
+#study #tsRecap:not([hidden]) {display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
+  align-items:center;background:linear-gradient(115deg,#ebe4fc,#fff2de);
+  padding:15px 18px;border:1px solid #e1d3ee;border-radius:16px;margin-bottom:19px;scroll-margin-block:96px}
+#study #tsStats {font-size:13px;line-height:1.55;color:#554a71;margin-top:4px}
+#study #tsTitle {outline:none;font-size:24px;margin-right:auto}
+#study #tsFocus {background:#f9e9f0;color:#9c2d59}
 #study .ts-desc {margin-top:4px;color:var(--ts-muted);line-height:1.6}
-#study .ts-filters {display:grid;gap:8px;grid-template-columns:minmax(165px,1fr) auto auto;
+#study .ts-filters {display:grid;gap:8px;grid-template-columns:minmax(140px,1fr);grid-auto-flow:column;grid-auto-columns:auto;
   margin-top:20px}
 #study :is(input,select) {font:inherit;font-size:16px;color:var(--ts-ink);background:#fff;
   min-height:44px;padding:8px 10px;border:1px solid #d4cce4;border-radius:11px}
@@ -78,16 +83,34 @@
   border-radius:10px;background:#e5dfee;min-height:62px}
 #study .ts-entry h3 {font-size:21px;line-height:1.25;font-weight:760;overflow-wrap:anywhere;
   letter-spacing:-.02em}
-#study .ts-source {font-size:12px;color:var(--ts-muted);margin-top:4px;line-height:1.6}
+#study .ts-source {display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;
+  font-size:12px;color:var(--ts-muted);margin-top:4px;line-height:1.6}
+#study .ts-source>span {max-width:100%;overflow-wrap:anywhere}
+#study .ts-skill {font-weight:700;color:var(--ts-violet)}
+#study .ts-skill[data-element=strike] {color:#ae392b}
+#study .ts-skill[data-element=guard] {color:#794827}
+#study .ts-skill[data-element=boost] {color:#8e5c08}
+#study .ts-skill[data-element=haste] {color:#087164}
+#study .ts-skill[data-element=drain] {color:#285eae}
 #study .ts-retry {background:#eee9ff;color:#493395;padding-inline:12px;white-space:nowrap}
 #study .ts-meaning {grid-column:1/-1;min-width:0}
 #study .ts-meaning summary {font-weight:600;font-size:13px;min-height:38px;line-height:38px}
 #study .ts-meaning p {padding:3px 0 9px;overflow-wrap:anywhere;line-height:1.75;color:#453c62}
+#study .ts-meaning .ts-trait {font-size:13px;color:var(--ts-violet);font-weight:650}
 #study .ts-pager {justify-content:center;gap:18px;margin-top:16px;font-size:14px}
 #study .ts-empty {grid-column:1/-1;padding:28px 12px;border:1px dashed #d6c8ea;
   border-radius:15px;text-align:center;background:#f9f6ff}
 #study .ts-empty p {margin:5px 0 14px}
-#quiz #tsQuizCount {font-size:12px;color:#603da2;font-weight:750;margin-bottom:4px}
+#quiz #tsQuizCount {font-size:12px;color:#603da2;font-weight:750;margin-bottom:16px}
+#quiz #tsSteps {display:flex;gap:4px;margin-top:6px}
+#quiz #tsSteps i {height:5px;flex:1;background:#ded5f4;border-radius:5px}
+#quiz #tsSteps .current {background:#7555c9}
+#quiz #tsSteps .done {background:#16816f}
+#quiz #tsSteps .corrected {background:#c87b21}
+#quiz #tsHint {background:#efe9ff;color:#50348d;border:0;border-radius:12px;min-height:44px;
+  padding:8px 12px;margin-top:8px;font:inherit;font-size:14px;font-weight:700}
+#quiz #tsAnswer {border-left:3px solid #8262d0;padding:5px 9px;overflow-wrap:anywhere;
+  background:#f6f2ff;font-size:18px;color:#382265;font-weight:700;margin-top:8px}
 body[data-view=study] #quiz {border-radius:22px;background:linear-gradient(160deg,#eee5ff,#fffdfa 50%);
   border:1px solid #d5c6ed}
 body[data-view=study] #quiz .quiz-actions {flex-wrap:wrap}
@@ -105,6 +128,12 @@ body[data-view=study] #quiz #quizMeaning {max-height:32dvh;overflow:auto;overflo
   #study #planForm input {display:block;width:100%;margin-top:4px}
   #study #planForm button {flex-basis:100%}
 }
+@media(max-width:640px) {
+  #study .ts-filters {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:13px}
+  #study .ts-filters:has(select[hidden]) #tsFind {grid-column:1/-1}
+  #study .ts-filters:has(#tsElement[hidden]) #tsLanguage:has(~#tsSource[hidden]) {grid-column:1/-1}
+  #study #tsFollow {width:100%}
+}
 @media(max-width:520px) {
   #study {padding:12px 11px 24px}
   #study .club-head {padding:21px 16px;border-radius:20px 20px 0 0}
@@ -116,9 +145,9 @@ body[data-view=study] #quiz #quizMeaning {max-height:32dvh;overflow:auto;overflo
   #study .ts-tab svg {width:19px;height:19px}
   #study #studyTiles {margin-bottom:12px}
   #study #mistakes {border-radius:19px}
-  #study .ts-filters {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:13px}
-  #study #tsFind {grid-column:1/-1;width:100%}
-  #study #tsLanguage:has(+[hidden]) {grid-column:1/-1}
+  #study #tsRecap:not([hidden]) {padding:13px}
+  #study .ts-row button {font-size:13px;padding-inline:10px}
+  #study #tsTitle {font-size:21px}
   #study .ts-desc {font-size:13px}
   #study .ts-entry {grid-template-columns:25% minmax(0,1fr) auto;gap:3px 9px;padding:10px 10px 3px}
   #study .ts-source {font-size:11px}

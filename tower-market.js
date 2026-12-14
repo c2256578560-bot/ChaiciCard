@@ -16,7 +16,10 @@
   const has = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
   const valid = n => Number.isSafeInteger(n) && n >= 0;
   const count = (obj, key) => !has(obj, key) ? 0 : valid(obj[key]) ? obj[key] : NaN;
-  const levelOf = (p, key) => count(p.towerLevels, key);
+  const levelOf = (p, key) => count(p.towerElementLevels, key);
+  // Consult the same dictionary classification in the ledger as on the battlefield.
+  const battleCore = () => globalThis.ChaiciBattleCore ||
+    (typeof module === 'object' && module.exports ? require('./battle-core.js') : null);
   const upgradePrice = lv => (lv + 1) * 10;
   const packRemaining = day => Math.max(0, PACK_CAP - count(day, 'extraBought') - count(day, 'shinyBought'));
   const fail = reason => ({ok: false, reason});
@@ -24,7 +27,7 @@
 
   // A caller may compare a displayed quote against the level read inside the lock.
   // Invalid and failed purchases never mutate the old profile or its nested maps.
-  function purchase(p, request, {coins, owned, date}) {
+  function purchase(p, request, {coins, owned, date, byKey: dictionary}) {
     if (!p || !valid(coins) || !p.days || !/^\d{4}-\d\d-\d\d$/.test(date)) return corrupt();
     const {id, key, quantity = 1, expected} = request;
     let cost, label, add;
@@ -38,9 +41,28 @@
       cost = PACK_PRICE * quantity;
       const updated = {...day, shinyBought: count(day, 'shinyBought') + quantity};
       add = {shinyPacks: stock, days: {...p.days, [date]: updated}};
-    } else if (id === 'level') {
-      if (typeof key !== 'string' || !owned?.has(key)) return fail('只能强化已收藏的词卡');
+    } else if (id === 'element') {
+      const core = battleCore();
+      const element = core?.elements?.find(type => type.id === key);
+      if (!element || quantity !== 1) return fail('请选择一个元素');
+      // Re-check ownership under the profile lock, not from a stale preview or DOM.
+      let unlocked = false;
+      for (const k of owned || []) {
+        const entry = dictionary?.get(k);
+        if (entry && entry.key === k && core.elementOf(entry) === key) { unlocked = true; break; }
+      }
+      if (!unlocked) return fail('先收集这个元素的词卡');
       const level = levelOf(p, key);
+      if (!valid(level) || level > MAX_LEVEL) return corrupt();
+      if (level === MAX_LEVEL) return fail('这个元素已满级');
+      if (expected !== level) return fail('等级已变化，已刷新价格');
+      cost = upgradePrice(level);
+      label = element.name + '系强化至 +' + (level + 1);
+      add = {towerElementLevels: {...p.towerElementLevels, [key]: level + 1}};
+    } else if (id === 'level' && !p.towerElementsMigrated && !has(p, 'towerElementLevels')) {
+      // Compatibility for pre-element ledger callers only. Never quoted by the UI.
+      if (typeof key !== 'string' || !owned?.has(key)) return fail('只能强化已收藏的词卡');
+      const level = count(p.towerLevels, key);
       if (!valid(level)) return corrupt();
       if (level >= MAX_LEVEL) return fail('这张词卡已满级');
       if (expected !== level) return fail('等级已变化，已刷新价格');
@@ -69,7 +91,7 @@
   }
 
   const el = id => document.getElementById(id);
-  let pending = false, entries = [], quote = null, dayShown, team = new Set();
+  let pending = false, groups = [], selected, quote = null, dayShown, legacyRun = false;
   const art = {
     potion: '<path d="M22 10h20v9l-2 2v4c8 4 14 10 14 18 0 13-10 17-22 17S10 56 10 43c0-8 6-14 14-18v-4l-2-2z" fill="#fbece4"/><path d="M15 40q11-7 17-2t17-2c6 15-6 20-17 20s-20-5-17-16" fill="#dc4464" stroke="none"/><path d="M22 42q-3 6 3 8M24 19h16" fill="none"/><path d="M25 6h14v8H25z" fill="#f4ab55"/>',
     guard: '<path d="m32 5 22 9-1 18c-1 12-9 20-21 27-12-7-20-15-21-27l-1-18z" fill="#a7e7da"/><path d="m32 12 15 6v13q-1 12-15 20z" fill="#379c9a" stroke="none"/><path d="m32 18 3 9 9 4-9 4-3 9-3-9-9-4 9-4z" fill="#fff5cc"/>',
@@ -107,21 +129,29 @@
           <p id="tmCap"></p>
         </article>
         <article class="tm-forge">
-          <div class="tm-forge-head"><h2>词卡强化</h2><strong id="tmForgeGold"></strong></div>
-          <p>永久强化，最高 +5。在队词卡优先。</p>
+          <div class="tm-forge-head"><h2>元素强化</h2><strong id="tmForgeGold"></strong></div>
+          <p>同系新旧词卡共享等级，最高 +5。</p>
+          <p id="tmMigration" hidden></p>
           <div id="tmForgeBody">
-            <label id="tmMatches" for="tmSearch" aria-live="polite"></label>
-            <div class="tm-pick">
-              <input type="search" autocomplete="off" id="tmSearch" aria-label="按单词或释义查找已收藏词卡" placeholder="搜单词或释义">
-              <select id="tmEquip" aria-label="选择要强化的已收藏词卡"></select>
-            </div>
-            <div class="tm-sample" id="tmSample">
-              <div id="tmArt" aria-hidden="true"></div>
-              <div class="tm-info">
-                <h3 id="tmWord"></h3><p id="tmGloss"></p><div id="tmRank"></div>
+            <div id="tmElements" role="group" aria-label="选择要强化的元素"></div>
+            <div id="tmDetail" aria-live="polite" aria-atomic="true">
+              <div class="tm-forge-head"><h3 id="tmElement"></h3><strong id="tmRank"></strong></div>
+              <p id="tmImpact"></p>
+              <div class="tm-sample">
+                <div id="tmArt" aria-hidden="true"></div>
+                <div class="tm-info">
+                  <div id="tmGloss"></div>
+                  <h3 id="tmWord"></h3>
+                  <p id="tmSense"></p>
+                </div>
               </div>
+              <div id="tmEffect"></div>
+              <p id="tmExtra" hidden></p>
             </div>
-            <p id="tmEffect"></p>
+            <div class="tm-forge-head tm-plan">
+              <p id="tmBudget"></p>
+              <button type="button" id="tmElementPack"></button>
+            </div>
             <div class="tm-forge-actions">
               <button type="button" id="tmLevel"></button>
               <button type="button" id="tmContinue">回到战斗</button>
@@ -129,12 +159,12 @@
             <p id="tmConfirmed" aria-live="polite" hidden></p>
           </div>
           <div id="tmEmpty">
-            <p>先撕一包，抽到的单词就能在这里强化。</p>
+            <p>先撕一包，抽到的词卡会解锁对应元素。</p>
             <button type="button" id="tmGetCards">去抽卡</button>
           </div>
         </article>
       </div>
-      <h2 id="tmSupply">战斗道具</h2>
+      <h2 id="tmSupply" class="tm-forge-head">战斗道具<strong id="tmSupplyGold"></strong></h2>
       <p>每用一次消耗 1 件，没用完的留到下次远征。</p>
       <div class="tm-shelf">${Object.entries(items).map(([id, item]) => `
         <article class="tm-item tm-${id}">
@@ -152,9 +182,18 @@
         target.scrollIntoView({block:'start'});
       };
     });
-    el('tmSearch').addEventListener('input', () => filterCards());
-    el('tmEquip').addEventListener('change', renderUpgrade);
+    for (const {id, name} of battleCore().elements) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.tmElement = id;
+      const seal = document.createElement('b');
+      seal.textContent = name;
+      button.append(seal, document.createElement('strong'), document.createElement('small'));
+      button.onclick = () => { selected = id; renderUpgrade(); };
+      el('tmElements').append(button);
+    }
     el('tmContinue').onclick = el('tmBack').onclick = () => el('battleNav').click();
+    el('tmElementPack').onclick = () => openElementPack(selected);
     el('tmGetCards').onclick = () => el('homeNav').click();
     el('tmQuantity').onchange = renderStock;
     el('tmOpen').onclick = () => selectShinyPack();
@@ -185,62 +224,109 @@
     el('tmShiny').setAttribute('aria-label', '星潮炫卡包 ' + qty + ' 包，' + el('tmShiny').getAttribute('aria-label'));
   }
 
-  function filterCards() {
-    const term = el('tmSearch').value.trim().toLowerCase();
-    const options = entries.filter(e => !term || (e.word + ' ' + e.meaning).toLowerCase().includes(term));
-    const selector = el('tmEquip'), previous = selector.value;
-    el('tmMatches').textContent = term ? '匹配 ' + options.length + ' / ' + entries.length + ' 张词卡'
-      : '已收藏 ' + entries.length + ' 张' + (team.size ? ' · 当前牌组 ' + team.size + ' 张' : '');
-    // On a full 1,310-word album, buying a supply must not rebuild the native
-    // picker and displace the current word on every purchase.
-    const signature = options.map(e => e.key + ':' + levelOf(profile,e.key) + (team.has(e.key) ? '+' : '')).join('|');
-    if (selector._tmSignature === signature) return renderUpgrade();
-    selector._tmSignature = signature;
-    const choices = document.createDocumentFragment();
-    for (const e of options) {
-      const detail = team.has(e.key) ? '已入队' : decks[e.deck].title;
-      choices.append(new Option(e.word + ' · ' + detail + ' +' + levelOf(profile, e.key), e.key));
+  // One tile per class. Keep an in-party example first; the example has no
+  // purchase identity, and a newly collected word inherits the class level.
+  function prepareForge() {
+    const core = battleCore(), run = profile.towerRun;
+    const active = run && Array.isArray(run.hand) && !['complete','defeat'].includes(run.phase);
+    legacyRun = !!active && !Array.isArray(run.elements);
+    const team = new Set(active ? Object.keys(run._cards || {})
+      .filter(k => collection.has(k) && run._cards[k]?.card?.key === k) : []);
+    const recent = Array.isArray(profile.lastReceipt) ? profile.lastReceipt.filter(k => collection.has(k)) : [];
+    const ordered = new Set([...team, ...recent, ...collection]);
+    groups = core.elements.map(type => ({...type, level:levelOf(profile,type.id), total:0, inParty:0}));
+    for (const key of ordered) {
+      const entry = byKey.get(key);
+      if (!entry) continue;
+      const id = core.elementOf(entry), group = groups.find(g => g.id === id);
+      if (!group) continue;
+      group.entry ||= entry;
+      group.total++;
+      if (!legacyRun && team.has(key)) group.inParty++;
     }
-    selector.replaceChildren(choices);
-    if (!options.length) selector.add(new Option('没有匹配的词卡', ''));
-    selector.disabled = !options.length;
-    if (options.some(e => e.key === previous)) selector.value = previous;
+    el('tmContinue').hidden = !team.size;
+    el('tmForgeBody').hidden = !groups.some(g => g.total);
+    el('tmEmpty').hidden = !el('tmForgeBody').hidden;
+    const refund = profile.towerWordUpgradeRefund;
+    el('tmMigration').hidden = !valid(refund) || !refund;
+    if (!el('tmMigration').hidden) el('tmMigration').textContent = '原单词强化已返还 ' + refund + ' 金币。';
+    for (const g of groups) {
+      const button = el('tmElements').querySelector('[data-tm-element="' + g.id + '"]');
+      const lv = valid(g.level) && g.level <= MAX_LEVEL ? '+' + g.level : '—';
+      button.disabled = !g.total;
+      button.querySelector('strong').textContent = g.total ? lv : g.label;
+      button.querySelector('small').textContent = !g.total ? '未收集' :
+        (g.inParty ? '在队 ' + g.inParty : '收藏 ' + g.total);
+      button.setAttribute('aria-label', g.name + '系' + g.label + ' ' + lv + '，已收藏 ' + g.total + ' 张，在队 ' + g.inParty + ' 张');
+    }
+    if (!groups.some(g => g.id === selected && g.total)) selected = preferredElement();
     renderUpgrade();
   }
 
+  function preferredElement() {
+    const coins = balance(), available = groups.filter(g => g.total);
+    const party = available.filter(g => g.inParty);
+    const pool = party.length ? party : available;
+    const open = pool.filter(g => valid(g.level) && g.level < MAX_LEVEL);
+    return (open.find(g => upgradePrice(g.level) <= coins) || open[0] || pool[0])?.id;
+  }
+
+  const stats = [['damage','伤害'], ['block','护盾'], ['heal','回复']];
   function renderUpgrade() {
-    const key = el('tmEquip').value, entry = byKey.get(key);
+    const group = groups.find(g => g.id === selected);
     quote = null;
     el('tmConfirmed').hidden = true;
-    el('tmSample').hidden = el('tmLevel').hidden = el('tmEffect').hidden = !entry;
-    if (!entry) return;
-    const level = levelOf(profile, key);
-    const maxed = level >= MAX_LEVEL;
+    for (const button of el('tmElements').children) {
+      button.setAttribute('aria-pressed', String(button.dataset.tmElement === selected));
+    }
+    if (!group?.total) return;
+    const {id, name, label, entry, total, inParty, level} = group;
+    const maxed = level === MAX_LEVEL;
+    el('tmDetail').dataset.tmElementPreview = id;
+    el('tmElement').textContent = name + '系 · ' + label;
+    el('tmImpact').textContent = '已收藏 ' + total + ' 张' + (legacyRun ? ' · 旧远征结束后生效' :
+      inParty ? ' · 本层 ' + inParty + ' 张立即生效' : ' · 未出战');
+    const pack = el('tmElementPack');
+    pack.hidden = !qualifiesElementPack(profile.deck, id, false);
+    pack.textContent = '抽' + name + '系包 ↗';
     el('tmWord').textContent = entry.word;
     el('tmWord').lang = decks[entry.deck].voice;
-    el('tmGloss').textContent = entry.meaning;
-    if (el('tmArt').dataset.key !== key) {
+    el('tmSense').textContent = entry.meaning;
+    if (el('tmArt').dataset.key !== entry.key) {
       el('tmArt').replaceChildren(wordArt.create(entry));
-      el('tmArt').dataset.key = key;
+      el('tmArt').dataset.key = entry.key;
     }
-    el('tmRank').textContent = entry.tier.id + '　/　强化 +' + (valid(level) ? level : '—');
+    const effect = el('tmEffect');
+    effect.replaceChildren();
+    el('tmExtra').hidden = true;
     if (!valid(level) || level > MAX_LEVEL) {
-      el('tmEffect').textContent = '存档异常';
+      el('tmRank').textContent = '—';
+      el('tmGloss').textContent = '示例';
+      el('tmBudget').textContent = '存档异常，未扣金币';
       priced(el('tmLevel'), '', 0, '无法强化');
       return;
     }
-    const core = globalThis.ChaiciBattleCore;
+    el('tmRank').textContent = '+' + level + (maxed ? ' 满级' : ' → +' + (level + 1));
+    const core = battleCore();
     const current = core.preview(entry, level), next = core.preview(entry, Math.min(MAX_LEVEL, level + 1));
-    const pos = globalThis.ChaiciTowerCombos?.posLabel(entry);
-    const effects = [['damage','伤害'], ['block','护盾'], ['heal','回复']]
-      .filter(([field]) => current[field])
-      .map(([field,label]) => label + ' ' + current[field] + (maxed ? '' : ' → ' + next[field]));
-    if (current.boost) effects.push('本回合下次答对伤害 +' + current.boost);
-    if (current.refund) effects.push('每回合首次疾风返还 ' + current.refund + ' 能量');
-    el('tmEffect').textContent = (pos ? pos + ' · ' : '') + current.label + '　' + effects.join('　');
-    quote = {id: 'level', key, expected: level};
-    priced(el('tmLevel'), '强化', upgradePrice(level), maxed ? '已满级' : '');
-    el('tmLevel').setAttribute('aria-label', entry.word + '，' + el('tmLevel').getAttribute('aria-label'));
+    el('tmGloss').textContent = ['示例', entry.tier.id, current.trait?.name].filter(Boolean).join(' · ');
+    for (const [field, title] of stats) {
+      if (!current[field]) continue;
+      const cell = document.createElement('span'), number = document.createElement('b');
+      number.textContent = current[field] + (next[field] === current[field] ? '' : ' → ' + next[field]);
+      cell.append(title, number);
+      effect.append(cell);
+    }
+    const extra = current.boost ? '本回合下次答对伤害 +' + current.boost :
+      current.refund ? '每回合首次疾风返还 ' + current.refund + ' 能量' : '';
+    el('tmExtra').hidden = !extra;
+    el('tmExtra').textContent = extra;
+    const price = upgradePrice(level), coins = balance();
+    el('tmBudget').textContent = maxed ? '本系已达到最高等级' :
+      coins >= price ? '强化后剩余 ' + (coins - price) + ' 金币' : '拼写或打怪可赚金币';
+    quote = {id:'element', key:id, expected:level};
+    priced(el('tmLevel'), '强化' + name + '系', price, maxed ? '已满级' : '');
+    el('tmLevel').setAttribute('aria-label', name + '系，' + el('tmLevel').getAttribute('aria-label'));
   }
 
   // Keep the original purchase handlers intact. The regular booster, owned skins
@@ -290,19 +376,12 @@
     if (!el('tmShiny')) mount(root);
     dressCatalog();
     el('tmCash').textContent = '金币余额　◉ ' + balance();
-    el('tmForgeGold').textContent = '◉ ' + balance();
-    el('tmForgeGold').setAttribute('aria-label', '余额 ' + balance() + ' 金币');
-    const run = profile.towerRun;
-    team = new Set(run && Array.isArray(run.hand) && !['complete','defeat'].includes(run.phase)
-      ? Object.keys(run._cards || {}).filter(k => collection.has(k) && run._cards[k]?.card?.key === k) : []);
-    const latest = Array.isArray(profile.lastReceipt) ? profile.lastReceipt.filter(k => collection.has(k)) : [];
-    const order = new Set([...team, ...latest, ...Array.from(collection).reverse()]);
-    entries = Array.from(order, k => byKey.get(k)).filter(Boolean);
-    el('tmContinue').hidden = !team.size;
-    el('tmForgeBody').hidden = !entries.length;
-    el('tmEmpty').hidden = !!entries.length;
+    for (const id of ['tmForgeGold', 'tmSupplyGold']) {
+      el(id).textContent = '◉ ' + balance();
+      el(id).setAttribute('aria-label', '余额 ' + balance() + ' 金币');
+    }
     renderStock();
-    filterCards();
+    prepareForge();
     for (const [id, item] of Object.entries(items)) {
       el('tmCount-' + id).textContent = '× ' + count(profile.towerItems, id);
       const btn = el('tmBuy-' + id);
@@ -315,12 +394,8 @@
   // still opens the entire shop from the top.
   function focusForge() {
     if (!el('tmForgeBody') || el('market').hidden) return;
-    el('tmSearch').value = '';
-    filterCards();
-    if (team.size && !team.has(el('tmEquip').value)) {
-      el('tmEquip').value = team.values().next().value;
-      renderUpgrade();
-    }
+    selected = preferredElement();
+    renderUpgrade();
     el('towerMarket').querySelector('[data-shelf=".tm-forge"]').click();
   }
 
@@ -331,26 +406,23 @@
     try {
       await transactPack(() => {
         const result = purchase(profile, request, {
-          coins: balance(), owned: collection, date: dayKey()
+          coins: balance(), owned: collection, date: dayKey(), byKey
         });
         if (!result.ok) { receipt = result.reason; return; }
         // Publish the new profile to the app only AFTER a successful disk write.
         localStorage.setItem(clubKey, JSON.stringify(result.next));
         profile = result.next;
-        upgraded = request.id === 'level';
+        upgraded = request.id === 'element';
         receipt = result.label + ' · −' + result.cost + ' 金币';
       });
     } catch { receipt = '无法保存，请检查浏览器存储'; }
     finally { pending = false; }
     el('wallet').textContent = '◉ ' + balance();
     renderMarket();
-    if (upgraded && el('tmEquip').value === request.key) {
-      const e = byKey.get(request.key), level = levelOf(profile, request.key);
-      const damage = globalThis.ChaiciBattleCore.preview(e, level).damage;
-      const prior = globalThis.ChaiciBattleCore.preview(e, level - 1).damage;
+    if (upgraded && selected === request.key) {
+      const group = groups.find(g => g.id === selected);
       el('tmConfirmed').hidden = false;
-      el('tmConfirmed').textContent = e.word + ' 已强化 +' + level + ' · 伤害 ' + prior + '→' + damage +
-        ' · −' + upgradePrice(level - 1) + ' 金币';
+      el('tmConfirmed').textContent = receipt + ' · ' + group.total + ' 张同步';
       el('tmReceipt').textContent = '';
     } else {
       el('tmReceipt').textContent = receipt;
