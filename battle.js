@@ -443,7 +443,8 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       } else tile.append(icon(card.kind==='guard'?'shield':card.kind==='drain'?'heart':'spark'));
       const word=node('strong','term',card.word||entry.word);
       word.lang=({cet4:'en',cet6:'en',ja:'ja',fr:'fr',es:'es'})[entry.deck]||'';
-      const skill=[pos(entry),card.label].filter(Boolean).join(' · ');
+      const posName=pos(entry);
+      const skill=[posName,card.label].filter(Boolean).join(' · ');
       const preview=state.previous && combos?.evaluate(state.previous,entry);
       const label=preview?.label?preview.label+'，额外'+SCORE(preview):'';
       const badge=node('small','skill',skill);
@@ -454,6 +455,22 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const element=state.elements && elementOfCard(card);
       const path=state.reactionRules && pathOfCard(card);
       const reaction=reactionFor(card);
+      // The compact phone face shows combat information, never the answer.
+      // Keep the original detailed metadata/desktop face and single tap target.
+      const phoneMeta=node('span','phoneCardMeta');
+      const phoneAffinity=node('span','phoneCardAffinity',element?.name||card.tier?.id||'');
+      if(element)phoneAffinity.prepend(icon(iconForElement(element.id)));
+      const phoneType=node('span','phoneCardType',[path?.name,posName].filter(Boolean).join(' · ')||card.label);
+      phoneMeta.append(phoneAffinity,phoneType,stat('bolt',card.cost));
+      phoneMeta.setAttribute('aria-hidden','true');
+      b.append(phoneMeta);
+      const tier=(card.tier?.id||'')+(lv?' +'+lv:'');
+      if(tier && element){
+        const phoneTier=node('small','phoneCardTier',tier);
+        phoneTier.setAttribute('aria-hidden','true');
+        tile.append(phoneTier);
+      }
+      if(word.textContent.length>=13)b.dataset.longTerm='true';
       const identity=node('span','cardIdentity');
       if(element) {
         b.dataset.element=element.id;
@@ -478,14 +495,17 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         ['refund',card.refund,'返能'],['boost',card.boost,'蓄势']
       ].filter(x=>x[1]>0);
       if(!effects.length)effects.push(['damage',0,'伤害']);
+      const compactEffect={damage:'伤',block:'盾',heal:'疗',refund:'能+',boost:'蓄+'};
       effects.forEach(([kind,n,label],i)=>{
         const value=node('span','effectValue',n+label);value.dataset.effect=kind;
+        value.dataset.short=compactEffect[kind]+n;
         if(i>0)powers.append(node('span','effectSep',' · '));
         powers.append(value);
       });
       if(state.signatureBoost) {
         powers.append(node('span','effectSep',' · '));
         const extra=node('span','effectValue','群星 +'+state.signatureBoost);extra.dataset.effect='signature';
+        extra.dataset.short='群星+'+state.signatureBoost;
         powers.append(extra);
       }
       b.append(powers);
@@ -499,6 +519,15 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         flag.prepend(icon('spark'));
         b.append(flag);
         b.dataset.reaction=reaction.id||reaction.label;
+      }
+      if(label||reaction?.label){
+        const echo=node('span','phoneCardEcho');
+        if(label)echo.append(node('small','phoneCombo',[preview.resonance&&'共鸣',preview.joint&&'联技'].filter(Boolean).join('·')+' +'+preview.damage));
+        if(reaction?.label){
+          const mark=node('small','phoneReaction',reaction.label);
+          mark.prepend(icon('spark'));echo.append(mark);
+        }
+        echo.setAttribute('aria-hidden','true');b.append(echo);
       }
       const accessible=[card.word,element?element.name+'元素':'',path?path.name+'类型，'+(path.label||''):'',lv?'强化 '+lv+' 级':'',skill,
         element && card.trait?card.trait.name+'，'+card.trait.effect:'',SCORE(card),'消耗 '+card.cost+' 能量',
