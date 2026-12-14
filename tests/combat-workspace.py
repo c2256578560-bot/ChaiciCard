@@ -109,6 +109,16 @@ def play(browser,url,w,h):
     else:
         assert page.locator('.ccq-body').evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 2
         assert page.locator('.ccq-hand').evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 3
+    if phone and h > w:
+        locations=page.evaluate('''()=>{
+          const box=s=>document.querySelector(s).getBoundingClientRect();
+          const a=box('.ccq-player'), f=box('.ccq-field'), e=box('.ccq-enemy .ccq-life'), card=box('.ccq-hand .ccq-word'),
+          hud=box('.ccq-enemy'), stage=box('.ccq-arena'), text=document.querySelector('.ccq-phoneCardMeta').innerText;
+          return {hero:a.bottom,field:f.top,enemy:e.left,mid:(stage.left+stage.right)/2,hw:card.width,hh:card.height,text};
+        }''')
+        assert locations['hero'] <= locations['field'] and locations['enemy'] >= locations['mid'], locations
+        assert locations['hw'] > locations['hh']*1.4 and len(locations['text']) >= 3, locations
+        print('PORTRAIT HUD', locations, flush=True)
     snap('hand')
 
     def choose_answer(key):
