@@ -8,7 +8,7 @@
     first:    ['album','收集词卡','homeNav'],
     collector:['album','收集不同词卡','homeNav'],
     scholar:  ['study','独立拼对单词','studyNav'],
-    polyglot: ['album','收集不同语言的词卡','homeNav'],
+    polyglot: ['album','旧版已获得的跨语种收藏成就','homeNav'],
     steady:   ['study','累计学习天数','studyNav'],
     style:    ['album','解锁新皮肤','marketNav']
   };

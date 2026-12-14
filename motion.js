@@ -167,7 +167,7 @@ async function openPack(fromDrag=false){
   if(opening||$('home').hidden)return;
   if(!qualifiesElementPack($('deckSelect').value,elementSelected)){
     abortTear();clearStrip();
-    toast('此元素在当前语种或包型没有足够的词，请更换选择。');
+    toast('此元素在当前词库或包型没有足够的词，请更换选择。');
     $('elementPackSelect').focus({preventScroll:true});
     return;
   }

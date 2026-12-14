@@ -466,6 +466,59 @@
     };
   }
 
+  // Swap only retired cards in a saved floor. Keep its seed, map, health
+  // and turn; cancel a retired pending quiz without charging its energy.
+  function replaceRetired(s, entries, isRetired, elementLevels) {
+    if (!s?.spire || !Array.isArray(s.entries) || !s.entries.some(e=>isRetired(e?.key))) return s;
+    if (entries.length<5) return null;
+    const original = s.entries.filter(e=>!isRetired(e.key));
+    const owned = new Map(entries.map(e=>[e.key,e]));
+    if (!original.every(e=>owned.has(e.key))) return s;
+    const used = new Set(original.map(e=>e.key));
+    const substitutes = entries.filter(e=>!used.has(e.key));
+    const replacements = new Map();
+    const cards = {...s._cards};
+    const pool = s.entries.flatMap(e=>{
+      if (!isRetired(e.key)) return [e];
+      const replacement=substitutes.shift();
+      delete cards[e.key];
+      replacements.set(e.key,replacement?.key);
+      if(!replacement)return [];
+      const c=preview(replacement,levelOf(elementLevels,elementOf(replacement)),{legacy:!s.reactionRules});
+      cards[c.key]={card:c,meaning:gloss(c.meaning)};
+      const {key,word,ipa,deck,meaning,tier}=c;
+      return [{key,word,ipa,deck,meaning,tier}];
+    });
+    const meanings=[...new Set(pool.map(e=>cards[e.key].meaning))];
+    if (meanings.length<3)return null;
+    const remap = keys=>keys.map(k=>replacements.has(k)?replacements.get(k):k).filter(Boolean);
+    const pending = s.phase==='question';
+    const canceled = pending && isRetired(s.question?.key);
+    const next = {...s, entries:pool,_cards:cards,_meanings:meanings,
+      elements:[...new Set(pool.map(e=>cards[e.key].card.element||cards[e.key].card.kind))],
+      _draw:remap(s._draw),_discard:remap(s._discard),
+      correctKeys:s.correctKeys.filter(k=>!isRetired(k)),
+      previous:isRetired(s.previous?.key)?null:s.previous,
+      lastAnswer:isRetired(s.lastAnswer?.key)?null:s.lastAnswer,
+      feedback:'旧外语牌已从本层替换，远征进度保留。'};
+    next.hand=remap(s.hand.map(c=>c.key)).map(k=>handCard(next,k));
+    next.drawCount=next._draw.length;
+    next.discardCount=next._discard.length;
+    if(canceled){
+      const cost=s.hand.find(c=>c.key===s.question.key)?.cost||0;
+      next.phase='turn';next.question=null;
+      next.player={...s.player,energy:Math.min(s.player.maxEnergy,s.player.energy+cost)};
+    }else if(pending){
+      const answer=cards[s.question.key].meaning;
+      const options=s.question.options.filter(o=>o===answer||meanings.includes(o));
+      const distinct=meanings.filter(o=>!options.includes(o));
+      if(options.length<3)options.push(...distinct.slice(0,3-options.length));
+      next.question={...s.question,options:options.length!==s.question.options.length ||
+        options.some((o,i)=>o!==s.question.options[i]) ? shuffle(next,options) : options};
+    }
+    return next;
+  }
+
   const supplyIds=['potion','guard','spark'];
   function beltFor(ids) {
     const first=supplyIds.includes(ids?.[0])?ids[0]:null;
@@ -785,6 +838,6 @@
     return enterStage(next,[],routeId);
   }
 
-  return Object.freeze({start,play,answer,endTurn,advance,advanceSpire,preview,syncLevels,castUltimate,useItem,equip,
+  return Object.freeze({start,play,answer,endTurn,advance,advanceSpire,preview,syncLevels,replaceRetired,castUltimate,useItem,equip,
     elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast,spireHp:(s,m)=>threat(m,s).hp});
 });

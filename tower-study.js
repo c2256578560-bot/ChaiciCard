@@ -149,7 +149,7 @@
       <p class="ts-desc" id="tsTip"></p>
       <div class="ts-filters">
         <input type="search" autocomplete="off" id="tsFind" aria-label="搜索单词或释义" placeholder="单词或释义">
-        <select id="tsLanguage" aria-label="筛选语种"><option value="">全部语言</option></select>
+        <select id="tsLanguage" aria-label="筛选词库"><option value="">全部词库</option></select>
         <select id="tsElement" aria-label="筛选元素"><option value="">全部元素</option></select>
         <select id="tsSource" aria-label="筛选错词来源"><option value="">全部来源</option><option value="battle">战斗答错</option><option value="spelling">拼写失误</option></select>
       </div>
@@ -311,7 +311,9 @@
     }
     const day=today();
     $('tsDate').textContent=dayKey().slice(5).replace('-',' / ')+'   ·   今日计划';
-    const remaining=profile.reviewGoal-day.correct.length;
+    const reviewed=day.correct.filter(k=>wordKeys.has(k)).length;
+    const collected=day.fresh.filter(k=>wordKeys.has(k)).length;
+    const remaining=profile.reviewGoal-reviewed;
     const batch=pools.due.slice(0,remaining>0?Math.min(10,remaining):5);
     $('tsSubtitle').textContent=batch.length?'待复习 '+pools.due.length+' 词 · 错词优先':
       collection.size?'今天没有到期的词。':'拆包收集第一组词卡。';
@@ -319,7 +321,7 @@
     start.textContent=batch.length?'开始复习 · '+batch.length:collection.size?'返回单词塔':'去拆第一包';
     start.onclick=()=>batch.length?launch(batch,start):$(collection.size?'battleNav':'homeNav').click();
     for (const id of ['newGoal','reviewGoal']) if (document.activeElement!==$(id)) $(id).value=profile[id];
-    $('goalProgress').replaceChildren(...[['新词',day.fresh.length,profile.newGoal],['复习',day.correct.length,profile.reviewGoal]].map(([label,n,target])=>{
+    $('goalProgress').replaceChildren(...[['新词',collected,profile.newGoal],['复习',reviewed,profile.reviewGoal]].map(([label,n,target])=>{
       const group=node('div'),bar=node('progress');
       bar.setAttribute('aria-label',label+'计划');bar.max=target;bar.value=Math.min(n,target);
       group.append(node('span',null,label),node('b',null,n+' / '+target),bar);return group;

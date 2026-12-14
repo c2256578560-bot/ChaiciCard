@@ -157,7 +157,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     (c.boost?' · 蓄 +'+c.boost:'')+(c.refund?' · 能 +1':'');
   function mount({root,getEntries,goHome,goMarket,
     getItems=()=>({}),getLevels=()=>({}),getElementLevels=()=>({}),
-    loadRun=()=>null,saveRun=()=>true, isNewPlayer=()=>true, getMonsterLog=()=>({}), getLore=()=>({unlocked:[]})}) {
+    loadRun=()=>null,saveRun=()=>true, isNewPlayer=()=>true, isRetiredWord=()=>false, getMonsterLog=()=>({}), getLore=()=>({unlocked:[]})}) {
     const core=global.ChaiciBattleCore, combos=global.ChaiciTowerCombos, sentence=global.ChaiciTowerSentence;
     if (!core || !root || typeof getEntries!=='function') throw new Error('词塔远征组件未就绪');
     root.classList.add('ccq');
@@ -450,7 +450,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         tile.append(wordArt.create(entry));
       } else tile.append(icon(card.kind==='guard'?'shield':card.kind==='drain'?'heart':'spark'));
       const word=node('strong','term',card.word||entry.word);
-      word.lang=({cet4:'en',cet6:'en',ja:'ja',fr:'fr',es:'es'})[entry.deck]||'';
+      word.lang='en';
       const posName=pos(entry);
       const skill=[posName,card.label].filter(Boolean).join(' · ');
       const preview=state.previous && combos?.evaluate(state.previous,entry);
@@ -1046,9 +1046,24 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     }
     function show() {
       byKey=new Map(getEntries().map(e=>[e.key,e]));
-      const saved=loadRun();
+      let saved=loadRun();
       notice.textContent='';
       flavor=mode=lastChain=lastSpell=spireBookmark='';damage=0;mapOpen=false;handOffset=handTop=0;
+      if(saved?.spire && saved.entries?.some(e=>isRetiredWord(e?.key))){
+        let migrated;
+        try { migrated=core.replaceRetired(saved,owned(),isRetiredWord,getElementLevels()); }
+        catch { migrated=saved; }
+        if(migrated===null){
+          state=null;render();
+          fail('先集齐可用的四六级词卡，再继续这份远征。原进度已保留。');
+          return;
+        }
+        if(migrated!==saved&&validRun(migrated)){
+          state=null;
+          if(!commit(migrated)){render();fail('无法更新旧词卡，原远征存档未被覆盖。');return;}
+          saved=migrated;
+        }
+      }
       if(saved?.spire && (!global.TowerStatus||!global.TowerSpireUI||!global.TowerSpire||!global.TowerBestiary?.monsters?.length||!validRun(saved))) {
         state=null;delete root.dataset.combat;top();body.replaceChildren();
         fail('暂时读不了这份远征存档，进度没有被覆盖。试着刷新页面，或从设置确认重开。');

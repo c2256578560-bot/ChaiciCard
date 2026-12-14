@@ -7,20 +7,13 @@ const tiers = [
 const words = wordData.map(([word, ipa, meaning, frequency, rank]) => ({
   key:word, deck:'cet4', word, ipa, meaning, frequency, rank, tier: tiers.find(tier => rank <= tier.end),
 }));
-for (const [deck,pack] of Object.entries(decks)) {
-  (pack.rows || []).forEach(([word,ipa,meaning,phrase,example,translation],index) => {
-    if (deck==='cet6') {
-      const n=word.replace(/-/g,'').length;
-      const level=n>=12?0:n>=10?1:n>=7?2:3;
-      words.push({key:deck+'/'+word.toLowerCase(),deck,word,ipa,meaning,rank:index+1,
-        tier:{...tiers[level],label:pack.labels[level]},
-        study: [phrase?'常用搭配':'拼写提示',phrase || (n+' 个字母 · 首字母 '+word[0]),example,translation]});
-      return;
-    }
-    const theme = Math.floor(index/5);
-    words.push({key:deck+'/'+word, deck, word, ipa, meaning, rank:index+1, tier:{...tiers[3-theme],label:themes[theme]}});
-  });
-}
+decks.cet6.rows.forEach(([word,ipa,meaning,phrase,example,translation],index) => {
+  const n=word.replace(/-/g,'').length;
+  const level=n>=12?0:n>=10?1:n>=7?2:3;
+  words.push({key:'cet6/'+word.toLowerCase(),deck:'cet6',word,ipa,meaning,rank:index+1,
+    tier:{...tiers[level],label:decks.cet6.labels[level]},
+    study:[phrase?'常用搭配':'拼写提示',phrase || (n+' 个字母 · 首字母 '+word[0]),example,translation]});
+});
 const $ = id => document.getElementById(id);
 const storageKey = 'cet4-packs-collection-v1';
 const learnedKey = 'cet4-packs-learned-v1';
@@ -37,10 +30,16 @@ const albumPageSize = 24;
 let quizEntry;
 let battleUI;
 
-function loadWords(key) {
+const isRetiredWord = key => typeof key==='string' && /^(ja|fr|es)\//.test(key);
+function retiredWords(key){ return loadWords(key,isRetiredWord); }
+function persistWords(key,keys,legacyKeys=[]){
+  // Keep retired keys in exports and preserve the coins they already earned.
+  localStorage.setItem(key,JSON.stringify([...new Set([...keys,...retiredWords(key),...legacyKeys])]));
+}
+function loadWords(key,include=key=>wordKeys.has(key)) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    return new Set(Array.isArray(saved) ? saved.filter(key => wordKeys.has(key)) : []);
+    return new Set(Array.isArray(saved) ? saved.filter(include) : []);
   } catch {
     return new Set();
   }
@@ -78,7 +77,6 @@ function buildCard(entry, review = true) {
   title.textContent = entry.word;
   const ipa = document.createElement('p');
   ipa.textContent = entry.ipa ? `/${entry.ipa.replaceAll(';', ' · ')}/` : '';
-  if (entry.deck === 'ja') ipa.textContent = entry.ipa;
   ipa.hidden = !entry.ipa;
   const meaning = document.createElement('p');
   meaning.textContent = entry.meaning;
@@ -173,7 +171,7 @@ function openQuiz(entry, opener) {
     if (/^(n|v|vt|vi|adj|adv|prep|conj|pron|art|num|aux|interj|det|int)$/i.test(text)) return text;
     return '_____';
   });
-  $('quizForm').querySelector('label').textContent = entry.deck === 'ja' ? '输入日语词形或假名读音' : '根据释义，输入'+(decks[entry.deck].voice === 'en-US' ? '英文' : decks[entry.deck].title.replace('入门',''))+'单词';
+  $('quizForm').querySelector('label').textContent = '根据释义，输入英文单词';
   $('quizAnswer').lang=decks[entry.deck].voice;
   $('quizAnswer').value = '';
   $('quizAnswer').disabled = false;
@@ -189,7 +187,7 @@ $('quizForm').addEventListener('submit', event => {
   event.preventDefault();
   if ($('quizAnswer').disabled) return;
   const answer = $('quizAnswer').value.trim().toLowerCase();
-  const correct = answer.normalize('NFC') === quizEntry.word.toLowerCase().normalize('NFC') || (quizEntry.deck==='ja' && answer===quizEntry.ipa);
+  const correct = answer.normalize('NFC') === quizEntry.word.toLowerCase().normalize('NFC');
   $('quizFeedback').textContent = correct ? '拼对了，已标记为「已学过」。' : '拼写还不对，再试一次。';
   $('quizFeedback').className = correct ? 'correct' : 'incorrect';
   if (!correct) {
@@ -199,7 +197,7 @@ $('quizForm').addEventListener('submit', event => {
   }
   learned.add(quizEntry.key);
   recordCorrect(quizEntry);
-  try { localStorage.setItem(learnedKey, JSON.stringify([...learned])); } catch {}
+  try { persistWords(learnedKey,learned); } catch {}
   $('quizAnswer').disabled = true;
   $('quizCheck').disabled = true;
   $('quizClose').focus();
@@ -341,6 +339,7 @@ battleUI = window.ChaiciBattle.mount({
   getMonsterLog: () => readProfile().towerBestiary||{},
   getLore: getTowerLore,
   loadRun: readTowerRun,
+  isRetiredWord,
   saveRun: saveTowerRun,
   goMarket: () => { $('marketNav').click(); window.ChaiciTowerMarket?.focusForge?.(); },
   getEntries: () => words.filter(entry=>collection.has(entry.key)),
@@ -361,6 +360,6 @@ $('albumNav').addEventListener('click', () => {
   renderAlbum();
   show('album');
 });
-$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 5 个免费包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。元素包只出所选语种和元素，优先补错词；其余按复习间隔加权随机。';
+$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 5 个免费包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。元素包只出所选词库和元素，优先补错词；其余按复习间隔加权随机。';
 refreshCount();
 
