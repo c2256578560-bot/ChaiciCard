@@ -1,0 +1,179 @@
+/* 词界回响 · 手机竖屏的战斗区。只改变布局，不改状态、牌面答案或出牌规则。 */
+@media (max-width:820px) and (orientation:portrait) {
+  body[data-view=battle]:not(.atTitle):has(#battle:is([data-combat=turn],[data-combat=question])){
+    --battle-dock:calc(47px + env(safe-area-inset-bottom,0px));
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle:is([data-combat=turn],[data-combat=question])) > #dock{
+    padding-block:0 env(safe-area-inset-bottom,0px);
+  }
+  body[data-view=battle]:not(.atTitle):has(#battle:is([data-combat=turn],[data-combat=question])) > #dock button{
+    display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+  #battle.ccq[data-combat]:is([data-combat=turn],[data-combat=question]){
+    --sprite-height:clamp(63px, calc(48dvh - 222px), 180px);
+    --battle-gap:5px;
+    padding-bottom:4px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene{
+    position:relative;top:auto;
+    --hud-height:37px;
+    --forecast-height:32px;
+    background:#191827;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene:has(.ccq-break){
+    --forecast-height:44px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene:has(.tsBar[data-empty=false]){
+    --hud-height:82px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player,
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-enemy{
+    width:50%;padding:6px 8px 3px;height:var(--hud-height);align-content:start;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:20px auto auto;
+    color:#eeeafa;background:#202239;border-bottom:none;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player{
+    position:absolute;top:0;left:0;z-index:2;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) :is(.ccq-player,.ccq-enemy) .ccq-identity{
+    gap:3px;flex-wrap:nowrap;align-items:center;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) :is(.ccq-player,.ccq-enemy) .ccq-value{
+    font-size:12px;gap:3px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .ccq-life{height:5px}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player [data-stat=shield]{display:none}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .tsBar{
+    grid-column:1;grid-row:3;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-enemy .tsBar .tsLine{
+    position:static;width:100%;flex-direction:row;justify-content:flex-end;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-arena{
+    padding-bottom:var(--forecast-height);
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-intent{
+    bottom:0;right:0;display:flex;align-items:center;justify-content:flex-end;
+    min-height:var(--forecast-height);width:55%;padding:0 7px 0 0;
+    border:none;border-radius:0;background:#191827;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-break{
+    min-height:40px;padding:3px 7px;font-size:12px;flex:none;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-intel{
+    position:absolute;bottom:0;left:0;width:45%;height:var(--forecast-height);
+    display:flex;align-items:center;gap:3px;padding:1px 0 1px 7px;
+  }
+  #battle[data-combat="turn"] .ccq-workbench{padding:0 5px 5px}
+  #battle[data-combat="turn"] .ccq-workbench .ccq-portraitHandBar{margin:0 3px}
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand{gap:6px}
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word{
+    grid-template-columns:clamp(32px,9.4vw,44px) minmax(0,1fr);
+    grid-template-areas:"art meta" "art word" "stats stats";
+    grid-template-rows:auto minmax(min-content,1fr) auto;
+    gap:3px 5px;padding:5px 6px;min-height:62px;
+  }
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word:has(.ccq-phoneCardEcho){
+    grid-template-areas:"art meta" "art word" "stats stats" "echo echo";
+  }
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-tile{
+    height:auto;min-height:36px;align-self:stretch;
+  }
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-phoneCardMeta{
+    display:flex;gap:4px;align-items:center;
+  }
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-phoneCardType{
+    white-space:normal;font-size:10px;
+  }
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-phoneCardMeta [data-stat=bolt]{
+    padding:1px 3px;
+  }
+  #battle[data-combat="turn"] .ccq-workbench .ccq-hand .ccq-term{
+    white-space:normal;hyphens:none;overflow-wrap:anywhere;
+  }
+}
+@media (max-width:820px) and (orientation:portrait){
+  /* Full-row spelling for long words and phrases; no ellipsis or clipped ends. */
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word:is([data-long-term],[data-phrase]){
+    grid-template-areas:"art meta" "word word" "stats stats";
+    grid-template-rows:auto minmax(min-content,1fr) auto;
+    gap:2px 5px;padding-block:4px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word:is([data-long-term],[data-phrase]):has(.ccq-phoneCardEcho){
+    grid-template-areas:"art meta" "word word" "stats stats" "echo echo";
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word:is([data-long-term],[data-phrase]) .ccq-tile{
+    height:19px;min-height:19px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand .ccq-word:is([data-long-term],[data-phrase]) .ccq-term{
+    text-wrap:balance;hyphens:none;font-size:16px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-identity .ccq-name{
+    flex-shrink:0;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-enemy .ccq-identity{
+    flex-wrap:wrap;align-content:flex-start;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene:has(.ccq-rank,.ccq-enemy [data-stat=shield]){
+    --hud-height:56px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene:has(.ccq-rank,.ccq-enemy [data-stat=shield]):has(.tsBar[data-empty=false]){
+    --hud-height:101px;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene:has(.ccq-rank,.ccq-enemy [data-stat=shield]) :is(.ccq-player,.ccq-enemy){
+    grid-template-rows:38px auto auto;
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .tsTip{
+    left:4px;right:auto;width:calc(200% - 8px);
+  }
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player:has(.tsTip:not([hidden])),
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-enemy:has(.tsTip:not([hidden])){z-index:6}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-scene:has(.ccq-rank,.ccq-enemy [data-stat=shield],.tsBar[data-empty=false]){
+    --forecast-height:48px;
+  }
+  #battle.ccq[data-combat]:is([data-combat=turn],[data-combat=question]):has(.ccq-lesson,.ccq-word[data-phrase],.tsBar[data-empty=false]){
+    --sprite-height:clamp(68px, calc(48dvh - 247px), 150px);
+  }
+  #battle[data-combat=turn]:has(.ccq-lesson,.ccq-word[data-phrase],.tsBar[data-empty=false]) .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word{
+    min-height:58px;row-gap:2px;padding-block:3px;
+  }
+}
+@media (max-width:380px) and (orientation:portrait){
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .ccq-name:before,
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand .ccq-phoneCardAffinity .ccq-icon{display:none}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .ccq-name{font-size:12px}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .ccq-value .ccq-icon{width:12px}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .tsLine{gap:2px}
+  #battle[data-combat]:is([data-combat=turn],[data-combat=question]) .ccq-player .tsBadge{padding-inline:1px}
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word{
+    padding-inline:4px;column-gap:4px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-phoneCardMeta{gap:2px}
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-phoneCardType{word-spacing:-.14em}
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-phoneCardMeta [data-stat=bolt]{
+    padding-inline:1px;
+  }
+}
+@media (max-width:820px) and (orientation:portrait) and (max-height:640px){
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word{
+    min-height:56px;row-gap:1px;padding-block:3px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-tile{
+    min-height:30px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand{
+    row-gap:5px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-portraitHandBar .ccq-inspect{
+    min-height:36px;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-portraitHandBar:has(>.ccq-lesson) .ccq-lessonSkip{
+    min-height:36px;
+  }
+}
+@media (max-width:340px) and (orientation:portrait){
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand .ccq-word .ccq-term{
+    font-size:16px;letter-spacing:-.02em;
+  }
+  #battle[data-combat=turn] .ccq-workbench .ccq-hand{row-gap:4px}
+}
