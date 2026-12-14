@@ -16,6 +16,10 @@ assert.equal(words.length,byKey.size);
 assert.equal(pool.length,3991);
 assert.equal(words.filter(x=>x.deck==='cet4').length,1250);
 assert(pool.every(x=>x.key.startsWith('cet6/') && x.tier.label && x.meaning && x.study[1]));
+for(const e of pool){
+  assert(e.ipa.trim() && e.study[2].toLowerCase().includes(e.word.toLowerCase()),e.word);
+  assert(/[一-鿿]/.test(e.study[3]),e.word);
+}
 const core=ChaiciBattleCore;
 for(let i=0;i<100;i++){
   const cards=choosePack('cet6',{fresh:[],correct:[]},'2026-12-14',!!(i%2));
