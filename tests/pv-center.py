@@ -108,12 +108,11 @@ def check(browser, root, width, height, webkit):
 
     pg.goto(root + 'guide/')
     fits()
-    activate('.top nav a[href="../pv/"]')
     pg.wait_for_url(root + 'pv/')
     pg.wait_for_selector('#featuredPlay')
     fits()
     assert pg.locator('.start').get_attribute('href') == '../?open=new'
-    assert pg.locator('.guide').get_attribute('href') == '../guide/'
+    assert pg.locator('.guide').get_attribute('href') == '../guide/story.html'
     assert not pg.locator('video').count()
     # Some WebKit ports probe the guide's pre-existing /watch/ clip even with
     # preload=none. Verify that no PV has been fetched before a play gesture.
@@ -183,7 +182,7 @@ def check(browser, root, width, height, webkit):
     picture('lore')
 
     # Shared URL: load the poster, never auto-play on behalf of the visitor.
-    pg.goto(root + 'pv/#' + releases[0]['id'])
+    pg.goto(root + 'guide/#' + releases[0]['id'])
     pg.wait_for_selector('#cinema[open] video')
     assert pg.locator('video').evaluate('v=>v.paused && v.preload==="none"')
     activate('#dismiss')

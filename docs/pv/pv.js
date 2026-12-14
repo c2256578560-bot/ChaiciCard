@@ -133,7 +133,7 @@
     video.controls = true;
     video.playsInline = true;
     video.setAttribute('aria-label', film.title + ' · ' + film.kind);
-    video.poster = media(film,'jpg');
+    video.poster = film.poster || media(film,'jpg');
     const message = $('playerMessage');
     message.textContent = '';
     $('retryPanel').hidden = true;
@@ -223,6 +223,7 @@
 
   function openFilm(film, autoplay) {
     active = film;
+    modal.classList.toggle('portrait', !!film.portrait);
     $('screenTitle').textContent = film.title;
     $('screenDesc').textContent = film.desc;
     dated($('screenDate'),film);

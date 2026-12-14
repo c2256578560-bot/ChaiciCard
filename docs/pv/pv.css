@@ -375,3 +375,10 @@ html.watching { overflow:hidden }
   *,*::before,*::after { animation:none!important; transition:none!important }
   .film[href]:is(:hover,:focus-visible) img { transform:none }
 }
+@media (orientation:portrait), (min-height:540px) {
+  #cinema.portrait { width:min(100%, max(390px, 45dvh)); }
+  #cinema.portrait #screen {
+    width:100%; aspect-ratio:9/16; max-height:calc(100vh - 140px);
+    max-height:calc(100dvh - 140px); grid-template-rows:minmax(0,1fr);
+  }
+}
