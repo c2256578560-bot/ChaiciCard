@@ -72,7 +72,7 @@ function perform(field,card,action){
  if(!field||!action)return;
  const actor=field.querySelector('.heroRig');
  if(!actor)return;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=reducedMotion.matches;
  const play=(el,transform,duration=700,delay=0)=>{if(!reduced)el.animate(transform.map(transform=>({transform})),{duration,delay,easing:'ease-in-out'})};
  if(action==='return'||action==='miss'){
   play(actor,['none','translateX(-12%) rotate(-10deg)','none'],360,100);return;

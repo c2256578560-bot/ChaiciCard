@@ -1,0 +1,99 @@
+(()=>{
+ const title=document.createElement('div');
+ title.id='titleScreen';
+ title.innerHTML=`<div class="painting">${Heroes.jobs.map(([name],i)=>`<img src="art/job${i}.webp" alt="${name}" fetchpriority="${i?'low':'high'}">`).join('')}</div><div id="titleBody"></div>`;
+ document.body.append(title);
+ const panel=$('titleBody'),arts=title.querySelectorAll('img');
+ let selected,revision;
+ const key='chaici-quiet',started='chaici-adventure';
+ try{document.body.classList.toggle('quiet',localStorage.getItem(key)==='1')}catch{}
+ function paint(id){
+  arts.forEach((a,i)=>a.classList.toggle('lit',id===i));
+  title.style.setProperty('--accent',Heroes.jobs[id][5]);
+ }
+ function page(html,mode='sheet'){
+  title.className=mode;panel.innerHTML=html;title.scrollTop=0;
+  panel.querySelectorAll('[data-back]').forEach(b=>b.onclick=menu);
+  panel.querySelector('button')?.focus({preventScroll:true});
+ }
+ const back='<button data-back>‹　返回</button>';
+ function menu(){
+  if(opening||document.body.classList.contains('dealing'))return;
+  document.body.classList.add('atTitle');
+  show('title');
+  profile=readProfile();Heroes.load();selected=Heroes.stats().id;
+  revision=profile.towerRevision||0;
+  paint(selected);
+  page(`<div class="sigil">✦　单 词 塔　✦</div><h1>词界回响</h1>
+   <div class="roman">ECHOES OF WORDS</div>
+   <button id="newGame" class="gold">开始游戏</button><button id="loadGame">读取存档</button>
+   <div class="twins"><button id="prefs">设置</button><button id="trophies">成就</button></div>`,'front');
+  $('newGame').onclick=()=>choose();
+  $('loadGame').onclick=load;
+  $('prefs').onclick=settings;
+  $('trophies').onclick=()=>{document.body.classList.remove('atTitle');$('awardsNav').click()};
+ }
+ function settings(){
+  page(back+`<h2>设置</h2><button id="audioPref"></button><button id="motionPref"></button>
+    <button id="restart">重新开始游戏</button><p>重开仅重置本次爬塔。词卡、学习记录、金币、道具与成就都会保留。</p>`);
+  function sync(){
+   $('audioPref').textContent='游戏音效　'+($('mute').hidden?'设备不支持':$('mute').getAttribute('aria-pressed')==='true'?'关':'开');
+   $('audioPref').disabled=$('mute').hidden;
+   $('motionPref').textContent='减少动态效果　'+(systemMotion.matches?'跟随系统开启':reducedMotion.matches?'开':'关');
+   $('motionPref').disabled=systemMotion.matches;
+  }
+  $('audioPref').onclick=()=>{$('mute').click();sync()};
+  $('motionPref').onclick=()=>{
+   const quiet=document.body.classList.toggle('quiet');
+   try{localStorage.setItem(key,quiet?'1':'0')}catch{}
+   sync();
+  };
+  $('restart').onclick=()=>choose(true);sync();
+ }
+ function load(){
+  const run=profile.towerRun,st=Heroes.stats();
+  let exists=run||collection.size||learned.size;
+  try{exists ||= localStorage.getItem(started)}catch{}
+  page(back+`<div class="sigil">本机自动存档</div><h2>${exists?st.name+' · Lv.'+st.level:'暂无存档'}</h2>
+  <p>${exists?('收藏 '+collection.size+' 词　·　已学 '+learned.size+' 词<br>'+(run?'单词塔 · 第 '+Number(run.stage)+' 层':'尚未进入单词塔')):'选择职业，开启你的第一次冒险。'}</p>
+  <button id="resume" class="gold">${exists?'继续游戏':'开始游戏'}</button>`);
+  $('resume').onclick=exists?()=>enter(false):()=>choose();
+ }
+ function choose(restart=false){
+  paint(selected);
+  const [name,skill,rule,bonus]=Heroes.jobs[selected],st=Heroes.stats(selected);
+  page(back+`<div class="sigil">选择职业　/　0${selected+1}</div><h2>${name} <small>Lv.${st.level}</small></h2>
+   <strong>${skill}　·　${bonus} +${st.power||1}${st.power?'':'（Lv.2）'}</strong>
+   <p>${rule}</p><div class="roster">${Heroes.jobs.map(([n],i)=>`<button data-job="${i}" aria-pressed="${i===selected}"><img src="art/job${i}.webp" alt="">${n}</button>`).join('')}</div>
+   <button id="deploy" class="gold">确认出战　→</button>`,'selection');
+  panel.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{
+   selected=+b.dataset.job;choose(restart);panel.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  });
+  $('deploy').onclick=()=>{
+   if(!readProfile().towerRun&&!restart)return enter(true);
+   page(`<h2>重新开始游戏？</h2><p>将以${name}重新出发，当前爬塔进度无法恢复。保留收藏、学习记录、金币、道具与成就。每日卡包次数不重置。</p>
+    <button id="cancelNew">取消</button><button class="gold" id="confirmNew">确认重新开始</button>`);
+   $('cancelNew').onclick=()=>choose(restart);
+   $('confirmNew').onclick=()=>enter(true);
+  };
+ }
+ function enter(fresh){
+  if(fresh){
+   const next=readProfile();
+   if((next.towerRevision||0)!==revision){menu();alert('存档已在其他页面更新，请重新读取。');return}
+   try{
+    localStorage.setItem(started,'1');
+    Heroes.select(selected);
+    if(next.towerRun){
+     next.towerRun=null;next.towerRevision=revision+1;
+     localStorage.setItem(clubKey,JSON.stringify(next));
+    }
+    profile=next;
+   }catch{alert('无法保存，请检查浏览器存储权限和可用空间。');return}
+  }
+  document.body.classList.remove('atTitle');
+  show(collection.size<5&&!profile.towerRun?'home':'battle');
+ }
+ document.querySelector('.brand').onclick=e=>{e.preventDefault();menu()};
+ menu();
+})();
