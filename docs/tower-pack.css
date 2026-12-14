@@ -21,3 +21,42 @@
 .word-skill[data-kind=boost]{background:#faefda;color:#76521d}
 .word-skill[data-kind=haste],.word-skill[data-kind=link]{background:#eae6fa;color:#5e4382}
 #battleFromReader{display:block;width:100%;min-height:44px;margin:0 auto 4px;font-size:.88rem;border-radius:24px}
+
+#elementPackHint{flex:1 0 100%;max-width:34em;font-weight:700;color:#56437e;text-wrap:pretty}
+#elementPackSelect,#deckSelect{min-height:44px}
+.open-actions{display:flex;gap:8px 12px;align-items:end;flex-wrap:wrap}
+.open-actions .deck-picker{margin:0;display:grid;gap:2px;text-align:left}
+.open-actions .deck-picker select{max-width:100%}
+.quota-line{flex-wrap:wrap}
+.quota-line button{min-height:36px}
+.word-skill .word-trait{color:inherit;font-weight:750}
+#pack[data-element=strike]{--element-ink:#9e354b;--element-foil:#f97c59}
+#pack[data-element=guard]{--element-ink:#61453f;--element-foil:#d9a94f}
+#pack[data-element=boost]{--element-ink:#73517d;--element-foil:#ffda80}
+#pack[data-element=haste]{--element-ink:#236158;--element-foil:#8ae2a0}
+#pack[data-element=drain]{--element-ink:#254c83;--element-foil:#69c7ea}
+#pack[data-element=link]{--element-ink:#60418c;--element-foil:#c0a0fd}
+#pack[data-element]:not([data-element=""])[data-kind=standard] .foil-body{
+  background-color:var(--element-ink);
+  background-image:radial-gradient(ellipse at 27% 25%,var(--element-foil),transparent 42%),linear-gradient(135deg,var(--element-ink),#282246 53%,var(--element-ink))
+}
+#pack[data-element]:not([data-element=""])[data-kind=standard] .foil-head{
+  background:linear-gradient(115deg,#31234a,var(--element-ink) 58%,#302345);
+  color:#fff4dc;
+}
+#pack[data-element]:not([data-element=""])[data-kind=standard] :is(.pack-title,.pack-foot,.pack-label){color:#fff1d7;text-shadow:0 1px 2px #281b31}
+@media(max-width:700px){.open-actions,.quota-line{justify-content:center}}
+body .home .open-actions{flex-flow:row wrap;gap:8px 12px}
+@media(max-width:420px){
+ body .home .open-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,350px);align-items:end}
+ body .home .open-actions .deck-picker{display:grid;justify-items:stretch;min-width:0;gap:3px}
+ body .home .open-actions #shinyToggle{grid-column:1/-1;justify-self:center}
+}
+/* Same element hues in the card, battle and pack views. */
+.word-skill b{word-break:keep-all;text-wrap:balance}
+.word-skill[data-kind=strike]{background:#ffece5;color:#833a3b}
+.word-skill[data-kind=guard]{background:#f8eddc;color:#755229}
+.word-skill[data-kind=boost]{background:#fff1d4;color:#74521d}
+.word-skill[data-kind=haste]{background:#e1f0e7;color:#2d5f4c}
+.word-skill[data-kind=drain]{background:#e4eefc;color:#2e5277}
+.word-skill[data-kind=link]{background:#eee7fa;color:#634382}

@@ -164,6 +164,12 @@ function focusCard(entry){
 }
 async function openPack(fromDrag=false){
   if(opening||$('home').hidden)return;
+  if(!qualifiesElementPack($('deckSelect').value,elementSelected)){
+    abortTear();clearStrip();
+    toast('此元素在当前语种或包型没有足够的词，请更换选择。');
+    $('elementPackSelect').focus({preventScroll:true});
+    return;
+  }
   opening=true;drag=null;cancelAnimationFrame(rewind);
   tearSound.prepare();
   let receipt;
@@ -187,6 +193,7 @@ async function openPack(fromDrag=false){
   document.body.classList.add('dealing');
   document.querySelector('header').inert=true;
   $('deckSelect').disabled=true;
+  $('elementPackSelect').disabled=true;
   pack.setAttribute('aria-busy','true');
   makeStrip();
   tearSound.play(fromDrag?'finish':'open');
@@ -231,6 +238,7 @@ async function openPack(fromDrag=false){
   result.inert=false;
   document.querySelector('header').inert=false;
   $('deckSelect').disabled=false;
+  $('elementPackSelect').disabled=false;
   pack.removeAttribute('aria-busy');
   document.body.classList.remove('dealing','unsealed');
   opening=false;

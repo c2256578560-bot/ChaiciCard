@@ -6,12 +6,49 @@ const shinyStock = () => profile.shinyPacks || 0;
 const paidLimit = 50;
 const paidToday = () => (today().shinyBought || 0) + (today().extraBought || 0);
 let shinySelected = false;
+let elementSelected = 'all';
+const elementPackCache = new Map();
+function getElementPacks() {return window.ChaiciBattleCore.elements || [];}
+function elementCandidates(deck,id){
+  if(id==='all')return words.filter(e=>e.deck===deck);
+  const key=deck+'/'+id;
+  if(!elementPackCache.has(key)&&window.ChaiciBattleCore.elementOf){
+    elementPackCache.set(key,words.filter(e=>e.deck===deck&&window.ChaiciBattleCore.elementOf(e)===id));
+  }
+  return elementPackCache.get(key)||[];
+}
+function qualifiesElementPack(deck,id,shiny=shinySelected){
+  if(id==='all')return true;
+  const list=elementCandidates(deck,id);
+  return list.length>=5&&(!shiny||list.some(e=>['SR','SSR'].includes(e.tier.id)));
+}
+function openElementPack(id){
+  if(opening||!getElementPacks().some(e=>e.id===id))return;
+  shinySelected=false;
+  let deck=$('deckSelect').value;
+  if(!qualifiesElementPack(deck,id,false))deck=Object.keys(decks).find(d=>qualifiesElementPack(d,id,false));
+  if(!deck){toast('这个元素还没有够 5 张的语种卡池');return;}
+  if(deck!==profile.deck)selectDeck(deck);
+  draw=[];
+  elementSelected=id;
+  show('home');
+  updateQuota();
+  $('pack').focus({preventScroll:true});
+}
+$('elementPackSelect').onchange=e=>{
+  if(opening){e.target.value=elementSelected;return;}
+  elementSelected=e.target.value;
+  updateQuota();
+};
 function selectShinyPack() {
   if(opening)return;
   draw=[];
   shinySelected=true;
+  const reset=!qualifiesElementPack($('deckSelect').value,elementSelected,true);
+  if(reset)elementSelected='all';
   show('home');
   updateQuota();
+  if(reset)toast('原元素没有高阶卡，已切到混合炫包；也可另选元素。');
   $('pack').focus({preventScroll:true});
 }
 $('shinyToggle').onclick=()=>{
@@ -21,21 +58,46 @@ $('shinyToggle').onclick=()=>{
 };
 
 function updateQuota() {
+  const deck=$('deckSelect').value;
+  const select=$('elementPackSelect');
+  const menu=getElementPacks();
+  const plan=[['all','混合包'],...menu.map(e=>{
+    const list=elementCandidates(deck,e.id), enough=qualifiesElementPack(deck,e.id);
+    const reason=list.length<5?'词库不足':!enough?'暂无高阶':'';
+    return [e.id,e.name+'元素'+(reason?' · '+reason:''),!enough];
+  })];
+  const stamp=JSON.stringify(plan);
+  if(select.dataset.options!==stamp){
+    select.replaceChildren(...plan.map(([id,label,disabled])=>{const o=new Option(label,id);o.disabled=!!disabled;return o;}));
+    select.dataset.options=stamp;
+  }
+  select.value=elementSelected;
+  const element=menu.find(e=>e.id===elementSelected);
+  const matches=qualifiesElementPack(deck,elementSelected);
+  const candidates=element?elementCandidates(deck,elementSelected):[];
+  const wrong=candidates.reduce((n,e)=>n+Number(profile.history[e.key]?.wrong===true),0);
+  const hint=$('elementPackHint');
+  hint.textContent=element ? matches
+    ? element.name+'元素 · '+(wrong?wrong+' 个错词优先':'按复习间隔随机')+(shinySelected?' · 含 SR/SSR 保底':'')
+    : '此语种或包型没有足够的'+element.name+'元素词，请切换元素或包型。'
+    : '指定元素可优先抽到同元素、同语种的错词。';
   const summary = '今日免费 '+remaining()+' / '+freeLimit+' 包 · 普通库存 '+extras()+' · 炫包库存 '+shinyStock();
   $('quota').textContent = summary;
   $('stock').textContent = summary+' · 今日限购 '+paidToday()+'/'+paidLimit;
-  const canOpen = shinySelected ? shinyStock() : remaining() || extras();
+  const canOpen = matches && (shinySelected ? shinyStock() : remaining() || extras());
   const pack=$('pack');
   pack.dataset.kind=shinySelected?'shiny':'standard';
-  pack.setAttribute('aria-label', canOpen
-    ? '横向拖动顶部封条撕开'+(shinySelected?'炫卡包':'卡包')+'，也可按回车键或空格键'
+  pack.dataset.element=element?.id||'';
+  pack.setAttribute('aria-label', !matches?'请换一个元素或包型':canOpen
+    ? '横向拖动顶部封条撕开'+(element?element.name+'元素包':shinySelected?'炫卡包':'卡包')+'，也可按回车键或空格键'
     : (shinySelected?'炫卡包':'普通包')+'已用完，横向拖动封条或按回车键前往商店');
   $('shinyToggle').setAttribute('aria-pressed',String(shinySelected));
   $('shinyToggle').textContent = shinySelected ? '炫包 · 切回普通' : '炫卡包 ('+shinyStock()+')';
-  pack.querySelector('.pack-title').textContent=shinySelected?'星潮炫卡包':'拆词Card';
+  pack.querySelector('.pack-title').textContent=element?element.name+(shinySelected?'元素炫包':'元素卡包'):shinySelected?'星潮炫卡包':'拆词Card';
   if(shinySelected) pack.querySelector('.pack-foot span').textContent='保底一张 SR 或 SSR';
+  else if(element) pack.querySelector('.pack-foot span').textContent='同元素错词优先';
   else pack.querySelector('.pack-foot span').textContent=decks[$('deckSelect').value]?.note||'真题词汇收藏包';
-  pack.querySelector('.foil-head .seal-copy').textContent = !canOpen
+  pack.querySelector('.foil-head .seal-copy').textContent = !matches ? '请换元素或包型' : !canOpen
     ? '去加购' : shinySelected ? '撕开炫卡包' : remaining() ? '横向撕开' : '撕开加购包';
   $('buyExtra').disabled = paidToday() >= paidLimit || balance() < extraPrice;
   $('buyExtra').textContent = paidToday() >= paidLimit ? '今日已限购 50 包' : balance() < extraPrice
@@ -62,8 +124,11 @@ function weightedPick(candidates) {
   return candidates[0];
 }
 
-function choosePack(deck,day,date,shiny=false) {
-  const candidates = words.filter(entry=>entry.deck===deck);
+function choosePack(deck,day,date,shiny=false,element='all') {
+  const candidates = elementCandidates(deck,element);
+  if(element!=='all')return window.ChaiciRecallWeights.selectElement(candidates,{
+    history:profile.history,exposures:day.exposures,lastPack:day.lastPack,owned:collection,shiny
+  });
   const exposures = day.exposures || {};
   const seen = new Set([...day.fresh,...day.correct,...Object.keys(exposures)]);
   const unseen = candidates.filter(e=>!seen.has(e.key));
@@ -109,11 +174,13 @@ function choosePack(deck,day,date,shiny=false) {
 }
 
 function reservePack() {
-  const deck = $('deckSelect').value, shiny = shinySelected;
+  const deck = $('deckSelect').value, shiny = shinySelected, element=elementSelected;
   return transactPack(()=>{
     if(shiny ? !shinyStock() : !remaining() && !extras()) return null;
     const day = today(), date = dayKey();
-    const cards = choosePack(deck,day,date,shiny);
+    const cards = choosePack(deck,day,date,shiny,element);
+    if(cards.length!==5)return null;
+    const reviewPicks=new Set(cards.filter(e=>profile.history[e.key]?.wrong===true).map(e=>e.key));
     const fresh = new Set(cards.filter(e=>!collection.has(e.key)).map(e=>e.key));
     if(shiny) profile.shinyPacks=shinyStock()-1;
     else if(remaining()) day.freeUsed=(day.freeUsed || 0)+1;
@@ -133,7 +200,7 @@ function reservePack() {
     for(const key of day.lastPack) collection.add(key);
     localStorage.setItem(storageKey,JSON.stringify([...collection]));
     save();
-    return {cards,fresh,shiny};
+    return {cards,fresh,shiny,element,reviewPicks};
   });
 }
 

@@ -8,11 +8,12 @@
 Install Chromium with python -m playwright install chromium if CHROMIUM_BIN is unset.
 No live site, cloud save, API key, or player account is used. Fixture words are real
 cards. WebKit uses tap + pointer drag; only Chromium dispatches native touch drags.
-Only initial legacy saves and extra test gold are seeded. Combat, item use,
-shopping, and pack opening go through the UI. A separate read-only rule probe covers
-the scoring function for arbitrary token sequences.
+Only initial inventories, legacy saves and extra test gold are seeded. Combat,
+item use, shopping, and pack opening go through the UI. A read-only rule probe
+covers the scoring function for arbitrary token sequences.
 """
 import argparse
+import json
 from pathlib import Path
 from os import getenv
 from urllib.parse import urlsplit
@@ -36,7 +37,7 @@ def state(pg):
         player:s.player, enemy:s.enemy, hand:s.hand, combo:s.lastCombo,
         last:s.lastAnswer, question:s.question, route:s.routeHistory, routes:s.routes,
         ultimate:s.lastUltimate, ready:s.ultimateReady, used:s.ultimateUsed,
-        keys:s.entries.map(e=>e.key), balance:balance(), gold:p.towerGold||0};
+        elements:s.elements||[], keys:s.entries.map(e=>e.key), balance:balance(), gold:p.towerGold||0};
     }''')
 
 
@@ -117,8 +118,15 @@ class UI:
             ok(before['remaining'] == after['remaining'] + 1 and after['balance'] == 10,
                "one free pack for 10 collection coins")
             ok({'read','books','learn','english'} <= set(after['draw']), 'playable starter words')
-        for _ in range(5):
-            self.click("#nextCard")
+        for i in range(5):
+            if self.touch:
+                # Space taps so a mobile double-tap gesture cannot eat a card.
+                p.wait_for_timeout(330)
+                self.click("#nextCard")
+            else:
+                p.keyboard.press('ArrowRight')
+            if i < 4:
+                p.wait_for_function("n=>readingIndex===n", arg=i+1)
         p.locator('#battleFromPack').wait_for(state='visible')
         return after
 
@@ -127,6 +135,11 @@ class UI:
         self.click(action("play", key))
         s = state(p)
         assert s["phase"] == "question" and s['question']['key'] == key, s
+        if s['elements']:
+            card = next(c for c in s['hand'] if c['key'] == key)
+            assert p.locator('.ccq-castInfo').get_attribute('data-element') == card['kind']
+            trait = p.locator('.ccq-prompt .ccq-trait').inner_text()
+            assert card['trait']['name'] in trait and card['trait']['effect'] in trait, trait
         if reload:
             p.reload()
             ok(s == state(p), "pending question, options and energy survive reload")
@@ -159,13 +172,20 @@ def fresh(ui):
     ui.snap('starter')
     aligned = p.locator(action('play')).evaluate_all('''buttons => buttons.every(b=>{
       const k=b.dataset.value, e=byKey.get(k), c=ChaiciBattleCore.preview(e);
-      return b.dataset.kind===c.kind && b.querySelector('.ccq-tile [data-word]')?.dataset.word===k &&
+      return b.dataset.kind===c.kind && b.dataset.element===c.kind &&
+        b.querySelector('.ccq-trait')?.innerText.includes(c.trait.name) &&
+        b.querySelector('.ccq-tile [data-word]')?.dataset.word===k &&
         b.innerText.includes(c.label) && b.innerText.includes(ChaiciTowerCombos.posLabel(e));
     })''')
-    ok(aligned, 'word, illustration, part of speech and skill agree in battle')
+    s = state(p)
+    ok(aligned and set(s['elements']) == {c['kind'] for c in s['hand']} and len(s['elements'])<=3,
+       'starter loadout, word, illustration, part of speech, element and trait agree')
     ui.answer(hand[0], correct=False, reload=True)
-    ok(p.evaluate("k=>profile.history[k].wrong && profile.history[k].battleMisses===1 && profile.towerCareer.wrong===1",hand[0]),
-       'battle miss goes to error notebook and career')
+    ok(p.evaluate('''k=>{
+        const h=profile.history[k], r=h.recall;
+        return h.wrong && h.battleMisses===1 && profile.towerCareer.wrong===1 &&
+          r.failed && r.due-r.reviewed===10*60000;
+       }''',hand[0]), 'battle miss updates notebook, ten-minute review and career')
     for name in ['album','study','market','awards','battle']:
         ui.click('#' + name + 'Nav')
         assert p.locator('#' + name).is_visible()
@@ -177,8 +197,10 @@ def fresh(ui):
             p.locator('#quizAnswer').fill(hand[0])
             ui.click('#quizCheck')
             ui.click('#quizClose')
-            ok(p.evaluate('k=>!profile.history[k].wrong && learned.has(k)', hand[0]),
-               'independent correct spelling clears a battle mistake')
+            ok(p.evaluate('''k=>{
+              const h=profile.history[k],r=h.recall;
+              return !h.wrong && learned.has(k) && !r.failed && r.due-r.reviewed===20*60000;
+            }''', hand[0]), 'independent spelling clears the mistake and starts the first interval')
         if name == 'awards':
             ui.click('#awards [data-filter=tower]')
             ui.click('#awards [data-award=kills]')
@@ -275,15 +297,23 @@ def game(ui):
     seed_legacy(p)
     check_rules(p)
     s = state(p)
-    ok(set(s['keys']) == set(CARDS), 'legacy save enters tower with real cards only')
+    ok(set(s['keys']) == set(CARDS) and set(s['elements']) == {'boost','guard','strike'},
+       'legacy collection enters tower with the three corresponding elements')
     old_damage = next(c['damage'] for c in s['hand'] if c['key'] == 'good')
     ui.click('#marketNav')
-    p.locator('#tmEquip').select_option('good')
-    buy(ui, '#tmLevel', 'balance()===5 && profile.towerLevels?.good===1')
+    ok(not p.locator('#tmEquip').count() and p.locator('[data-tm-element]').count()==6,
+       'forge selects an element, not a word')
+    ui.click('[data-tm-element="boost"]')
+    buy(ui, '#tmLevel', 'balance()===5 && profile.towerElementLevels?.boost===1')
+    ui.snap('forge')
     ui.click('#tmBack')
-    ok('伤 ' + str(old_damage+2) in p.locator(action('play','good')).get_attribute('aria-label'),
-       'purchased upgrade buffs the right card in combat')
-    s = ui.answer('good')
+    for c in s['hand']:
+        gain = 2 if c['key'] in ['good','bad','happy'] else 0
+        label = p.locator(action('play',c['key'])).get_attribute('aria-label')
+        assert '伤 ' + str(c['damage'] + gain) in label, label
+    ok(p.evaluate("!profile.towerLevels?.good && profile.towerSpend===10"),
+       'one purchase upgrades three matching cards and leaves both other classes unchanged')
+    s = ui.answer('good', reload=True)
     ok(s['enemy']['maxHp'] - s['enemy']['hp'] == old_damage + 2, 'upgraded damage applied to enemy')
     s = ui.answer('bad')
     ok(s['combo']['joint'] and s['combo']['resonance'] and s['ready'], 'POS joint + semantic resonance', s['combo'])
@@ -356,25 +386,41 @@ def game(ui):
 
 def skills(ui):
     p = ui.pg
-    roles = {'quickly':'haste', 'and':'link', 'the':'drain', 'read':'strike', 'books':'guard', 'good':'boost'}
+    roles = {'quickly':'haste', 'and':'link', 'the':'drain', 'read':'strike', 'books':'guard',
+             'good':'boost', 'learn':'strike', 'walk':'strike'}
     p.evaluate('''keys=>{
       localStorage.setItem(storageKey, JSON.stringify(keys));
       localStorage.setItem(clubKey, JSON.stringify({...profile, towerGold:45}));
     }''', list(roles))
     p.reload()
-    ui.click(action('deck'))
+    expected = p.evaluate('''() => Object.fromEntries([...collection]
+                        .map(k=>[k,ChaiciBattleCore.elementOf(byKey.get(k))]))''')
+    ok(expected==roles, 'six parts of speech map to six skill classes', expected)
+    ok(state(p) is None and p.locator(action('toggle')).count()==6,
+       'multiple loadouts: no run written before choosing elements')
     ui.click(action('clear'))
-    for i, k in enumerate(roles):
-        ui.click(action('toggle', k))
-        assert p.locator(action('start')).is_disabled() == (i<4)
+    selected = ['haste','link','strike']
+    for i, kind in enumerate(selected):
+        if ui.touch:
+            ui.click(action('toggle', kind))
+        else:
+            p.locator(action('toggle',kind)).press('Space')
+        assert p.locator(action('toggle',kind)).get_attribute('aria-pressed')=='true'
+        assert p.locator(action('start')).is_disabled() == (i<2)
+    ok(p.locator(action('toggle','boost')).is_disabled() and
+       not p.locator('#battle [data-first], #battle input[type=search], #battle .ccq-deckEntry').count(),
+       'maximum three classes, no exact-word or opening-hand controls')
     ui.snap('selection')
     ui.click(action('start'))
     s = state(p)
-    ok(s['keys']==list(roles) and [c['key'] for c in s['hand']]==list(roles)[:5],
-       '5-card minimum, selected deck order and exact opening hand')
-    expected = p.evaluate('''() => Object.fromEntries(Object.entries(readProfile().towerRun._cards)
-                        .map(([k,v])=>[k,v.card.kind]))''')
-    ok(expected==roles, 'six real parts of speech map to six skill classes', expected)
+    eligible = {k for k in roles if roles[k] in selected}
+    ok(set(s['elements'])==set(selected) and set(s['keys'])==eligible=={c['key'] for c in s['hand']},
+       'only words in the three chosen elements are eligible')
+    ui.click(action('deck'))
+    ui.click(action('clear'))
+    ui.click(action('toggle','boost'))
+    ui.click(action('cancel'))
+    ok(state(p)==s and p.locator(action('play')).count()==5, 'cancel preserves run and loadout')
     ui.click('#marketNav')
     buy(ui, '#tmBuy-potion', 'profile.towerItems?.potion===1')
     buy(ui, '#tmBuy-spark', 'profile.towerItems?.spark===1')
@@ -400,8 +446,9 @@ def skills(ui):
         ui.click(action('endTurn'))
     ok(state(p)['phase']=='defeat', 'intentional loss')
     ui.click(action('replay'))
-    ok(state(p)['phase']=='turn' and state(p)['keys']==list(roles) and session(p)['size']==6,
-       'replay after loss keeps cards and order')
+    s=state(p)
+    ok(s['phase']=='turn' and set(s['elements'])==set(selected) and set(s['keys'])==eligible
+       and session(p)['size']==len(roles), 'replay after loss keeps elements and collection')
     p.evaluate('''() => localStorage.setItem(storageKey, JSON.stringify(words.map(e=>e.key)))''')
     p.reload()
     ui.click('#albumNav')
@@ -411,6 +458,112 @@ def skills(ui):
     ui.click('#marketNav')
     ui.snap('full-market')
     ok(p.evaluate('collection.size===1310'), 'full album opens and paginates; shop fits screen')
+
+
+def migration(ui):
+    # A real snapshot from pre-element 995f8472: read +1, bad +2, one guard,
+    # and a reserved question. Do not synthesize it with the new core.
+    p=ui.pg
+    old=json.loads((Path(__file__).parent/'fixtures/tower-legacy-pending.json').read_text(encoding='utf-8'))
+    run=old['towerRun']
+    p.evaluate('''old=>{
+       const keys=old.towerRun.entries.map(e=>e.key);
+       old.days={[dayKey()]:{fresh:keys,correct:[],freeUsed:38,shinyBought:13,extraBought:21}};
+       localStorage.setItem(storageKey,JSON.stringify(keys));
+       localStorage.setItem(clubKey,JSON.stringify(old));
+    }''',old)
+    p.reload()
+    s=state(p)
+    ok(not s['elements'] and s['question']==run['question'] and s['player']==run['player']
+       and s['hand']==run['hand'] and p.locator(action('answer')).count()==len(run['question']['options']),
+       'pre-element in-flight question, energy, ranks and answer options survive migration')
+    ok(p.evaluate('''()=>{
+      const p=JSON.parse(localStorage.getItem(clubKey));
+      return p.towerElementsMigrated && p.towerWordUpgradeRefund===40 && p.towerSpend===10 &&
+        p.towerGold===68 && balance()===68 && p.towerItems.guard===1 &&
+        remaining()===12 && paidToday()===34;
+    }'''), 'exact +1 and +2 refunds, no refund of guard purchase or reset of either quota')
+    ui.snap('migrated')
+    ui.click('#marketNav')
+    ui.click('[data-tm-element="boost"]')
+    buy(ui,'#tmLevel','balance()===58 && profile.towerElementLevels?.boost===1')
+    ui.click('#tmBack')
+    p.reload()
+    ok(state(p)['hand']==s['hand'] and state(p)['question']==s['question']
+       and p.evaluate("profile.towerSpend===20 && balance()===58 && profile.towerWordUpgradeRefund===40"),
+       'new forge charge persists; reload neither grants a second refund nor alters a legacy hand')
+    q=run['question']
+    ui.click(action('answer',q['options'].index(run['_cards'][q['key']]['meaning'])))
+    s=state(p)
+    ok(s['last']['correct'] and run['enemy']['hp']-s['enemy']['hp']==13,
+       'pending legacy answer keeps its original damage')
+    ui.click(action('deck'))
+    ui.click(action('start'))
+    p.reload()
+    s=state(p)
+    ok(set(s['elements'])=={'boost','guard','strike'} and
+       all(c['level']==int(c['kind']=='boost') and c.get('trait') for c in s['hand']) and
+       p.evaluate("balance()===58 && profile.towerItems.guard===1 && paidToday()===34"),
+       'after restart, only category upgrades apply; inventory and spend remain intact')
+
+
+def rotation(ui):
+    """A pack acquired mid-fight must enter the *next* floor with the existing rank."""
+    p=ui.pg
+    # Exactly one previously owned verb, four nouns. A five-verb pack must
+    # introduce at least four new eligible cards, even if it includes read.
+    previous=p.evaluate('''()=>{
+      const keys=['read',...words.filter(w=>w.deck==='cet4' &&
+        ChaiciBattleCore.elementOf(w)==='guard').slice(0,4).map(w=>w.key)];
+      localStorage.setItem(storageKey,JSON.stringify(keys));
+      return keys;
+    }''')
+    p.reload()
+    start=state(p)
+    assert set(start['keys'])==set(previous) and set(start['elements'])=={'strike','guard'}
+    ui.click('#marketNav')
+    ui.click('[data-tm-element="strike"]')
+    buy(ui,'#tmLevel','balance()===0 && profile.towerElementLevels.strike===1')
+    ui.click('#tmElementPack')
+    ok(p.locator('#elementPackSelect').input_value()=='strike' and session(p)['remaining']==50,
+       'forge shortcut selects a matching pack without opening it')
+    ui.snap('targeted')
+    if ui.touch:
+        tear(p,0.82,touch=p.context.browser.browser_type.name=='chromium')
+    else:
+        p.locator('#pack').press('Space')
+    p.wait_for_function("!opening && draw.length===5 && !$('reader').hidden")
+    cards=session(p)
+    gained=set(cards['draw'])-set(previous)
+    ok(len(gained)>=4 and cards['balance']==2*len(gained) and cards['remaining']==49 and
+       p.evaluate("draw.every(e=>e.deck==='cet4' && ChaiciBattleCore.elementOf(e)==='strike')"),
+       'all five words match the selected element; only new words earn gold')
+    if ui.touch:
+        p.locator('#battleFromReader').scroll_into_view_if_needed()
+        p.wait_for_timeout(330)
+    ui.click('#battleFromReader')
+    ok(p.locator(action('toggle','strike')).get_attribute('aria-pressed')=='true' and
+       set(state(p)['keys'])==set(previous), 'new pack proposes categories without replacing the live floor')
+    ui.click(action('cancel'))
+    for _ in range(12):
+        s=state(p)
+        if s['phase']=='victory':
+            break
+        assert s['phase']=='turn' and set(s['keys'])==set(previous)
+        if s['hand'] and s['player']['energy']:
+            ui.answer(s['hand'][0]['key'])
+        else:
+            ui.click(action('endTurn'))
+    assert state(p)['phase']=='victory'
+    ui.click(action('route','owl'))
+    ui.click(action('advance',0))
+    p.reload()
+    s=state(p)
+    ok(s['stage']==2 and s['elements']==start['elements'] and set(s['keys'])==set(previous)|gained
+       and p.evaluate('''()=>Object.values(readProfile().towerRun._cards)
+           .every(({card})=>card.level===(card.kind==='strike'?1:0))''') and
+       s['balance']==cards['balance']+10 and session(p)['remaining']==49,
+       'next floor admits newly collected verbs at +1, old nouns stay +0; one clear reward')
 
 
 def run(browser, url, name, flow, shots):
@@ -451,7 +604,8 @@ if __name__ == '__main__':
     cli.add_argument('repo', nargs='?', type=Path, default=Path(__file__).resolve().parent.parent)
     cli.add_argument('--webkit', action='store_true')
     cli.add_argument('--only', choices=list(SIZES))
-    cli.add_argument('--flow', choices=['fresh','game','shop','skills'])
+    flows = (fresh, game, shop, skills, migration, rotation)
+    cli.add_argument('--flow', choices=[f.__name__ for f in flows])
     cli.add_argument('--shots', type=Path)
     args = cli.parse_args()
     if args.shots:
@@ -466,7 +620,7 @@ if __name__ == '__main__':
         try:
             print(b.browser_type.name, b.version, flush=True)
             for mode in SIZES:
-                for test in (fresh, game, shop, skills):
+                for test in flows:
                     if (args.only is None or args.only == mode) and (not args.flow or args.flow == test.__name__):
                         run(b, local, mode, test, args.shots)
         finally:

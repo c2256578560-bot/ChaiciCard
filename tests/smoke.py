@@ -154,11 +154,20 @@ def battle(pg,keys,take):
     pg.locator('#battle .ccq-word').first.wait_for(state='visible')
     owned=pg.evaluate("""() => {
         const all=words.filter(w=>collection.has(w.key));
-        const ref=ChaiciBattleCore.start(all,{seed:12});
+        const elements=[...new Set(all.map(ChaiciBattleCore.elementOf))];
+        const ref=ChaiciBattleCore.start(all,{seed:12,tower:true,elements});
         return Object.fromEntries(all.map(e=>[e.word,ref._cards[e.key].meaning]));
     }""")
     hand=pg.locator('.ccq-word .ccq-term').all_text_contents()
-    ok(len(owned)==5 and 0<len(hand)<=5 and set(hand)<=set(owned),'battle hand uses only owned entries',hand)
+    ok(len(owned)==5 and len(hand)==5 and set(hand)==set(owned),'first battle uses all five owned entries',hand)
+    ok(pg.locator('.ccq-word').evaluate_all("""cards=>{
+        const elements=readProfile().towerRun.elements;
+        return elements.length>=1 && elements.length<=3 && cards.every(b=>{
+            const word=byKey.get(b.dataset.value),kind=ChaiciBattleCore.elementOf(word);
+            return elements.includes(kind) && b.dataset.element===kind &&
+                b.querySelector('.ccq-trait')?.innerText.includes(ChaiciBattleCore.traitOf(word).name);
+        });
+    }"""),'starter hand matches carried elements and spelling traits')
     ok(pg.locator('#battle .ccq-intent').is_visible(),'enemy intent visible')
     width(pg,'battle');take('battle')
     for i in range(2):

@@ -1,0 +1,50 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const recall=require('../docs/tower-recall.js');
+const minute=60000, now=Date.UTC(2026,11,14,10), day=1440*minute;
+test('due and overdue words are more likely than freshly answered words, but never exclusive',()=>{
+  const history={old:{recall:{due:now-day,reviewed:now-2*day}},newer:{recall:{due:now+20*minute,reviewed:now}},mistake:{wrong:true,recall:{due:now-2*day,reviewed:now-3*day}}};
+  const w=k=>recall.weight(k,{history,now});
+  assert(w('mistake')>w('old'));
+  assert(w('old')>w('unseen'));
+  assert(w('unseen')>w('newer'));
+  assert(w('newer')>0);
+  assert.equal(recall.pick(['newer','old'],w,()=>0),'newer');
+  assert.equal(recall.pick(['newer','old'],w,()=>.99),'old');
+});
+test('independent due success moves up the interval ladder; repeated practice cannot skip it',()=>{
+  const h={};
+  recall.record(h,true,now);
+  assert.equal(h.recall.due,now+20*minute);
+  recall.record(h,true,now+minute);
+  assert.equal(h.recall.due,now+20*minute);
+  assert.equal(h.recall.lastSeen,now+minute);
+  recall.record(h,true,now+20*minute);
+  assert.equal(h.recall.due,now+20*minute+day);
+  recall.record(h,false,now+21*minute);
+  assert.equal(h.recall.due,now+31*minute);
+  assert.equal(h.recall.box,0);
+});
+test('element packs select mistakes first, retain one high guarantee and never repeat',()=>{
+  const candidates=Array.from({length:12},(_,i)=>({key:String(i),tier:{id:i===11?'SR':'N'}}));
+  const history=Object.fromEntries(candidates.slice(4,10).map(e=>[e.key,{wrong:true}]));
+  const options={history,now,random:()=>.7};
+  const regular=recall.selectElement(candidates,options);
+  assert.equal(new Set(regular.map(e=>e.key)).size,5);
+  assert(regular.every(e=>history[e.key]?.wrong));
+  const shiny=recall.selectElement(candidates,{...options,shiny:true});
+  assert.equal(shiny.filter(e=>history[e.key]?.wrong).length,4);
+  assert(shiny.some(e=>e.tier.id==='SR'));
+  assert.deepEqual(recall.selectElement(candidates.slice(0,10),{...options,shiny:true}),[]);
+  assert.deepEqual(recall.selectElement(candidates.slice(0,4),options),[]);
+});
+test('legacy single-word upgrade gold refunds exactly once, preserves active levels and unrelated inventory',()=>{
+  const p={towerLevels:{read:3,learn:2,broken:255},towerSpend:130,towerRun:{stage:2},shinyPacks:6};
+  const migrated=recall.migrateUpgrade(p,new Set(['read','learn','broken']));
+  assert.equal(migrated.towerSpend,40);
+  assert.equal(migrated.towerWordUpgradeRefund,90);
+  assert.equal(migrated.towerLevels.read,3);
+  assert.equal(migrated.towerRun.stage,2);
+  assert.equal(migrated.shinyPacks,6);
+  assert.equal(recall.migrateUpgrade(migrated,new Set(['read','learn','broken'])),migrated);
+});

@@ -39,7 +39,7 @@
 
   function milestones() {
     const c=profile.towerCareer||{};
-    const raised=Object.values(profile.towerLevels||{}).reduce((sum,l)=>sum+Math.min(5,count(l)),0);
+    const raised=[...Object.values(profile.towerLevels||{}),...Object.values(profile.towerElementLevels||{})].reduce((sum,l)=>sum+Math.min(5,count(l)),0);
     const series=[
       ['kills','初露锋芒','击败怪物','只',[1,10,50]],
       ['combos','连锁星光','触发联招或共鸣','次',[1,20,100]],
@@ -47,7 +47,7 @@
       ['wins','破晓登塔','击败塔顶首领','次',[1,5,20]],
       ['elite','蚀月猎手','击败精英蚀月枭','次',[1,5,20]],
       ['coins','星币满袋','远征赚取金币','枚',[50,500,2500]],
-      ['upgrades','星辉工匠','永久强化词卡','次',[1,10,40]],
+      ['upgrades','星辉工匠','累计强化（含旧版）','次',[1,10,30]],
       ['correct','见词知意','在战斗中答对释义','次',[10,50,250]]
     ].map(([id,name,desc,unit,goals])=>({id,name,desc,unit,goals,
       group:id==='correct'?'study':'tower',nav:id==='upgrades'?'marketNav':'battleNav',

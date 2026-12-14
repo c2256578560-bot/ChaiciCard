@@ -53,7 +53,7 @@ function readAt(index){
   const card=fullCard(entry);
   const first=!revealed.has(index);
   revealed.add(index);
-  card.querySelector('.card-top span').textContent+=currentReceipt.fresh.has(entry.key)?' · 新词':' · 复习';
+  card.querySelector('.card-top span').textContent+=currentReceipt.reviewPicks?.has(entry.key)?' · 错词优先':currentReceipt.fresh.has(entry.key)?' · 新词':' · 复习';
   $('activeWord').replaceChildren(card);
   $('readCount').textContent=decks[entry.deck].title+'  ·  '+(index+1)+' / '+draw.length;
   $('readDots').replaceChildren(...draw.map((item,i)=>{
@@ -82,7 +82,8 @@ function finishReading(){
   for(const slot of slots)slot.classList.add('turned');
   $('cards').replaceChildren(...slots);
   const fresh=currentReceipt.fresh.size;
-  $('revealStatus').textContent='新词 '+fresh+' · 复习 '+(draw.length-fresh)+' · +'+fresh*2+' 金币 · '+(currentReceipt.shiny?'炫包库存 '+shinyStock():'普通包可开 '+(remaining()+extras()))+' 包';
+  const priority=currentReceipt.reviewPicks?.size||0;
+  $('revealStatus').textContent='新词 '+fresh+' · 复习 '+(draw.length-fresh)+(priority?'（错词 '+priority+'）':'')+' · +'+fresh*2+' 金币 · '+(currentReceipt.shiny?'炫包库存 '+shinyStock():'普通包可开 '+(remaining()+extras()))+' 包';
   window.scrollTo(0,0);
   $('again').focus({preventScroll:true});
 }

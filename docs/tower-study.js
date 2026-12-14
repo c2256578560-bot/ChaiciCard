@@ -4,7 +4,7 @@
   'use strict';
   const modes={wrong:'错词本',due:'待复习',learning:'正在学',learned:'已学过'};
   const tips={
-    wrong:'收录战斗与拼写错词。下次独立拼对即可移出。',
+    wrong:'收录战斗与拼写错词。独立拼对即可移出。',
     due:'错词优先。新词次日到期，独立拼对后按 1、3、7、14 天复习。',
     learning:'抽到但还没有拼对的词。当天首次拼对每个词可得 5 金币。',
     learned:'这里收录你拼对过的词。再次出错的词也会回到错词本。'
@@ -16,7 +16,10 @@
     learned:'M5 12L10 17L20 6M21 12A9 9 0 1 1 15 3.5'
   };
   const pageSize=6;
-  let mode='wrong', page=0, pools={}, mounted=false, invoking=null, batchSize=0;
+  let mode='wrong', page=0, pools={}, mounted=false, session=null;
+  const core=host.ChaiciBattleCore;
+  const elements=core?.elementOf && Array.isArray(core.elements) ? core.elements : [];
+  const elementId=e=>elements.length ? core.elementOf(e) : '';
   function node(tag,cls,text) {
     const el=document.createElement(tag);
     if (cls) el.className='ts-'+cls;
@@ -28,22 +31,61 @@
   const battles=e=>Math.max(0,Number(hist(e).battleMisses)||0);
   const fromSpelling=e=>misses(e)>battles(e) || !battles(e);
   const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  function launch(entries,button) {
+  // The live exercise is still the site's spelling quiz. This small, temporary
+  // receipt observes its results without changing its grading or saved history.
+  function launch(entries,button,previous) {
     if (!entries.length || $('quiz').open) return;
-    invoking=button;
-    batchSize=entries.length;
+    session=previous || {entries,done:new Set(),corrected:new Set(),gold:0};
+    session.opener=button;
+    $('tsRecap').hidden=true;
     startReview(entries,button);
+    newQuestion();
+  }
+  function newQuestion() {
+    if (!session) return;
+    $('tsQuizCount').hidden=session.entries.length===1;
+    $('tsHint').hidden=$('tsAnswer').hidden=true;
+    $('tsAnswer').textContent='';
     quizCount();
   }
   function quizCount() {
-    $('tsQuizCount').hidden=batchSize<=1;
-    if (batchSize) $('tsQuizCount').textContent='本组 '+(batchSize-sessionQueue.length)+' / '+batchSize;
+    const {entries,done,corrected}=session;
+    $('tsQuizLabel').textContent='本组 '+(entries.length-sessionQueue.length)+' / '+entries.length+
+      '　独立拼对 '+(done.size-corrected.size)+' · 订正 '+corrected.size;
+    $('tsSteps').replaceChildren(...entries.map(({key})=>{
+      const mark=node('i');
+      mark.className=corrected.has(key)?'corrected':done.has(key)?'done':key===quizEntry.key?'current':'';
+      return mark;
+    }));
+  }
+  function recap(group) {
+    const {entries,done,corrected,gold}=group;
+    const pending=entries.filter(e=>!done.has(e.key));
+    const redo=entries.filter(e=>corrected.has(e.key));
+    const action=$('tsFollow');
+    $('tsResult').textContent='本组完成 '+done.size+' / '+entries.length+' 词';
+    $('tsStats').textContent='独立拼对 '+(done.size-corrected.size)+' · 订正 '+corrected.size+' · +'+gold+' 金币';
+    if (pending.length) {
+      action.textContent='继续剩下 '+pending.length+' 词';
+      action.onclick=()=>launch(pending,action,group);
+    } else if (redo.length) {
+      action.textContent='重练订正的 '+redo.length+' 词';
+      action.onclick=()=>launch(redo,action);
+    } else {
+      action.textContent='回单词塔';
+      action.onclick=()=>$('battleNav').click();
+    }
+    $('tsRecap').hidden=false;
+    action.focus({preventScroll:true});
+    $('tsRecap').scrollIntoView({block:'nearest'});
   }
   function reset() {
     page=0;
     $('tsFind').value='';
     $('tsLanguage').value='';
     $('tsSource').value='';
+    $('tsElement').value='';
+    $('tsRecap').hidden=true;
   }
   function choose(key) {
     mode=key;
@@ -96,11 +138,19 @@
     }
     book.hidden=false;
     book.innerHTML=`
-      <div class="ts-row"><h2 id="tsTitle" tabindex="-1"></h2><button id="tsBatch" type="button"></button></div>
+      <section id="tsRecap" hidden>
+        <div role="status"><strong id="tsResult"></strong><p id="tsStats"></p></div>
+        <button id="tsFollow" aria-describedby="tsResult tsStats" type="button"></button>
+      </section>
+      <div class="ts-row"><h2 id="tsTitle" tabindex="-1"></h2>
+        <button id="tsFocus" type="button" aria-label="练习当前筛选里失误最多的三个词">易错 3 词</button>
+        <button id="tsBatch" type="button"></button>
+      </div>
       <p class="ts-desc" id="tsTip"></p>
       <div class="ts-filters">
-        <input type="search" autocomplete="off" id="tsFind" aria-label="搜索单词或释义" placeholder="搜索单词或释义">
+        <input type="search" autocomplete="off" id="tsFind" aria-label="搜索单词或释义" placeholder="单词或释义">
         <select id="tsLanguage" aria-label="筛选语种"><option value="">全部语言</option></select>
+        <select id="tsElement" aria-label="筛选元素"><option value="">全部元素</option></select>
         <select id="tsSource" aria-label="筛选错词来源"><option value="">全部来源</option><option value="battle">战斗答错</option><option value="spelling">拼写失误</option></select>
       </div>
       <div class="ts-meta"><span id="tsCount" role="status"></span><button type="button" id="tsReset">清除筛选</button></div>`;
@@ -109,22 +159,60 @@
     pager.innerHTML='<button type="button" id="tsPrev">上页</button><span id="tsPage"></span><button type="button" id="tsNext">下页</button>';
     book.append(pager);
     for (const [key,deck] of Object.entries(decks)) $('tsLanguage').add(new Option(deck.title,key));
-    $('tsFind').oninput=$('tsLanguage').onchange=$('tsSource').onchange=()=>{page=0; paint();};
+    $('tsElement').hidden=!elements.length;
+    for (const e of elements) $('tsElement').add(new Option(e.name+' · '+e.label,e.id));
+    $('tsFind').oninput=$('tsLanguage').onchange=$('tsSource').onchange=$('tsElement').onchange=()=>{page=0; paint();};
     $('tsReset').onclick=()=>{reset(); paint(); $('tsFind').focus();};
     for (const [id,step] of [['tsPrev',-1],['tsNext',1]]) $(id).onclick=()=>{
       page+=step;paint();$('tsTitle').focus({preventScroll:true});book.scrollIntoView({block:'start'});
     };
-    const count=node('p','quizCount'); count.id='tsQuizCount'; count.hidden=true;
+    const count=node('div','quizCount'); count.id='tsQuizCount'; count.hidden=true;
+    count.innerHTML='<span id="tsQuizLabel"></span><div id="tsSteps" aria-hidden="true"></div>';
     $('quizTitle').before(count);
-    $('quizNext').addEventListener('click',quizCount);
-    $('quiz').addEventListener('close',()=>{
-      batchSize=0;count.hidden=true;
-      if (invoking && !root.hidden) {
-        const key=invoking.dataset.retry;
-        const next=key && [...list.querySelectorAll('[data-retry]')].find(b=>b.dataset.retry===key);
-        (next || (invoking.isConnected && !invoking.disabled ? invoking : $('tsTitle'))).focus({preventScroll:true});
+    const hint=node('button'),answer=node('p');
+    hint.id='tsHint'; hint.type='button'; answer.id='tsAnswer';
+    hint.hidden=answer.hidden=true;
+    answer.setAttribute('aria-live','polite');
+    $('quizFeedback').after(hint,answer);
+    hint.onclick=()=>{
+      if (!session || !quizMissed || $('quizAnswer').disabled) return;
+      answer.textContent=quizEntry.word+(quizEntry.ipa?' · '+quizEntry.ipa:'');
+      hint.hidden=true; answer.hidden=false;
+      $('quizAnswer').focus();
+      $('quizAnswer').select();
+    };
+    $('quizNext').addEventListener('click',newQuestion);
+    // Snapshot before the existing app.js submit handler, then observe the
+    // resulting state. A second correct answer today won't inflate the reward.
+    $('quizForm').addEventListener('submit',()=>{
+      if (session) session.before=balance();
+    },true);
+    $('quizForm').addEventListener('submit',()=>{
+      if (!session || session.done.has(quizEntry.key)) return;
+      if (!$('quizAnswer').disabled) {
+        const trait=core?.traitOf?.(quizEntry);
+        hint.textContent=trait?'线索：'+trait.name+' · 查看拼写':'想不起来？查看拼写';
+        hint.hidden=!quizMissed || !answer.hidden;
+        return;
       }
-      invoking=null;
+      hint.hidden=answer.hidden=true;
+      session.done.add(quizEntry.key);
+      if (quizMissed) session.corrected.add(quizEntry.key);
+      session.gold+=balance()-session.before;
+      quizCount();
+      if (!$('quizNext').hidden) $('quizNext').focus();
+    });
+    $('quiz').addEventListener('close',()=>{
+      if (!session) return;
+      const group=session,invoking=group.opener;
+      session=null;
+      count.hidden=hint.hidden=answer.hidden=true;
+      answer.textContent='';
+      if (root.hidden) return;
+      if (group.entries.length>1 || invoking===$('tsFollow')) return recap(group);
+      const key=invoking.dataset.retry;
+      const next=key && [...list.querySelectorAll('[data-retry]')].find(b=>b.dataset.retry===key);
+      (next || (invoking.isConnected && !invoking.disabled ? invoking : $('tsTitle'))).focus({preventScroll:true});
     });
   }
 
@@ -135,29 +223,40 @@
     const summary=node('div','summary');
     const title=node('h3',null,entry.word);
     title.lang=decks[entry.deck].voice;
-    const info=[decks[entry.deck].title];
+    const info=[],source=node('div','source');
+    source.append(node('span',null,decks[entry.deck].title));
+    const kind=elementId(entry),element=elements.find(e=>e.id===kind);
+    if (element) {
+      const tag=node('span','skill',element.name+'系'+element.label);
+      tag.dataset.element=kind;
+      source.append(tag);
+    }
     if (hist(entry).wrong) {
       if (battles(entry)) info.push('战斗 '+battles(entry));
       if (fromSpelling(entry)) info.push('拼写 '+Math.max(1,misses(entry)-battles(entry)));
     } else if (hist(entry).due) {
       info.push(hist(entry).due<=dayKey() ? '已到期' : hist(entry).due.slice(5)+' 复习');
     }
-    summary.append(title,node('div','source',info.join(' · ')));
+    if (info.length) source.append(node('span',null,info.join(' · ')));
+    summary.append(title,source);
     const retry=node('button','retry',hist(entry).wrong?'再练一次':'练拼写');
     retry.type='button';retry.dataset.retry=entry.key;
     retry.setAttribute('aria-label',retry.textContent+'：'+entry.word);
     retry.onclick=()=>launch([entry],retry);
     const detail=node('details','meaning');
     detail.append(node('summary',null,entry.ipa ? '读音与释义' : '查看释义'),node('p',null,(entry.ipa?entry.ipa+' · ':'')+entry.meaning));
+    const trait=core?.traitOf?.(entry);
+    if (trait) detail.append(node('p','trait','词特性 · '+trait.name+'：'+trait.effect));
     el.append(art,summary,retry,detail);
     return el;
   }
   function paint() {
-    const query=fold($('tsFind').value), lang=$('tsLanguage').value;
+    const query=fold($('tsFind').value), lang=$('tsLanguage').value, element=$('tsElement').value;
     const kind=mode==='wrong'?$('tsSource').value:'';
-    const filtered=!!(query||lang||kind);
+    const filtered=!!(query||lang||kind||element);
     const entries=pools[mode].filter(e=>
       (!lang || lang===e.deck) &&
+      (!element || elementId(e)===element) &&
       (!kind || (kind==='battle' ? battles(e)>0 : fromSpelling(e))) &&
       (!query || fold([e.word,e.ipa,e.meaning].join(' ')).includes(query))
     );
@@ -173,8 +272,10 @@
     const total=Math.ceil(entries.length/pageSize);
     page=Math.max(0,Math.min(page,total-1));
     const group=entries.slice(page*pageSize,(page+1)*pageSize);
-    $('tsCount').textContent=(filtered?'匹配 ':'共 ')+entries.length+' 词'+(mode==='wrong'?' · 失误次数多的排在前面':'');
-    $('tsBatch').textContent=group.length?'练这组 · '+group.length:'练这组';
+    $('tsCount').textContent=(filtered?'匹配 ':'共 ')+entries.length+' 词'+(mode==='wrong' && entries.length>1?' · 失误多的排在前面':'');
+    $('tsFocus').hidden=mode!=='wrong'||entries.length<=3;
+    $('tsFocus').onclick=()=>launch(entries.slice(0,3),$('tsFocus'));
+    $('tsBatch').textContent=group.length?'练这页 · '+group.length:'练这页';
     $('tsBatch').disabled=!group.length;
     $('tsBatch').onclick=()=>launch(group,$('tsBatch'));
     $('tsPrev').disabled=page===0;$('tsNext').disabled=page>=total-1;
@@ -198,7 +299,8 @@
     const owned=words.filter(e=>collection.has(e.key));
     pools={
       wrong:owned.filter(e=>hist(e).wrong).sort((a,b)=>misses(b)-misses(a)),
-      due:dueWords(),
+      due:dueWords().sort((a,b)=>Number(!!hist(b).wrong)-Number(!!hist(a).wrong) ||
+        misses(b)-misses(a) || String(hist(a).due||'').localeCompare(String(hist(b).due||''))),
       learning:owned.filter(e=>!learned.has(e.key)),
       learned:owned.filter(e=>learned.has(e.key))
     };
@@ -208,7 +310,8 @@
     }
     const day=today();
     $('tsDate').textContent=dayKey().slice(5).replace('-',' / ')+'   ·   今日计划';
-    const batch=pools.due.slice(0,Math.min(10,Math.max(1,profile.reviewGoal-day.correct.length)));
+    const remaining=profile.reviewGoal-day.correct.length;
+    const batch=pools.due.slice(0,remaining>0?Math.min(10,remaining):5);
     $('tsSubtitle').textContent=batch.length?'待复习 '+pools.due.length+' 词 · 错词优先':
       collection.size?'今天没有到期的词。':'拆包收集第一组词卡。';
     const start=$('tsStart');

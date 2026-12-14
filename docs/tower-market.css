@@ -97,23 +97,50 @@
 #towerMarket #tmOpen {color:#fff;border:1px solid #bab5ea;background:#373562;padding-inline:12px}
 #towerMarket #tmCap {font-size:13px;margin-top:8px;color:#d3d2ea}
 #towerMarket .tm-forge {display:flex;flex-direction:column}
-#towerMarket #tmForgeBody,#towerMarket #tmEmpty {flex:1;display:flex;flex-direction:column;gap:14px}
+#towerMarket #tmForgeBody,#towerMarket #tmEmpty {flex:1;display:flex;flex-direction:column;gap:10px;margin-top:12px}
 #towerMarket #tmEmpty {align-items:flex-start;justify-content:center}
-#towerMarket .tm-pick {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:8px}
-#towerMarket #tmMatches {font-size:13px;margin:12px 0 -8px;color:#57556d}
-#towerMarket .tm-pick > * {width:100%;text-overflow:ellipsis}
-#towerMarket #tmSearch::placeholder {color:#716c76}
-#towerMarket .tm-sample {
-  display:flex;align-items:center;background:linear-gradient(138deg,#e5e0fa,#e3edf2);
-  gap:12px; padding:14px; border-radius:12px; flex:1;
+#towerMarket #tmMigration {color:#225746;font-size:13px;font-weight:650}
+#towerMarket #tmElements {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#towerMarket :is([data-tm-element=strike],[data-tm-element-preview=strike]) {--ink:#912e31;--wash:#ffefe6;--frame:#d8a296}
+#towerMarket :is([data-tm-element=guard],[data-tm-element-preview=guard]) {--ink:#8a5324;--wash:#fff0dd;--frame:#dcb485}
+#towerMarket :is([data-tm-element=boost],[data-tm-element-preview=boost]) {--ink:#765111;--wash:#fff3cd;--frame:#e3c47d}
+#towerMarket :is([data-tm-element=haste],[data-tm-element-preview=haste]) {--ink:#1b634d;--wash:#e3f8ef;--frame:#93c9b9}
+#towerMarket :is([data-tm-element=drain],[data-tm-element-preview=drain]) {--ink:#205593;--wash:#e3f4ff;--frame:#9dc5eb}
+#towerMarket :is([data-tm-element=link],[data-tm-element-preview=link]) {--ink:#723497;--wash:#f1e4fd;--frame:#c59add}
+#towerMarket #tmElements button {
+  display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:2px 7px;
+  color:var(--ink);background:var(--wash);border:1px solid var(--frame);padding:6px 1px;line-height:1.25;
 }
-#towerMarket #tmArt {position:relative;flex:0 0 38%;aspect-ratio:1.25;border-radius:8px;overflow:hidden}
+#towerMarket #tmElements button:disabled {opacity:1;color:#666472;background:#f5f3ef;border-color:#e4e1dc}
+#towerMarket #tmElements button[aria-pressed=true] {
+  color:white;background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--wash);
+}
+#towerMarket #tmElements b {font:800 17px/1.35 serif}
+#towerMarket #tmElements strong {font-size:14px}
+#towerMarket #tmElements small {grid-column:1/-1;font-size:12px;font-weight:550}
+#towerMarket #tmDetail {
+  display:flex;flex-direction:column;justify-content:center;flex:1;
+  background:linear-gradient(135deg,var(--wash),#fffdf8 150%);
+  border:1px solid var(--frame);border-radius:13px;padding:12px 14px;
+}
+#towerMarket #tmElement {color:var(--ink);font-size:18px}
+#towerMarket #tmRank {color:var(--ink);font-size:15px}
+#towerMarket #tmImpact,#towerMarket #tmExtra {font-size:13px;color:var(--ink)}
+#towerMarket .tm-sample {display:flex;align-items:center;gap:12px;padding:9px 0}
+#towerMarket #tmArt {position:relative;flex:0 0 30%;max-width:90px;aspect-ratio:1.35;border-radius:8px;overflow:hidden}
 #towerMarket .tm-info {min-width:0}
-#towerMarket #tmWord {font:700 clamp(18px,2.2vw,28px)/1.13 Georgia,serif;overflow-wrap:anywhere}
-#towerMarket #tmGloss {overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;
-  -webkit-line-clamp:2;-webkit-box-orient:vertical;color:#464461;font-size:13px;line-height:1.5;margin:5px 0}
-#towerMarket #tmRank {font-size:13px;color:#4d3595;font-weight:750}
-#towerMarket #tmEffect {color:#303146;font-weight:600}
+#towerMarket #tmWord {font:700 clamp(19px,2.2vw,28px)/1.18 Georgia,serif;overflow-wrap:anywhere}
+#towerMarket #tmGloss {font-size:12px;line-height:1.5;color:#585368}
+#towerMarket #tmSense {font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#towerMarket #tmEffect {display:flex;background:#fffdf8de;border-radius:8px;padding:6px 0}
+#towerMarket #tmEffect:empty {display:none}
+#towerMarket #tmEffect span {flex:1;line-height:1.5;font-size:12px;text-align:center;color:var(--tm-grey)}
+#towerMarket #tmEffect span+span {border-left:1px solid var(--tm-line)}
+#towerMarket #tmEffect b {display:block;color:var(--ink);font-size:15px}
+#towerMarket #tmExtra {margin-top:6px}
+#towerMarket .tm-plan {margin:-7px 0}
+#towerMarket #tmBudget {font-size:13px;padding:4px 0}
+#towerMarket #tmElementPack {color:var(--tm-blue);background:transparent;font-size:13px;padding-inline:3px;white-space:nowrap}
 #towerMarket .tm-shelf {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--tm-gap);margin-top:12px}
 #towerMarket .tm-item {
   display:grid;align-items:center;gap:12px;
@@ -131,8 +158,10 @@
 #towerMarket .tm-stock p {width:100%;font-size:13px}
 #towerMarket #tmReceipt {text-align:center;color:#323090;font-size:14px}
 #towerMarket #tmReceipt:not(:empty) {margin-top:10px}
+@media(min-width:911px) {
+  #towerMarket .tm-stalls:has(#tmForgeBody:not([hidden])) .tm-foil {transform:rotate(-10deg) scale(1.38)}
+}
 @media(max-width:910px){
-  #towerMarket .tm-pick {grid-template-columns:minmax(0,1fr)}
   #towerMarket .tm-item {grid-template-columns:40px minmax(0,1fr); gap:9px}
   #towerMarket .tm-sky {height:160px}
   #towerMarket .tm-sale #tmOpen {flex-basis:100%}
@@ -141,18 +170,19 @@
   #towerMarket .tm-stalls,#towerMarket .tm-shelf {grid-template-columns:minmax(0,1fr)}
   #towerMarket .tm-sky {height:121px;width:100%;max-width:360px;margin:0 auto 16px}
   #towerMarket .tm-foil {transform:scale(.87) rotate(-10deg);margin:-8px 0}
-  #towerMarket .tm-pick {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
   #towerMarket .tm-item {grid-template-columns:46px minmax(0,1fr) auto}
   #towerMarket .tm-item button {grid-column:auto;padding-inline:10px}
   #towerMarket .tm-stock h3 {font-size:16px}
   #towerMarket .tm-stock p {font-size:12px}
-  #towerMarket #tmArt {max-width:136px}
 }
 @media(max-width:370px){
-  #towerMarket .tm-pick {grid-template-columns:minmax(0,1fr)}
   #towerMarket .tm-item {grid-template-columns:35px minmax(0,1fr) minmax(76px,30%);gap:7px}
   #towerMarket .tm-item button {font-size:13px; padding:6px}
-  #towerMarket .tm-sample {padding:10px;gap:9px}
+  #towerMarket #tmDetail {padding:10px}
+  #towerMarket #tmElements {gap:5px}
+  #towerMarket #tmElements button {column-gap:4px}
+  #towerMarket #tmEffect b {font-size:14px}
+  #towerMarket #tmContinue {font-size:13px}
 }
 
 /* Shelf markers, standard pack and the legacy collections. */
@@ -261,7 +291,7 @@
 #towerMarket .tm-forge-head,#towerMarket .tm-forge-actions {
   display:flex;align-items:center;justify-content:space-between;gap:8px;
 }
-#towerMarket #tmForgeGold {color:#785601;font-size:14px}
+#towerMarket :is(#tmForgeGold,#tmSupplyGold) {color:#785601;font-size:14px;letter-spacing:0}
 #towerMarket #tmLevel {flex:1;padding-inline:8px}
 #towerMarket #tmContinue {color:#39339b;background:#eceafc;padding-inline:12px}
 #towerMarket #tmConfirmed {

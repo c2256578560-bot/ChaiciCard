@@ -83,7 +83,8 @@ function buildCard(entry, review = true) {
   card.append(top, art, title, ipa, meaning, rank);
   const core=window.ChaiciBattleCore;
   const combo=window.ChaiciTowerCombos;
-  const skill=core?.preview(entry, Number(profile.towerLevels?.[entry.key]) || 0);
+  const element=core?.elements?.find(e=>e.id===core?.elementOf(entry));
+  const skill=core?.preview(entry, Number(profile.towerElementLevels?.[element?.id]) || 0);
   if(skill) {
     const tile=document.createElement('div');
     const categories={strike:'⚔',guard:'◈',drain:'✚',boost:'✦',haste:'ϟ',link:'✧'};
@@ -91,10 +92,11 @@ function buildCard(entry, review = true) {
     tile.dataset.kind=skill.kind;
     const badge=document.createElement('b');
     const pos=combo?.posLabel(entry);
-    badge.textContent=[categories[skill.kind]||'✦',pos||'未标注',skill.label+(skill.level?' +'+skill.level:'')].filter(Boolean).join(' · ');
+    badge.textContent=[categories[skill.kind]||'✦',element?element.name+'元素'+(skill.level?' +'+skill.level:''):'',pos||'未标注',skill.label].filter(Boolean).join(' · ');
     const effect=document.createElement('span');
     effect.textContent=[skill.cost+' 能量',skill.damage?skill.damage+' 伤害':'',skill.block?skill.block+' 护盾':'',skill.heal?skill.heal+' 回复':'',skill.boost?'强化下张伤害':'',skill.refund?'回充能量':''].filter(Boolean).join(' · ');
     tile.append(badge,effect);
+    if(skill.trait){const trait=document.createElement('span');trait.className='word-trait';trait.textContent='词特性 · '+skill.trait.name+'：'+skill.trait.effect;tile.append(trait);}
     meaning.after(tile);
   }
   if ('speechSynthesis' in window) {
@@ -267,15 +269,18 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     if(next.enemy.elite)add('elite',1);
     if(next.phase==='complete')add('wins',1);
   }
-  if(previous?.phase==='question' && next?.lastAnswer && next.lastAnswer.correct===false) {
-    const key=next.lastAnswer.key;
+  if(previous?.phase==='question' && next?.lastAnswer) {
+    const {key,correct}=next.lastAnswer;
     if(collection.has(key)) {
       const history=fresh.history[key] ||= {};
-      history.wrong=true;
-      history.misses=(history.misses||0)+1;
-      history.battleMisses=(history.battleMisses||0)+1;
-      history.due=dayKey();
-      history.streak=0;
+      window.ChaiciRecallWeights.record(history,correct);
+      if(!correct){
+        history.wrong=true;
+        history.misses=(history.misses||0)+1;
+        history.battleMisses=(history.battleMisses||0)+1;
+        history.due=dayKey();
+        history.streak=0;
+      }
     }
   }
   fresh.towerRun=next;
@@ -297,10 +302,16 @@ battleUI = window.ChaiciBattle.mount({
   root: $('battle'),
   getFirstKeys: () => draw.length ? draw.map(entry => entry.key) : (profile.lastReceipt || []),
   getLevels: () => profile.towerLevels || {},
+  getElementLevels: () => readProfile().towerElementLevels || {},
+  getRecallWeights: () => {
+    const history=readProfile().history, now=Date.now(), recall=window.ChaiciRecallWeights;
+    return Object.fromEntries([...collection].map(key=>[key,recall.weight(key,{history,now})]));
+  },
   getItems: () => profile.towerItems || {},
   loadRun: readTowerRun,
   saveRun: saveTowerRun,
   goMarket: () => { $('marketNav').click(); window.ChaiciTowerMarket?.focusForge?.(); },
+  goElementPack: id => openElementPack(id),
   getEntries: () => {
     const fresh = draw.filter(entry => collection.has(entry.key));
     const keys = new Set(fresh.map(entry => entry.key));
@@ -323,6 +334,6 @@ $('albumNav').addEventListener('click', () => {
   renderAlbum();
   show('album');
 });
-$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 50 包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。';
+$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 50 包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。元素包只出所选语种和元素，优先补错词；其余按复习间隔加权随机。';
 refreshCount();
 

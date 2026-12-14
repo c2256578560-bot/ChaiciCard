@@ -4,7 +4,7 @@ import os
 from smoke import launch, local_page, width, sync_playwright
 
 def run(browser,url,w):
-    ctx=browser.new_context(viewport={'width':w,'height':930},has_touch=w<800,is_mobile=w<800,locale='zh-CN',reduced_motion='reduce')
+    ctx=browser.new_context(viewport={'width':w,'height':640 if w==320 else 930},has_touch=w<800,is_mobile=w<800,locale='zh-CN',reduced_motion='reduce')
     pg=ctx.new_page()
     errors=[]
     pg.on('pageerror',lambda e:errors.append(e))
@@ -20,11 +20,19 @@ def run(browser,url,w):
     shot('empty')
     pg.click('#album .ta-empty button')
     assert pg.is_visible('#home')
+    pg.evaluate("localStorage.setItem(storageKey,JSON.stringify(['read']))")
+    pg.reload()
+    pg.click('#albumNav')
+    pg.click('#albumCards [data-key=read] .ta-pair-open')
+    assert not pg.locator('.ta-row').count()
+    pg.click('.ta-dialog .ta-draft')
+    assert pg.is_visible('#home') and pg.input_value('#elementPackSelect')=='strike'
+    assert pg.evaluate("collection.size")==1
     pg.evaluate("""() => {
         localStorage.setItem(storageKey, JSON.stringify(['read','learn','books','english','good','bad','ja/水','es/agua','fr/eau']));
         localStorage.setItem(learnedKey, JSON.stringify(['learn']));
         profile.history.read={wrong:true,misses:1};
-        profile.towerLevels={read:2};save();
+        profile.towerElementLevels={strike:2};save();
     }""")
     pg.reload()
     pg.click('#albumNav')
@@ -47,7 +55,13 @@ def run(browser,url,w):
     assert pg.locator('#albumCards h2').all_text_contents()==['learn']
     pg.click('#albumReset')
     pg.select_option('#albumSort','level')
-    assert pg.locator('#albumCards h2').first.inner_text()=='read'
+    assert set(pg.locator('#albumCards h2').all_text_contents()[:2])=={'read','learn'}
+    pg.fill('#albumSearch','火元素')
+    assert set(pg.locator('#albumCards h2').all_text_contents())=={'read','learn'}
+    assert all('+2' in text for text in pg.locator('#albumCards .word-skill b').all_text_contents())
+    pg.fill('#albumSearch','oo 双生')
+    assert set(pg.locator('#albumCards h2').all_text_contents())=={'books','good'}
+    pg.fill('#albumSearch','read')
     pg.click('#albumCards [data-key=read] .ta-details')
     assert pg.is_visible('#spotlight[open]')
     pg.keyboard.press('Escape')
@@ -56,14 +70,35 @@ def run(browser,url,w):
     pg.wait_for_selector('#albumCards [data-key=read] .practice:has-text("再练")')
     pg.click('#albumCards [data-key=read] .ta-pair-open')
     assert '研习共鸣' in pg.locator('.ta-dialog').inner_text()
+    assert '火 · 突击 +2' in pg.inner_text('.ta-identity')
+    assert 'read → books' in pg.inner_text('.ta-row[data-partner=books]')
+    assert pg.eval_on_selector('.ta-dialog','d=>d.scrollWidth<=d.clientWidth+1')
     if w>390:
         assert 0 < pg.locator('.ta-mini svg').first.bounding_box()['width'] < 60
     width(pg,'partner picker');shot('pair')
-    pg.click('.ta-dialog .ta-row:first-child button')
+    pg.select_option('.ta-affinity','guard')
+    assert pg.locator('.ta-row').count()==1
+    pg.fill('.ta-lookup','研习共鸣')
+    assert pg.locator('.ta-row').count()==0
+    pg.click('.ta-options button')
+    assert pg.locator('.ta-row').count()==2
+    pg.click('.ta-close')
+    assert pg.input_value('#albumSearch')=='read'
+    pg.fill('#albumSearch','books')
+    pg.click('#albumCards [data-key=books] .ta-pair-open')
+    pg.fill('.ta-lookup','read')
+    row=pg.locator('.ta-row[data-partner=read]')
+    assert 'read → books' in row.inner_text() and '搭配共鸣' in row.inner_text()
+    row.locator('.ta-draft').click()
     assert pg.is_visible('#battle')
-    assert '组合已排进首手' in pg.inner_text('#battle')
-    selected=pg.locator('#battle [data-first=true]').all_text_contents()
-    assert selected[0].startswith('read') and selected[1].startswith('learn'),selected
+    assert '推荐元素' in pg.inner_text('#battle')
+    selected=pg.locator('#battle [data-battle-action=toggle][aria-pressed=true]').evaluate_all('bs=>bs.map(b=>b.dataset.element)')
+    assert set(selected)=={'strike','guard'},selected
+    assert not pg.locator('#battle [data-first]').count()
+    pg.click('#battle [data-battle-action=start]')
+    run=pg.evaluate('readProfile().towerRun')
+    assert run['phase']=='turn' and set(run['elements'])==set(selected)
+    assert all(c['kind'] in selected for c in run['hand'])
     pg.evaluate('''() => localStorage.setItem(storageKey,JSON.stringify(words.map(w=>w.key)))''')
     pg.reload()
     pg.click('#albumNav')
@@ -71,6 +106,29 @@ def run(browser,url,w):
     width(pg,'full album');shot('all')
     pg.fill('#albumSearch','read')
     assert pg.locator('#albumCards h2').first.inner_text()=='read'
+    pg.click('#albumCards [data-key=read] .ta-pair-open')
+    assert pg.locator('.ta-row').count()==5
+    assert pg.eval_on_selector('.ta-dialog','d=>d.scrollWidth<=d.clientWidth+1')
+    assert '1 /' in pg.inner_text('.ta-status')
+    shot('full-pairs')
+    pg.select_option('.ta-affinity','floor')
+    on_floor=pg.locator('.ta-row').evaluate_all('rows=>rows.map(row=>row.dataset.partner)')
+    assert {'books','learn'}<=set(on_floor)<={e['key'] for e in run['entries']}
+    pg.select_option('.ta-affinity','')
+    pg.click('.ta-next')
+    assert '2 /' in pg.inner_text('.ta-status')
+    pg.click('.ta-next')
+    later=pg.locator('.ta-row').first.get_attribute('data-partner')
+    pg.fill('.ta-lookup',pg.evaluate('key=>byKey.get(key).word',later))
+    assert pg.locator('.ta-row').first.get_attribute('data-partner')==later
+    pg.fill('.ta-lookup','learn')
+    pg.click('.ta-row[data-partner=learn] .ta-draft')
+    assert '推荐元素' in pg.inner_text('#battle')
+    assert pg.locator('#battle [data-battle-action=toggle][aria-pressed=true]').count()==1
+    assert pg.evaluate('readProfile().towerRun')==run
+    pg.click('#battle [data-battle-action=cancel]')
+    assert pg.evaluate('readProfile().towerRun')==run
+    pg.click('#albumNav')
     pg.click('#albumReset')
     pg.click('#albumNext')
     assert '2 / 55' in pg.inner_text('#albumPage')
