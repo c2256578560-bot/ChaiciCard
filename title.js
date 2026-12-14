@@ -28,7 +28,8 @@
   page(`<div class="sigil">✦　单 词 塔　✦</div><h1>词界回响</h1>
    <div class="roman">ECHOES OF WORDS</div>
    <button id="newGame" class="gold">开始游戏</button><button id="loadGame">读取存档</button>
-   <div class="twins"><button id="prefs">设置</button><button id="trophies">成就</button></div>`,'front');
+   <div class="twins"><button id="prefs">设置</button><button id="trophies">成就</button></div>
+   <a class="title-guide" href="./guide/">官网与攻略 ↗</a>`,'front');
   $('newGame').onclick=()=>choose();
   $('loadGame').onclick=load;
   $('prefs').onclick=settings;
@@ -101,4 +102,11 @@
  }
  document.querySelector('.brand').onclick=e=>{e.preventDefault();menu()};
  menu();
+ const entry=new URLSearchParams(location.search).get('open');
+ if(entry==='new'||entry==='load'){
+  const next=new URL(location.href);
+  next.searchParams.delete('open');
+  history.replaceState(null,'',next.href);
+  if(entry==='new')choose();else load();
+ }
 })();

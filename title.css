@@ -39,3 +39,5 @@ body.atTitle{overflow:hidden;background:#0b1025}
 }
 body.quiet *,body.quiet *:before,body.quiet *:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){#titleScreen *{transition:none!important}}
+
+#titleBody .title-guide{display:inline-block;color:#eecca0;text-decoration:underline;text-underline-offset:.25em;margin-top:.72rem;font-size:.82rem;padding:.4rem .1rem}#titleBody .title-guide:focus-visible{outline:2px solid #eed3a4;outline-offset:.25rem}
