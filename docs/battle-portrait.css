@@ -3,12 +3,6 @@
   body[data-view=battle]:not(.atTitle):has(#battle:is([data-combat=turn],[data-combat=question])){
     --battle-dock:calc(47px + env(safe-area-inset-bottom,0px));
   }
-  body[data-view=battle]:not(.atTitle):has(#battle:is([data-combat=turn],[data-combat=question])) > #dock{
-    padding-block:0 env(safe-area-inset-bottom,0px);
-  }
-  body[data-view=battle]:not(.atTitle):has(#battle:is([data-combat=turn],[data-combat=question])) > #dock button{
-    display:flex;align-items:center;justify-content:center;gap:5px;
-  }
   #battle.ccq[data-combat]:is([data-combat=turn],[data-combat=question]){
     --sprite-height:clamp(63px, calc(48dvh - 222px), 180px);
     --battle-gap:5px;

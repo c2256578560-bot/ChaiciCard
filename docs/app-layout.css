@@ -47,24 +47,25 @@ header nav button { white-space:nowrap; }
   header .bar nav { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(61px,1.52fr) repeat(3,minmax(0,1fr)); }
 }
 
-/* A dedicated entrance for the tower, while the word lab keeps its paper palette. */
-body[data-view=battle] header {
+/* One game frame for tower, packs, study, profile and their secondary views. */
+body[data-view] > header {
   background:#1c1530;
   border-color:#372949;
   color:#fff0df;
 }
-body[data-view=battle] header .brand{color:#fff0df}
-body[data-view=battle] header .brand>span{background:#f2ca81;color:#2b1b3c}
-body[data-view=battle] header .brand small,
-body[data-view=battle] header nav button{color:#d5c5e9}
-body[data-view=battle] header nav button[aria-current]{
+body[data-view] > header .brand{color:#fff0df}
+body[data-view] > header .brand>span{background:#f2ca81;color:#2b1b3c}
+body[data-view] > header .brand small,
+body[data-view] > header nav button{color:#d5c5e9}
+body[data-view] > header nav button[aria-current]{
   background:#48335e;
   border-color:#6a4b7c;
   color:#fff2d9;
 }
-body[data-view=battle] header nav button:hover{color:#fff2d9;background:#392a51}
-body[data-view=battle] header .utility-bar #wallet{color:#f8dba3}
-body[data-view=battle] header nav #navCount{color:#f2ca81}
-body[data-view=battle] header .utility-bar .sound-toggle{border-color:#635072;color:#e4d3f2}
-body[data-view=battle] header button:focus-visible, body[data-view=battle] header a:focus-visible{outline-color:#f8dba3}
+body[data-view] > header nav button:hover{color:#fff2d9;background:#392a51}
+body[data-view] > header .utility-bar #wallet{color:#f8dba3}
+body[data-view] > header nav #navCount{color:#f2ca81}
+body[data-view] > header .utility-bar .sound-toggle{border-color:#635072;color:#e4d3f2}
+body[data-view] > header .sound-toggle:hover{background:#392a51;color:#fff2d9}
+body[data-view] > header button:focus-visible, body[data-view] > header a:focus-visible{outline-color:#f8dba3}
 @media(max-width:700px){header .bar nav button{min-height:44px}}

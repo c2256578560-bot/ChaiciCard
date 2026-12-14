@@ -1,17 +1,16 @@
 :root{--dock:calc(72px + env(safe-area-inset-bottom,0px))}
 html{scroll-padding-bottom:var(--dock)}
 body{padding-bottom:var(--dock)}
-body header .bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:8px 15px}
+body header .bar{min-height:52px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:8px 15px}
 body header .bar #branches{display:flex;justify-content:center;gap:6px;flex:1}
 body header .bar #branches button{width:auto;min-height:36px;padding:6px 13px;border-radius:25px;font-size:13px;font-weight:650}
 #branches button[hidden]{display:none!important}
-#dock{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:0;display:flex;width:min(100%,540px);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 25px #23164612;border:1px solid #35274f15;background:#fffdf9;border-radius:24px 24px 0 0}
-#dock button{background:none;display:grid;justify-items:center;gap:2px;border:0;font-size:12px;line-height:1.2;font-weight:650;padding:5px 0;color:#756e83;width:33.33%;min-height:52px;border-radius:18px}
+#dock{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:0;display:flex;width:min(100%,540px);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 25px #23164612;border:1px solid #524162;background:#241b38;border-radius:24px 24px 0 0}
+#dock button{background:none;display:grid;justify-items:center;gap:2px;border:0;font-size:12px;line-height:1.2;font-weight:650;padding:5px 0;color:#c4b9d6;width:25%;min-height:52px;border-radius:18px}
 #dock svg{width:23px;height:23px}
-#dock .here{color:#4a37bf;background:#f0ecff}
-[data-view=battle] #dock{background:#241b38;border-color:#524162}
-[data-view=battle] #dock button{color:#c4b9d6}
-[data-view=battle] #dock .here{background:#403051;color:#ffdb95}
+#dock .here{background:#403051;color:#ffdb95}
+#dock button:focus-visible{outline:2px solid #ffdb95;outline-offset:-3px}
+#dock svg, header .sound-toggle svg{stroke:currentColor;color:inherit}
 .read-nav{bottom:var(--dock)}
 #toast{bottom:calc(var(--dock) + 12px)}
 @media(max-width:650px){
@@ -19,7 +18,51 @@ body header .bar #branches button{width:auto;min-height:36px;padding:6px 13px;bo
  body header .bar .brand small{display:none}
  body header .bar #branches button{flex:1;max-width:200px}
 }
-body[data-view=home]{background:radial-gradient(ellipse at 50% 38%,#e0dafe 0%,#f6f2ff 42%,#fbf9f4 82%);color:#251c48}
+/* The dock is shared even while the arena remains mounted offscreen.
+   The battle's viewport lock and sentence focus stay in battle-mobile.css. */
+@media(max-width:820px){
+  :root{--dock:calc(57px + env(safe-area-inset-bottom,0px))}
+  body[data-view] > #dock{
+    border-radius:14px 14px 0 0;padding-block:4px calc(4px + env(safe-area-inset-bottom,0px));
+  }
+  body[data-view] #dock button{min-height:45px}
+  body[data-view] #dock svg{width:19px;height:19px}
+  body[data-view] header .bar{
+    max-width:820px;flex-wrap:nowrap;gap:4px;padding:0 7px;min-height:45px;
+  }
+  body[data-view] header .bar #branches{
+    flex:1 1 auto;order:0;gap:3px;justify-content:center;
+  }
+  body[data-view] header .bar :is(.brand,#branches button,.sound-toggle){
+    min-height:44px;
+  }
+  body[data-view] header .bar :is(.brand small,.utility-bar #wallet:empty){display:none}
+  body[data-view] header .bar .brand{
+    display:inline-flex;gap:4px;align-items:center;flex:none;font-size:13px;white-space:nowrap;
+  }
+  body[data-view] header .bar .brand > span{width:25px;height:25px}
+  body[data-view] header .bar #branches button{
+    min-width:44px;flex:0 1 auto;padding-inline:5px;font-size:12px;
+  }
+  body[data-view] header .utility-bar{gap:5px;font-size:12px}
+  body[data-view] header .utility-bar .sound-toggle{
+    min-width:44px;background:none;border-color:transparent;
+  }
+}
+@media(max-width:820px) and (orientation:portrait){
+  :root{--dock:calc(47px + env(safe-area-inset-bottom,0px))}
+  body[data-view] > #dock{
+    padding-block:0 env(safe-area-inset-bottom,0px);
+  }
+  body[data-view] > #dock button{
+    display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+}
+@media(max-width:365px){
+  body[data-view] header .bar #branches #heroNav{font-size:0}
+  body[data-view] header .bar #heroNav::before{content:'试招';font-size:12px}
+}
+
 body #home{padding:12px 14px;gap:6px;min-height:0;justify-content:flex-start}
 #home .intro .kicker{font-weight:800;font-size:17px;letter-spacing:.02em;color:#332756}
 #home #stage{min-height:0;height:clamp(286px,45svh,430px);width:100%;max-width:490px}
@@ -128,3 +171,66 @@ footer{justify-content:center}
 #careers #demoSpell{color:#765124;background:#ffe9b6;padding:7px}
 #careers .try select{padding:5px;min-width:54px}
 @media(max-width:355px){#careers .try{gap:4px}#careers .try :is(select,button){font-size:12px;padding:4px}}
+
+/* The tower's ivory card faces and plum actions also frame the three desks.
+   Do not recolor illustrated cards, pack skins, or player/monster status art. */
+body[data-view]{
+  --desk-paper:#fffdf9;--desk-rule:#ded8e9;--desk-ink:#211f3b;
+  --desk-action:#3e316f;--desk-glow:#fff4dc;--desk-gold:#ffdb95;
+  --desk-radius:21px;
+}
+body #home .open-actions, #study .plan, #study #mistakes, body #personal .ph-panel{
+  background:var(--desk-paper);border-color:var(--desk-rule);color:var(--desk-ink);
+  box-shadow:0 5px 24px #2c1e4f0c;
+}
+body #home .open-actions, #study #mistakes, body #personal :is(.ph-banner,.ph-panel){
+  border-radius:var(--desk-radius);
+}
+#study .club-head{border-radius:var(--desk-radius) var(--desk-radius) 0 0}
+#study .plan{border-radius:0 0 var(--desk-radius) var(--desk-radius)}
+body #personal #phTrain, #study :is(#tsBatch,#tsFollow,#planForm button,.ts-retry):enabled, #result .primary:enabled{
+  background:var(--desk-action);color:var(--desk-glow);border-radius:9px;
+  box-shadow:none;min-height:44px;
+}
+#study .ts-tab[aria-pressed=true]{background:var(--desk-action);border-color:var(--desk-action)}
+#study .ts-tab[aria-pressed=true] :is(svg,strong){color:var(--desk-gold)}
+body #personal #phTry, #study #tsStart{
+  color:#332142;background:linear-gradient(112deg,#ffe4a4,#ffce84);
+  border-radius:9px;min-height:44px;text-shadow:none;
+}
+#home #stage{
+  border-radius:var(--desk-radius);
+  background:radial-gradient(ellipse at 50% 47%,#917ccc80,transparent 72%),
+    linear-gradient(#201d4ec9,#4e41859c 55%,#272344d4),url(art/lore-tower.svg) center/cover;
+  box-shadow:inset 0 0 0 1px #39275730;
+}
+#home #stage::after{
+  border-color:#ffda998c;
+  background:radial-gradient(ellipse at 50% 50%,#ffdc9d42,transparent 70%);
+}
+body #home .open-actions .mix-choice{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  color:var(--desk-action);font-size:13px;min-height:36px;
+}
+#home #mixPhrases{margin:0;accent-color:var(--desk-action)}
+body #home .open-actions select{
+  background:#f5f0f6;color:var(--desk-ink);border:1px solid var(--desk-rule);
+}
+body #home .open-actions #shinyToggle[aria-pressed=false]{
+  background:#fff4db;border-color:#e4cf9a;color:#805117;
+}
+#home #shinyToggle::before{color:#925310}
+@media(max-width:820px){
+  body[data-view]{--desk-radius:13px}
+  body #home, #study, body #personal{
+    max-width:650px;margin-inline:auto;padding:6px 6px 16px;
+  }
+  body #home #stage,body #home .open-actions{max-width:100%}
+  body #home .open-actions{padding:10px 12px 6px;gap:6px 9px}
+  body #home #stage{height:calc(var(--pack-h) + 48px)}
+  #home .intro .kicker{font-size:15px}
+  body #personal .ph-split{gap:7px;margin-top:7px}
+  #study #studyTiles{margin-bottom:7px}
+  #study .plan{margin-bottom:7px}
+  #study .ts-tab{border-radius:10px}
+}
