@@ -1,13 +1,13 @@
 /* First-light: readable card faces, optional full labels and a three-step battle. */
-.ccq[data-portrait="0"] {--lesson-portrait:url('art/job0.webp');--lesson-ink:#6546ab;--lesson-glow:#dcc8fb}
-.ccq[data-portrait="1"] {--lesson-portrait:url('art/job1.webp');--lesson-ink:#11646d;--lesson-glow:#9eebe0}
-.ccq[data-portrait="2"] {--lesson-portrait:url('art/job2.webp');--lesson-ink:#8e4435;--lesson-glow:#ffdf9c}
+.ccq[data-portrait="0"] {--lesson-emblem:"▤";--lesson-ink:#6546ab;--lesson-glow:#dcc8fb}
+.ccq[data-portrait="1"] {--lesson-emblem:"✧";--lesson-ink:#11646d;--lesson-glow:#9eebe0}
+.ccq[data-portrait="2"] {--lesson-emblem:"⬡";--lesson-ink:#8e4435;--lesson-glow:#ffdf9c}
 .ccq[data-portrait] .ccq-player .ccq-name {
   display:inline-flex;align-items:center;gap:7px;min-width:0;color:var(--lesson-ink);
 }
 .ccq[data-portrait] .ccq-player .ccq-name:before {
-  content:"";display:block;border-radius:50%;width:31px;height:31px;flex:none;
-  background:var(--lesson-portrait) 50% 22%/145% auto no-repeat;
+  content:var(--lesson-emblem);display:grid;place-items:center;border-radius:50%;width:31px;height:31px;flex:none;font-size:16px;line-height:1;
+  background:var(--lesson-glow);
   box-shadow:0 0 0 1px var(--lesson-glow),0 0 0 2px var(--lesson-ink);
 }
 .ccq[data-portrait] .ccq-field .heroRig:before {
