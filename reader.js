@@ -15,7 +15,7 @@ function fullCard(entry,practice=true){
   line('b',kind);
   line('p',info);
   if(example && translation){
-    line('b','例句');
+    line('b',entry.deck==='cet6' && !/[.!?]['"’”]?$/.test(example.trim()) ? '用法示例' : '例句');
     line('div',example).lang=decks[entry.deck].voice;
     line('p',translation);
   }
