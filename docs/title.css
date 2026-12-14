@@ -132,3 +132,73 @@ body.quiet *,body.quiet *:before,body.quiet *:after{animation-duration:.001ms!im
  #titleScreen.front #titleBody button{min-height:44px;font-size:15px;padding:6px 4px}
  #titleScreen.front #titleBody .title-guide{margin-top:0;padding:5px 0}
 }
+
+/* 无尽之塔 · front screen only */
+#titleScreen .echo-scene,#titleScreen.front .painting{display:none}
+#titleScreen.front{background:#05101e;--paper:#fff2d1;--gilt:#f7d194}
+#titleScreen.front .echo-scene{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.echo-world{position:absolute;top:0;left:50%;translate:-50% 0;width:max(100%,56.3vh);width:max(100%,56.3dvh);aspect-ratio:941/1672;transform-origin:50% 38%;animation:echo-breathe 23s ease-in-out infinite alternate}
+.echo-world img,.echo-scene:after,.embers{position:absolute;inset:0;width:100%;height:100%}
+.echo-scene:after{content:"";background:linear-gradient(180deg,transparent 40%,rgba(3,10,22,.15) 50%,rgba(3,10,22,.81) 69%,rgba(3,10,22,.28) 88%,#03091599)}
+.echo-world i{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;mix-blend-mode:screen}
+.echo-world .rift{left:65%;top:8.3%;width:26%;background:radial-gradient(#fff9ce,#ffad4799 9%,#ffb03733 32%,transparent 70%);animation:echo-flare 5s infinite ease-in-out}
+.rift:before,.rift:after{content:"";position:absolute;top:50%;left:-28%;width:156%;height:2px;background:linear-gradient(90deg,transparent,#fff4ba,transparent);filter:drop-shadow(0 0 5px #ffc451)}
+.rift:after{transform:rotate(90deg) scaleX(.62)}
+.echo-world .folio{left:43%;top:34.6%;width:32%;background:radial-gradient(ellipse,#fff9badd 1%,#ffaa3399 22%,transparent 68%);animation:echo-flare 3.8s -2s ease-in-out infinite}
+.embers{z-index:1}
+.embers i{position:absolute;width:var(--size);height:var(--size);opacity:0;border-radius:50%;background:#fffad7;box-shadow:0 0 4px 1px #ffbc45,0 0 11px 2px #ffa83a88;animation:echo-drift linear infinite}
+.embers i:nth-child(7n+1){border-radius:0;clip-path:polygon(50% 0,65% 36%,100% 50%,65% 64%,50% 100%,34% 64%,0 50%,34% 36%)}
+@keyframes echo-drift{
+ 0%{transform:translate(0,0) scale(.4);opacity:0}
+ 20%,68%{opacity:.88}
+ 45%{transform:translate(var(--drift),-8vh) scale(1);opacity:.35}
+ 100%{transform:translate(0,-20vh) scale(.7);opacity:0}
+}
+@keyframes echo-breathe{to{transform:scale(1.035)}}
+@keyframes echo-flare{0%,100%{opacity:.28;scale:.94}50%{opacity:.9;scale:1.07}}
+@keyframes echo-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+#titleScreen.front #titleBody{
+ max-width:490px;align-items:center;gap:0;padding:0 10px max(3.3svh,env(safe-area-inset-bottom));
+ font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;text-shadow:0 2px 12px #020815;
+ animation:echo-arrive 1s ease-out both
+}
+#titleScreen.front #titleBody .sigil{display:flex;align-items:center;gap:11px;color:var(--gilt);font-size:12px;font-weight:500;letter-spacing:.48em;margin-bottom:5px;text-indent:.48em}
+.front .sigil:before,.front .sigil:after{content:"";width:46px;height:1px;background:linear-gradient(90deg,transparent,#e7bc78)}
+.front .sigil:after{transform:rotate(180deg)}
+#titleScreen.front #titleBody h1{
+ font:700 min(13.6vw,7.2svh,68px)/1.22 "Songti SC","STSong","Noto Serif CJK SC",serif;
+ letter-spacing:.12em;text-indent:.12em;white-space:nowrap;color:var(--paper);text-shadow:0 2px 12px #010918,0 0 26px #e6a35a55
+}
+#titleScreen.front #titleBody .roman{margin:5px 0 clamp(12px,3.5svh,38px);font:normal clamp(10px,2.6vw,13px)/1.5 Georgia,serif;letter-spacing:.39em;text-indent:.39em;color:var(--gilt)}
+#titleScreen.front #titleBody :is(button,.title-guide){
+ margin:0;display:flex;align-items:center;justify-content:center;padding:0 6px;min-height:44px;
+ background:none;box-shadow:none;border:0;border-radius:0;text-decoration:none;color:#eee4d3;
+ font:400 12px/1.4 system-ui;letter-spacing:.06em;text-shadow:0 2px 6px #000;white-space:nowrap;transition:color .25s,transform .25s
+}
+#titleScreen.front #titleBody #newGame{width:min(76vw,270px);position:relative;gap:15px;min-height:48px;font:600 19px/1.35 "Songti SC","STSong",serif;color:var(--paper);letter-spacing:.29em;text-indent:.29em;background:radial-gradient(ellipse,#ffbe5b25,transparent 70%);text-shadow:0 0 14px #f3b164aa}
+#newGame:before,#newGame:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#e8bf7f)}
+#newGame:after{transform:rotate(180deg)}
+#newGame span{position:relative}
+#newGame span:before,#newGame span:after{content:"";width:6px;height:6px;position:absolute;top:calc(50% - 3px);left:-18px;transform:rotate(45deg);background:#ffe4a6;box-shadow:0 0 8px #ffc265}
+#newGame span:after{right:-18px;left:auto}
+.echo-links{display:flex;align-items:center;justify-content:space-evenly;width:min(96%,350px);margin-top:clamp(9px,2.4svh,25px)}
+#titleScreen.front #titleBody .echo-links :is(a,button){flex-direction:column;gap:5px;min-width:54px}
+.echo-links svg{width:19px;height:19px;color:var(--gilt)}
+#titleScreen.front #titleBody :is(button,a):is(:hover,:focus-visible){color:#fff7cc;transform:translateY(-2px);filter:drop-shadow(0 0 6px #ffc3609c)}
+#titleScreen.front #titleBody :is(button,a):focus-visible{outline:1px solid var(--gilt);outline-offset:2px}
+#titleScreen.front #titleBody :is(button,a):active{transform:scale(.95)}
+@media(min-aspect-ratio:1/1){
+ .echo-world{width:min(77vw,115dvh);left:0;translate:0 0}
+ .echo-world:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 62%,#05101e)}
+ .echo-scene:after{background:linear-gradient(90deg,transparent 39%,#05101ecc 65%,#05101e),linear-gradient(transparent 78%,#05101eb0)}
+ #titleScreen.front #titleBody{width:46%;margin:0 3% 0 auto;padding:8px 6px}
+ #titleScreen.front #titleBody h1{font-size:min(8vw,12svh,70px)}
+}
+@media(max-height:550px){
+ #titleScreen.front #titleBody .roman{margin:2px 0 6px;font-size:10px}
+ .echo-links{margin-top:2px}
+ #titleScreen.front #titleBody .echo-links :is(a,button){font-size:11px;min-width:44px}
+}
+@media(prefers-reduced-motion:reduce){#titleScreen.front *{animation:none!important}}
+body.quiet #titleScreen.front *{animation:none!important}
+body:has(#introPV[open]) .echo-scene *{animation-play-state:paused}
