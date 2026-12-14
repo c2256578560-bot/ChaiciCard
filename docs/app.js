@@ -44,8 +44,8 @@ function refreshCount() {
 
 function show(name, options) {
   document.body.dataset.view=name;
-  for (const view of ['home','result','album','study','market','awards','battle']) $(view).hidden = name !== view;
-  for (const view of ['home','album','study','market','awards','battle']) {
+  for (const view of ['home','result','album','study','market','awards','battle','personal']) $(view).hidden = name !== view;
+  for (const view of ['home','album','study','market','awards','battle','personal']) {
     const nav = $(view+'Nav');
     if (view === name || (view==='home' && name==='result')) nav.setAttribute('aria-current','page');
     else nav.removeAttribute('aria-current');
@@ -257,6 +257,13 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     return false;
   }
   const previous=fresh.towerRun;
+  if(previous?.tower&&!previous.spire&&next?.spire&&!fresh.towerLegacyArchive)
+    fresh.towerLegacyArchive=previous;
+  if(next?.spire&&next.phase!=='stop'&&window.TowerBestiary?.byId(next.enemy?.id)){
+    const enemyId=next.enemy.id, ledger=fresh.towerBestiary={...fresh.towerBestiary};
+    ledger[enemyId]=Math.max(0,Number(ledger[enemyId])||0);
+    if(next.stats.kills>(previous?.stats?.kills||0)&&['victory','complete'].includes(next.phase))ledger[enemyId]++;
+  }
   const earned=Number.isSafeInteger(coins)?Math.max(0,Math.min(coins,100)):0;
   fresh.towerGold=(fresh.towerGold||0)+earned;
   const career=fresh.towerCareer={...fresh.towerCareer};
@@ -268,7 +275,7 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
   }
   if(earned) {
     add('coins',earned);
-    if(next.enemy.elite)add('elite',1);
+    if(next.phase!=='stop'&&next.enemy?.elite)add('elite',1);
     if(next.phase==='complete')add('wins',1);
   }
   if(previous?.phase==='question' && next?.lastAnswer) {
@@ -284,6 +291,13 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
         history.streak=0;
       }
     }
+  }
+  // The career belongs to this expedition, not to a mutable UI selection.
+  if(next) {
+    const id=window.Heroes.stats().id;
+    next={...next,heroId:id};
+    fresh.towerHeroId=id;
+    if(Array.isArray(next.belt)) fresh.towerBelt=next.belt.slice(0,2);
   }
   fresh.towerRun=next;
   fresh.towerRevision=towerRevision+1;
@@ -305,6 +319,8 @@ battleUI = window.ChaiciBattle.mount({
   getLevels: () => profile.towerLevels || {},
   getElementLevels: () => readProfile().towerElementLevels || {},
   getItems: () => profile.towerItems || {},
+  isNewPlayer: () => !(readProfile().towerCareer?.kills),
+  getMonsterLog: () => readProfile().towerBestiary||{},
   loadRun: readTowerRun,
   saveRun: saveTowerRun,
   goMarket: () => { $('marketNav').click(); window.ChaiciTowerMarket?.focusForge?.(); },
@@ -316,7 +332,7 @@ battleUI = window.ChaiciBattle.mount({
     $('pack').focus({preventScroll:true});
   },
 });
-for (const id of ['battleNav','battleFromPack','battleFromReader']) {
+for (const id of ['battleNav','battleFromPack']) {
   $(id).addEventListener('click', () => {
     if (!opening) show('battle', {fromPack:id!=='battleNav'});
   });

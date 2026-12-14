@@ -19,6 +19,7 @@
  const back='<button data-back>‹　返回</button>';
  function menu(){
   if(opening||document.body.classList.contains('dealing'))return;
+  document.body.classList.remove('titleTrophies');
   document.body.classList.add('atTitle');
   show('title');
   profile=readProfile();Heroes.load();selected=Heroes.stats().id;
@@ -31,7 +32,10 @@
   $('newGame').onclick=()=>choose();
   $('loadGame').onclick=load;
   $('prefs').onclick=settings;
-  $('trophies').onclick=()=>{document.body.classList.remove('atTitle');$('awardsNav').click()};
+  $('trophies').onclick=()=>{
+   document.body.classList.add('titleTrophies');
+   document.body.classList.remove('atTitle');$('awardsNav').click();
+  };
  }
  function settings(){
   page(back+`<h2>设置</h2><button id="audioPref"></button><button id="motionPref"></button>
@@ -52,10 +56,10 @@
  }
  function load(){
   const run=profile.towerRun,st=Heroes.stats();
-  let exists=run||collection.size||learned.size;
+  let exists=run||Number.isInteger(profile.towerHeroId)||collection.size||learned.size;
   try{exists ||= localStorage.getItem(started)}catch{}
   page(back+`<div class="sigil">本机自动存档</div><h2>${exists?st.name+' · Lv.'+st.level:'暂无存档'}</h2>
-  <p>${exists?('收藏 '+collection.size+' 词　·　已学 '+learned.size+' 词<br>'+(run?'单词塔 · 第 '+Number(run.stage)+' 层':'尚未进入单词塔')):'选择职业，开启你的第一次冒险。'}</p>
+  <p>${exists?('收藏 '+collection.size+' 词　·　已学 '+learned.size+' 词<br>'+(run?(run.spire?'单词塔 · 第 '+Number(run.stage)+' 层':'旧三场玩法已下线；从新塔第一层开始，保留收藏与金币。'):'尚未进入单词塔')):'选择职业，开启你的第一次冒险。'}</p>
   <button id="resume" class="gold">${exists?'继续游戏':'开始游戏'}</button>`);
   $('resume').onclick=exists?()=>enter(false):()=>choose();
  }
@@ -63,15 +67,16 @@
   paint(selected);
   const [name,skill,rule,bonus]=Heroes.jobs[selected],st=Heroes.stats(selected);
   page(back+`<div class="sigil">选择职业　/　0${selected+1}</div><h2>${name} <small>Lv.${st.level}</small></h2>
-   <strong>${skill}　·　${bonus} +${st.power||1}${st.power?'':'（Lv.2）'}</strong>
-   <p>${rule}</p><div class="roster">${Heroes.jobs.map(([n],i)=>`<button data-job="${i}" aria-pressed="${i===selected}"><img src="art/job${i}.webp" alt="">${n}</button>`).join('')}</div>
+   <strong>${skill}　·　${bonus} +${st.power}</strong>
+   <p>${rule}<br>确认后本局锁定职业，重开可重新选择。</p><div class="roster">${Heroes.jobs.map(([n],i)=>`<button data-job="${i}" aria-pressed="${i===selected}"><img src="art/job${i}.webp" alt="">${n}</button>`).join('')}</div>
    <button id="deploy" class="gold">确认出战　→</button>`,'selection');
   panel.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{
    selected=+b.dataset.job;choose(restart);panel.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });
   $('deploy').onclick=()=>{
-   if(!readProfile().towerRun&&!restart)return enter(true);
-   page(`<h2>重新开始游戏？</h2><p>将以${name}重新出发，当前爬塔进度无法恢复。保留收藏、学习记录、金币、道具与成就。每日卡包次数不重置。</p>
+   const previous=readProfile();
+   if(!previous.towerRun&&!Number.isInteger(previous.towerHeroId)&&!restart)return enter(true);
+   page(`<h2>重新开始游戏？</h2><p>将以${name}重新出发。${previous.towerRun?'当前爬塔进度无法恢复。':''}保留收藏、学习记录、金币、道具与成就。每日卡包次数不重置。</p>
     <button id="cancelNew">取消</button><button class="gold" id="confirmNew">确认重新开始</button>`);
    $('cancelNew').onclick=()=>choose(restart);
    $('confirmNew').onclick=()=>enter(true);
@@ -82,15 +87,15 @@
    const next=readProfile();
    if((next.towerRevision||0)!==revision){menu();alert('存档已在其他页面更新，请重新读取。');return}
    try{
-    localStorage.setItem(started,'1');
-    Heroes.select(selected);
-    if(next.towerRun){
-     next.towerRun=null;next.towerRevision=revision+1;
-     localStorage.setItem(clubKey,JSON.stringify(next));
-    }
-    profile=next;
+    // One authoritative write: a tab opened before this point cannot
+    // replace this career or restore the previous expedition by accident.
+    if(next.towerRun?.belt)next.towerBelt=next.towerRun.belt.slice(0,2);
+    next.towerRun=null;next.towerHeroId=selected;next.towerRevision=revision+1;
+    localStorage.setItem(clubKey,JSON.stringify(next));
+    profile=next;Heroes.load();
    }catch{alert('无法保存，请检查浏览器存储权限和可用空间。');return}
   }
+  if(!fresh){profile=readProfile();Heroes.load()}
   document.body.classList.remove('atTitle');
   show(collection.size<5&&!profile.towerRun?'home':'battle');
  }

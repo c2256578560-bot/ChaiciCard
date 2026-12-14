@@ -118,7 +118,7 @@
     <ellipse cx="225" cy="159" rx="119" ry="15" fill="#afa9ed" opacity=".2"/>
     <ellipse cx="225" cy="159" rx="73" ry="9" fill="#130d2d" opacity=".6"/>
     <g fill="none" stroke="#ffdb91" opacity=".6"><path d="M78 168l5-10 4 8m281-17 2-6 5 7m-36 21 4-12 4 7M40 134l4-9 6 9"/></g></svg>
-${foeArt(idx,variant,'qBody'+idx)}`;
+${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBestiary.render(variant):foeArt(idx,variant,'qBody'+idx)}`;
     window.Heroes.place(field);
     return field;
   }
@@ -157,7 +157,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     (c.boost?' · 蓄 +'+c.boost:'')+(c.refund?' · 能 +1':'');
   function mount({root,getEntries,goHome,goMarket,
     getItems=()=>({}),getLevels=()=>({}),getElementLevels=()=>({}),
-    loadRun=()=>null,saveRun=()=>true}) {
+    loadRun=()=>null,saveRun=()=>true, isNewPlayer=()=>true, getMonsterLog=()=>({})}) {
     const core=global.ChaiciBattleCore, combos=global.ChaiciTowerCombos, sentence=global.ChaiciTowerSentence;
     if (!core || !root || typeof getEntries!=='function') throw new Error('词塔远征组件未就绪');
     root.classList.add('ccq');
@@ -169,7 +169,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     notice.setAttribute('role','alert');
     root.replaceChildren(heading,notice,body);
     let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='';
-    let lastSpell='', lastChain='';
+    let lastSpell='', lastChain='', spireBookmark='', mapOpen=false;
     const elements=new Map(core.elements.map(e=>[e.id,e]));
     const paths=new Map((core.paths||[]).map(p=>[p.id,p]));
     const elementOfCard=c=>elements.get(c?.element||c?.kind);
@@ -213,9 +213,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const guide=node('details','reactionGuide');
       guide.append(node('summary','pile','战斗类型手册'));
       const list=node('dl','pathRecipes');
+      const statuses={assault:' · 命中施加破绽',insight:' · 反应后施加虚弱',support:' · 答对获得回春'};
       for(const info of paths.values()){
         const name=node('dt','pathName',info.name);name.dataset.path=info.id;
-        list.append(name,node('dd','pathDescription',info.label));
+        list.append(name,node('dd','pathDescription',info.label+(state?.spire?statuses[info.id]||'':'')));
       }
       guide.append(node('p','hint','每个战斗大类都有七种元素。下表为已收藏词数，元素可跨类型触发反应。'));
       const matrix=node('div','matrix');
@@ -268,27 +269,32 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       notice.textContent='';
       return true;
     }
-    function start(belt) {
+    function start(belt=readProfile().towerBelt) {
       let next;
+      if(!global.TowerStatus||!global.TowerSpireUI||!global.TowerSpire||!global.TowerBestiary?.monsters?.length) {
+        render();fail('地图资源还没载入。刷新网页再试，存档不会被覆盖。');return;
+      }
       try {
-        next=core.start(owned(),{tower:true,belt,...sampling(),seed:Math.floor(Math.random()*4294967295)});
+        next=core.start(owned(),{tower:true,belt,...sampling(),spire:!!global.TowerSpire,
+          tutorial:!state&&isNewPlayer(),seed:Math.floor(Math.random()*4294967295)});
       } catch(err) {
         if(!(err instanceof RangeError)) throw err;
         if(!state)empty();
         fail(err.message);return;
       }
       if(!commit(next)){if(!state)empty();return;}
-      mode=flavor=lastSpell=lastChain=routeId=''; damage=0;
+      mode=flavor=lastSpell=lastChain=routeId=spireBookmark=''; damage=0; mapOpen=false;
       render();
     }
     function move(verb,...params) {
       const prev=state;
       if(verb==='advance') params.push({entries:owned(),...sampling()});
+      if(verb==='advanceSpire') params.push({entries:owned(),...sampling(),bookmark:spireBookmark||'edge'});
       let next;
       if(verb==='answer')params.push(window.Heroes.stats());
       try { next=core[verb](prev,...params); }
       catch(err) {
-        if(verb!=='advance' || !(err instanceof RangeError)) throw err;
+        if(!['advance','advanceSpire'].includes(verb) || !(err instanceof RangeError)) throw err;
         fail(err.message);return;
       }
       if(next===prev) {
@@ -296,7 +302,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         return;
       }
       const victory=['victory','complete'].includes(next.phase) && prev.phase!==next.phase;
-      const coins=victory ? next.enemy.coins||0 : 0;
+      const coins=victory ? next.enemy.coins||0 : verb==='advanceSpire' ? Math.max(0,next.stats.coins-prev.stats.coins) : 0;
       const item=verb==='useItem'?params[0]:null;
       if(!commit(next,coins,item)) return;
       lastSpell=verb==='castUltimate'?params[0].sentence:'';
@@ -305,13 +311,22 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       flavor=verb==='answer'?(next.lastAnswer?.correct?'hit':'miss'):
         verb==='endTurn'?'return':verb==='castUltimate'?'spell':item?'item':'';
       damage=Math.max(0,prev.enemy.hp-state.enemy.hp);
-      mode=routeId='';
+      mode=routeId=spireBookmark=''; mapOpen=false;
       render();
       focusPanel();
+      if(verb==='advanceSpire') {
+        const map=body.querySelector('.ccq-spireMap');
+        if(map && state.phase==='stop') body.querySelector('.ccq-spireOutcome')?.scrollIntoView({block:'nearest'});
+        return true;
+      }
       const field=body.querySelector('.ccq-field');
+      if(!field)return true;
       if(verb==='castUltimate'){
         if(innerWidth<=820)field.closest('.ccq-scene').scrollIntoView({block:'start',behavior:'instant'});
         window.spellShow(field,lastSpell,window.Heroes.stats().id);
+      }else if(verb==='endTurn'&&global.TowerEnemyMotion) {
+        if(innerWidth<=820&&field.getBoundingClientRect().bottom<60)field.closest('.ccq-scene')?.scrollIntoView({block:'start',behavior:'instant'});
+        global.TowerEnemyMotion.play(field,prev,next);
       }else window.Heroes.perform(field,verb==='answer'?next.previous:null,flavor);
     }
     function switchMode(next) {
@@ -326,6 +341,24 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       tools.append(
         control('tool','强化','market',shop,null,'coin'));
       progress.replaceChildren();
+      if(state?.spire) {
+        const current=global.TowerSpire.current(state.spire);
+        const label='第 '+page()+' 层 / '+state.stages;
+        progress.setAttribute('aria-label',label);
+        const mapRequired=['victory','stop'].includes(state.phase);
+        const atlas=control('tool',current.zoneName+' · '+label,'atlas',()=>{
+          if(!mapRequired){mapOpen=!mapOpen;render();}
+          if(mapOpen||mapRequired){
+            const target=body.querySelector('.spireAtlas h2, .spireAtlas h3');
+            target?.focus({preventScroll:true});
+            target?.scrollIntoView({block:'start'});
+          }
+        },null,'flag');
+        atlas.setAttribute('aria-expanded',String(mapOpen||mapRequired));
+        progress.append(atlas);
+        tools.append(control('tool','怪物图鉴','codex',openCodex,null,'book'));
+        heading.replaceChildren(title,progress,tools);return;
+      }
       progress.setAttribute('aria-label','第 '+page()+' 层，共 3 层');
       for(let i=1;i<=3;i++) {
         const pin=node('span','pin',i===3?'首领':stops[i-1]);
@@ -339,6 +372,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const e=state.enemy,stage=page();
       const field=node('div','arena');
       field.dataset.stage=stage;
+      if(e.zone!=null)field.dataset.zone=e.zone;
       field.dataset.foe=e.id;
       field.dataset.action=flavor;
       const panel=node('div','enemy');
@@ -347,9 +381,11 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       identity.append(node('strong','name',e.name),stat('heart',Math.max(0,e.hp)+' / '+e.maxHp));
       if(e.block>0) identity.append(stat('shield',e.block));
       panel.append(identity,health(e,e.name));
-      const intent=node('div','intent', e.hp<=0?'已击败 · +'+(e.coins||0)+' 金币':'意图 · '+e.intent.label);
+      const debuffed=state.spire&&state.statusEffects?.weaken;
+      const attackLabel=debuffed&&e.intent.damage ? e.intent.label.replace(/(攻击|蓄力) \d+/,(_,tag)=>tag+' '+Math.max(0,e.intent.damage-2))+' · 虚弱' : e.intent.label;
+      const intent=node('div','intent', e.hp<=0?'已击败 · +'+(e.coins||0)+' 金币':'意图 · '+attackLabel);
       intent.dataset.kind=e.intent.kind;
-      const landscape=scenery(stage,e.id,e.enraged);
+      const landscape=scenery(e.zone==null?stage:Math.min(e.zone+1,3),e.id,e.enraged);
       if(flavor==='hit' && state.previous) {
         const burst=node('span','burst');burst.dataset.kind=state.previous.kind;
         if(state.lastReaction)burst.dataset.reaction='true';
@@ -357,6 +393,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         landscape.append(burst);
       }
       if(damage) landscape.append(node('b','damage',(flavor==='spell'?'奥义 ':'')+'−'+damage));
+      if(state.spire) {
+        const enemyStatus=global.TowerStatusUI?.bar(state,'enemy');
+        if(enemyStatus)panel.append(enemyStatus);
+      }
       field.append(panel,landscape,intent);
       const player=node('div','player');
       const row=node('div','identity');
@@ -364,8 +404,16 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const hero=window.Heroes.stats();
       row.append(node('strong','name',hero.name+' Lv.'+hero.level),stat('heart',p.hp+' / '+p.maxHp),stat('shield','护盾 '+p.block));
       player.append(row,health(p,'我方'));
+      if(state.spire) {
+        const playerStatus=global.TowerStatusUI?.bar(state,'player');
+        if(playerStatus)player.append(playerStatus);
+      }
       const wrap=node('div','scene');
       wrap.append(field,player);
+      if(e.tip && state.spire && e.id!=='slime' && e.hp>0) {
+        const guide=node('details','enemyGuide');
+        guide.append(node('summary','hint','招式提示'),node('p','hint',e.tip));wrap.append(guide);
+      }
       if(e.hp>0 && p.hp>0) {
         const forecast=core.forecast?.(state);
         if(forecast?.tip) {
@@ -395,7 +443,9 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       const label=preview?.label?preview.label+'，额外'+SCORE(preview):'';
       const badge=node('small','skill',skill);
       badge.prepend(icon(glyph[card.kind]||'star'));
-      b.append(head,tile,word,badge);
+      const meta=node('span','cardMeta');
+      meta.append(badge);
+      b.append(head,tile,word,meta);
       const element=state.elements && elementOfCard(card);
       const path=state.reactionRules && pathOfCard(card);
       const reaction=reactionFor(card);
@@ -411,7 +461,12 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         line.title=path.label||'';
         identity.prepend(line);b.dataset.path=path.id;
       }
-      if(identity.childElementCount)b.append(identity);
+      if(identity.childElementCount)meta.append(identity);
+      if(element) {
+        const seal=node('span','elementTag',element.name);
+        seal.prepend(icon(iconForElement(element.id)));
+        head.firstChild.replaceWith(seal);
+      }
       b.append(node('span','effects',SCORE(card)));
       if(label) {
         const bonus=node('span','comboTag',(preview.resonance?'共鸣':'联技')+' +'+preview.damage);
@@ -524,15 +579,18 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       container.append(bag);
     }
     function turn(container) {
+      const intro=global.ChaiciTowerIntro;
+      intro?.setHero(root);
       const head=node('div','turn');
       head.append(node('h2','turnTitle','第 '+state.turn+' 回合'),stat('bolt','能量 '+state.player.energy+' / '+state.player.maxEnergy));
       container.append(head);
       const hand=node('div','hand');
       state.hand.forEach(card=>hand.append(playCard(card)));
+      intro?.inspect(container,head,hand,state);
       const hasMoves=state.hand.some(card=>card.cost<=state.player.energy);
       if(flavor) feedback(container);
-      else {
-        const demo=state.stage===1 && state.turn===1 && ['read','books','learn'].every(k=>state.hand.some(c=>c.key===k));
+      else if(!intro?.active(state)) {
+        const demo=!intro && state.stage===1 && state.turn===1 && ['read','books','learn'].every(k=>state.hand.some(c=>c.key===k));
         container.append(node('p','hint',demo?(state.reactionRules?'read 后接 books 可触发「熔铸」，还会搭配共鸣。':'read 后接 books 共鸣，接 learn 联击。'):
           hasMoves?'全收藏随机出牌 · 答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
       }
@@ -547,7 +605,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         end.append(node('small','warning','将落败'));
       }
       after.append(ultimate,end);
-      if(state.previous) {
+      intro?.guide(container,hand,state,end,ultimate);
+      if(state.previous && !intro?.active(state)) {
         const prev=byKey.get(state.previous.key)||state.previous;
         const desc=[prev.word,elementOfCard(state.previous)?.name,pos(prev)].filter(Boolean).join(' · ');
         container.append(node('div','prev','上张：'+desc+(hand.querySelector('[data-reaction]:enabled')?'　接闪光标签可反应':hand.querySelector('[data-combo]:enabled')?'　可接亮框词卡':'')+
@@ -576,6 +635,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       container.append(rules);
     }
     function question(container) {
+      global.ChaiciTowerIntro?.setHero(root);
       const q=state.question;
       const prompt=node('div','prompt');
       const card=state.hand.find(c=>c.key===q.key);
@@ -618,6 +678,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       container.append(header);
     }
     function composer(container) {
+      global.ChaiciTowerIntro?.setHero(root);
       paneTitle(container,'造句奥义');
       const opts={entries:state.entries,correctKeys:state.correctKeys};
       const bank=sentence.bank(opts), tokens=[];
@@ -641,6 +702,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         cast.disabled=!result.ok;
         undo.disabled=clear.disabled=!tokens.length;
         for(const b of container.querySelectorAll('.ccq-token')) b.disabled=tokens.length>=15;
+        guide?.(tokens,result);
       }
       const actions=node('div','spellActions');
       actions.append(undo,clear,cast);
@@ -658,19 +720,90 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       row(bank.words,'本层词卡','owned');
       row(bank.helpers,'辅助词 · 不消耗卡牌','helper');
-      const examples=node('details','examples');
-      const hints=bank.examples.slice(0,4);
-      examples.append(node('summary','pile','参考句式 · '+hints.length));
-      for(const ex of hints) {
-        const example=node('div','example');
-        example.append(node('strong','exampleText',ex.sentence),node('span','price',ex.damage+' 伤害'));
-        examples.append(example);
-      }
-      if(hints.length) {
-        examples.open=true;
-        container.append(examples);
-      }
+      const guide=global.ChaiciTowerIntro?.composer(container,state,bank,cast,verdict);
       update();
+    }
+    function spireOutcome(container) {
+      const current=global.TowerSpire.current(state.spire);
+      const stop=state.phase==='stop',c=node('section','outcome ccq-spireOutcome');
+      c.append(node('span','chapter',current.zoneName+' · '+state.stage+' / '+state.stages),
+        node('h2','result',stop?current.name:'第 '+state.stage+' 层通过'));
+      if(lastSpell||lastChain)c.append(node('strong','chain',lastSpell?'奥义 · '+lastSpell:lastChain));
+      if(flavor==='hit'&&state.lastReaction){const nr=reactionNote(state.lastReaction);if(nr)c.append(nr);}
+      const gains=state.lastStop;
+      const payout=stop ? [gains?.heal?'生命 +'+gains.heal:'',gains?.coins?'金币 +'+gains.coins:'',gains?.shield?'下场开局护盾 +'+gains.shield:''].filter(Boolean).join(' · ') :
+        '+'+state.enemy.coins+' 金币'+(state.recovered?' · 回复 '+state.recovered+' 生命':'');
+      if(stop){
+        c.append(node('p','hint',current.description),stat('heart',state.player.hp+' / '+state.player.maxHp+' 生命'));
+      }
+      if(payout)c.append(node('p','loot',payout));
+      if(stop&&current.kind==='shop')c.append(control('primary','进入行商铺 · 买道具或强化','market',shop,null,'coin'));
+      if(state.bookmarkAvailable) {
+        c.append(node('h3','sub','战利书签 · 选一枚'));
+        const rewards=node('div','spireBookmarks');
+        const buttons=[];
+        const select=id=>{spireBookmark=id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===id)))};
+        for(const [id,name,description] of [
+          ['edge','锋芒','本局每张词卡 +1 伤害，最多累计 +7'],
+          ['spring','晨露','生命上限 +3（最多 60），立即回复 8 生命']
+        ]) {
+          const atLimit=(state._power||0)>=7&&id==='edge';
+          const b=control('reward',null,'bookmark',()=>select(id),id);
+          b.append(icon('star'),node('strong','choiceName',name),node('span','rewardText',atLimit?'已达伤害强化上限':description));
+          b.disabled=atLimit;buttons.push(b);rewards.append(b);
+        }
+        select(spireBookmark||((state._power||0)>=7?'spring':'edge'));c.append(rewards);
+      }
+      c.append(control('minor','选下一站 ↓','mapJump',()=>{
+        const map=body.querySelector('.spireAtlas h2');
+        map?.focus({preventScroll:true});map?.scrollIntoView({block:'start'});
+      }));
+      container.append(c);
+    }
+    function openCodex(){
+      const best=global.TowerBestiary;
+      if(!best?.monsters?.length)return;
+      const log=getMonsterLog();
+      const seen=best.monsters.filter(m=>Object.hasOwn(log,m.id)).length;
+      const d=node('dialog','loadout ccq-spireCodex');
+      d.setAttribute('aria-label','怪物图鉴');
+      const head=node('div','turn');
+      head.append(node('h2','turnTitle','怪物图鉴 · '+seen+' / '+best.monsters.length),
+        action('reset','关闭',()=>d.close()));
+      const selector=node('select','codexZone');
+      selector.setAttribute('aria-label','怪物图鉴区域');
+      const zone=state?.spire?global.TowerSpire.current(state.spire).zone:0;
+      for(let i=0;i<5;i++){
+        const name=best.zones?.[i];
+        const option=node('option',null,(typeof name==='string'?name:name?.name)||'区域 '+(i+1));
+        option.value=i;selector.append(option);
+      }
+      selector.value=zone;
+      const grid=node('div','codexGrid');
+      function update(){
+        grid.replaceChildren();
+        const rows=best.monsters.filter(m=>m.zone===Number(selector.value));
+        for(const m of rows) {
+          const found=Object.hasOwn(log,m.id), card=node('article','codexCard');
+          const art=node('span','codexArt');
+          if(found){
+            const svg=node('img');svg.setAttribute('alt','');svg.src=best.dataUri(m.id);art.append(svg);
+          } else art.textContent='？';
+          card.append(art,node('strong',null,found?m.name:'尚未遇见'),
+            node('small',null,m.boss?'首领':m.elite?'精英':'普通'));
+          if(found)card.append(node('p','hint',m.tip),node('small',null,log[m.id]>0?'已击败 '+log[m.id]+' 次':'已遇见'));
+          grid.append(card);
+        }
+      }
+      d.append(head,node('p','hint','遇到怪物后解锁资料。换条路走，可能碰见新的对手。'),selector,grid);
+      selector.onchange=update;update();
+      root.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+    }
+    function spireMap(readonly=false){
+      const atlas=node('div','spireMap');
+      const view=global.TowerSpire.view(state.spire,m=>core.spireHp(state,m),readonly);
+      global.TowerSpireUI?.mount(atlas,{...view,readonly},target=>move('advanceSpire',target.id)===true);
+      return atlas;
     }
     function outcome(container) {
       const won=state.phase==='complete', lost=state.phase==='defeat', stats=state.stats;
@@ -687,7 +820,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
           col.prepend(node('b','resultNum',num));results.append(col);
         }
         outcome.append(results,control('primary','再来一局','replay',()=>{
-          start(state.belt);focusPanel();
+          if(state.spire)document.querySelector('header .brand').click();
+          else {start(state.belt);focusPanel();}
         }),control('minor','去商店强化元素','market',shop));
       } else {
         const roads=node('div','fork');
@@ -744,18 +878,31 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       body.dataset.view='battle';
       if(!state){empty();return;}
       const play=node('div','play');
-      if(mode==='sentence')composer(play);
+      const nextRoute=state.spire&&['victory','stop'].includes(state.phase);
+      if(nextRoute)spireOutcome(play);
+      else if(mode==='sentence')composer(play);
       else if(state.phase==='turn')turn(play);
       else if(state.phase==='question')question(play);
       else outcome(play);
-      body.replaceChildren(scene(),play);
+      if(nextRoute) {
+        play.classList.add('spireRoutePanel');
+        if(state.phase==='stop')body.replaceChildren(play,spireMap(false));
+        else body.replaceChildren(scene(),play,spireMap(false));
+      } else {
+        body.replaceChildren(scene(),play);
+        if(state.spire && mapOpen)body.append(spireMap(true));
+      }
     }
     // Never reconstruct missing owned cards from a run snapshot. If a save is
     // unrelated to the current collection or predates the tower rules, start clean.
     function validRun(s) {
       const has=k=>typeof k==='string'&&byKey.has(k)&&s._cards?.[k]?.card?.key===k;
-      return !!(s?.tower && ['turn','question','victory','complete','defeat'].includes(s.phase)
-        && [1,2,3].includes(s.stage) && s.enemy?.intent && s.player && s.stats
+      const current=s?.spire&&global.TowerSpire?.valid(s.spire)?global.TowerSpire.current(s.spire):null;
+      const pathOK=s?.spire ? current?.stage===s.stage && s.stages===global.TowerSpire.view(s.spire).total &&
+        (s.phase==='stop'?!current.monsterId&&s.lastStop?.id===current.id:current.monsterId===s.enemy?.id)
+        : [1,2,3].includes(s?.stage)&&s.phase!=='stop';
+      return !!(s?.tower && ['turn','question','victory','complete','defeat','stop'].includes(s.phase)
+        && pathOK && (s.phase==='stop'||s.enemy?.intent) && s.player && s.stats
         && Array.isArray(s._meanings) && Array.isArray(s.correctKeys) && Array.isArray(s.routeHistory)
         && Array.isArray(s.entries) && s.entries.length>=5 && s.entries.length<=POOL_LIMIT
         && (s.elements===undefined || (Array.isArray(s.elements) && s.elements.length>0 && s.elements.length<=(s.randomPool?elements.size:3)
@@ -768,15 +915,26 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         && s.entries.every(e=>has(e?.key)) && Array.isArray(s.hand) && s.hand.every(e=>has(e?.key))
         && Array.isArray(s._draw) && s._draw.every(has) && Array.isArray(s._discard) && s._discard.every(has)
         && (s.phase!=='question'||(s.question?.options?.length&&has(s.question.key)))
-        && (s.phase!=='victory'||(s.stage<3 && Array.isArray(s.routes) && s.routes.length &&
-          Array.isArray(s.rewards) && s.rewards.length)));
+        && (s.phase!=='victory'||(s.spire?s.stage<s.stages:(s.stage<3 && Array.isArray(s.routes) && s.routes.length &&
+          Array.isArray(s.rewards) && s.rewards.length))));
     }
     function show() {
       byKey=new Map(getEntries().map(e=>[e.key,e]));
       const saved=loadRun();
-      state=validRun(saved)?core.syncLevels(saved,saved.elements?getElementLevels():getLevels()):null;
       notice.textContent='';
-      flavor=mode=lastChain=lastSpell='';damage=0;
+      flavor=mode=lastChain=lastSpell=spireBookmark='';damage=0;mapOpen=false;
+      if(saved?.spire && (!global.TowerStatus||!global.TowerSpireUI||!global.TowerSpire||!global.TowerBestiary?.monsters?.length||!validRun(saved))) {
+        state=null;top();body.replaceChildren();
+        fail('暂时读不了这份远征存档，进度没有被覆盖。试着刷新页面，或从设置确认重开。');
+        return;
+      }
+      const retired=!!(saved?.tower&&!saved.spire);
+      state=retired?null:validRun(saved)?core.syncLevels(saved,saved.elements?getElementLevels():getLevels()):null;
+      if(retired && byKey.size>=5){
+        start(saved.belt||readProfile().towerBelt);
+        if(state?.spire)fail('旧三场已下线，从新版第 1 层出发。原词卡、道具、金币和学习进度均保留。');
+        return;
+      }
       if(!Array.isArray(state?.routes)||!state.routes.some(r=>r.id===routeId))routeId='';
       if(!state && byKey.size>=5){start();return}
       render();

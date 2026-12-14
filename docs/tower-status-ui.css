@@ -1,0 +1,47 @@
+/* Compact status slots below each life bar. No fixed overlay or artwork hit targets. */
+.tsBar {
+  --ts-label:#615277; --ts-note:#f4f0fb; --ts-fg:#382854;
+  --ts-focus:#5e3ca1; --ts-slot:#b6abc8; margin:7px 0 0; font-size:13px;
+  line-height:1.4; text-align:left; color:var(--ts-label); font-variant-numeric:tabular-nums;
+}
+.tsBar[data-side=enemy] {
+  --ts-label:#f1e7ff; --ts-note:#141432ce; --ts-fg:#fff0da;
+  --ts-focus:#fff1bc; --ts-slot:#d3c4efb8;
+}
+.tsBar .tsLine {display:flex; gap:6px; align-items:center; min-width:0}
+.tsBar .tsTitle {font-size:12px; font-weight:750; flex:none}
+.tsBar[data-empty=true] {margin-top:4px}
+.tsBar .tsSockets {display:flex; align-items:center; gap:5px}
+.tsBar .tsSocket {width:12px; height:12px; border-radius:4px; border:1px dashed var(--ts-slot)}
+.tsBar .tsNone {font-size:12px}
+.tsBar .tsBadge {
+  flex:0 1 96px; display:grid; place-content:center; gap:0;
+  border:1px solid var(--ts-rim); border-radius:10px;
+  color:var(--ts-ink); background:var(--ts-bg); font-size:13px; font-weight:650;
+  padding:3px 2px; min-height:44px; min-width:0; text-align:center;
+  touch-action:manipulation; line-height:1.35;
+}
+.tsBar .tsBadge[data-status=exposed] {--ts-ink:#861634; --ts-bg:#ffe1e2; --ts-rim:#e89aaf}
+.tsBar .tsBadge[data-status=weaken] {--ts-ink:#743309; --ts-bg:#ffe4bf; --ts-rim:#e9b184}
+.tsBar .tsBadge[data-status=regen] {--ts-ink:#15543f; --ts-bg:#ddf5e9; --ts-rim:#a1d4bc}
+.tsBar .tsBadge[data-status=boost] {--ts-ink:#4d3480; --ts-bg:#eee7ff; --ts-rim:#cbb9ee}
+.tsBar .tsBadge[data-status=shield] {--ts-ink:#1f4a80; --ts-bg:#e2edff; --ts-rim:#b6cbed}
+.tsBar .tsBadge[aria-expanded=true] {box-shadow:inset 0 0 0 1px var(--ts-ink)}
+.tsBar .tsBadge:focus-visible {outline:2px solid var(--ts-focus); outline-offset:2px}
+.tsBar .tsLabel {display:flex; align-items:center; justify-content:center; gap:3px}
+.tsBar .tsSymbol {width:14px; flex:none}
+.tsBar .tsSymbol svg {display:block; width:100%}
+.tsBar .tsName {font-weight:750; overflow-wrap:anywhere}
+.tsBar .tsTime {font-size:12px; font-weight:500}
+.tsBar .tsTip {background:var(--ts-note); color:var(--ts-fg); border-radius:8px; margin-top:6px; padding:6px 9px}
+@media(max-width:360px) {
+  .tsBar .tsBadge {font-size:12px}
+  .tsBar .tsLine {gap:4px}
+  .tsBar .tsSymbol {width:12px}
+  .tsBar .tsLabel {gap:2px}
+}
+@media(hover:hover){.tsBar .tsBadge:hover {box-shadow:inset 0 0 0 1px var(--ts-ink)}}
+@media(prefers-reduced-motion:no-preference) {
+  .tsBar .tsBadge {transition:transform .14s}
+  .tsBar .tsBadge:active {transform:scale(.965)}
+}

@@ -244,9 +244,18 @@
     return next;
   }
 
+  function spireEngine() {
+    return globalThis.TowerSpire || (typeof module==='object' ? require('./tower-spire.js') : null);
+  }
+  function bestiary() {
+    return globalThis.TowerBestiary || (typeof module==='object' ? require('./tower-bestiary.js') : null);
+  }
+  function statusEngine() {
+    return globalThis.TowerStatus || (typeof module==='object' ? require('./tower-status.js') : null);
+  }
   function towerIntent(enemy, turn) {
-    const foe = towerFoes[enemy.id];
-    const moves = enemy.enraged ? foe.fury : foe.moves;
+    const foe = towerFoes[enemy.id] || bestiary()?.byId(enemy.id);
+    const moves = enemy.enraged && foe.fury?.length ? foe.fury : foe.moves;
     const [raw, baseBlock, counter] = moves[(turn-1) % moves.length];
     const damage = raw ? raw+(enemy.force||0) : 0;
     const block = baseBlock ? baseBlock+(enemy.armor||0) : 0;
@@ -261,6 +270,14 @@
   // Lock threat per floor. Forecast and actual hit share the same intent.
   function threat(foe,run) {
     if(!run?.randomPool)return {hp:foe.hp};
+    if(run.spire) {
+      const scale=Math.min(4,run.threat||0),zone=capped(foe.zone,4);
+      const veteran=Math.max(0,zone-1);
+      const rank=foe.boss?2:foe.elite?1:0;
+      return {hp:foe.id==='slime'?40:Math.round(foe.hp*(1+veteran*.055+scale*(.04+.025*veteran)+rank*veteran*.018)),
+        force:foe.id==='slime'?1:Math.floor(scale*.60)+veteran+(rank&&veteran?1:0),
+        armor:Math.floor(scale*.50)+(rank===2&&veteran?1:0)};
+    }
     const scale=run.threat||0;
     const base=foe.boss?1.23:foe.elite?1.25:foe.id==='slime'?1.14:1.18;
     return {hp:Math.round(foe.hp*(base+scale*.135)),
@@ -301,8 +318,11 @@
   }
 
   function enterStage(s, preferred = [], routeId) {
-    const foe = s.tower ? towerFoes[routeId || 'slime'] : foes[s.stage - 1];
+    const stop=s.spire ? spireEngine().current(s.spire) : null;
+    const foe = stop ? (towerFoes[stop.monsterId] || bestiary().byId(stop.monsterId))
+      : s.tower ? towerFoes[routeId || 'slime'] : foes[s.stage - 1];
     if(s.randomPool)s.spentSlots=[];
+    if(s.spire)s.statusEffects={};
     s.phase = 'turn';
     s.turn = 1;
     s.player = {...s.player, block:0, energy:s.player.maxEnergy};
@@ -312,7 +332,7 @@
       Object.assign(s.enemy,stats,{maxHp:stats.hp});
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + (foe.rest || 0));
       Object.assign(s.enemy, {coins:foe.coins, elite:!!foe.elite, boss:!!foe.boss,
-        enraged:false, tip:foe.tip});
+        enraged:false, tip:foe.tip, ...(stop?{zone:stop.zone,pattern:foe.pattern||'突击'}:{})});
       s.enemy.intent = towerIntent(s.enemy,1);
     } else s.enemy.intent = intent(s.stage,1);
     s.routeHistory = [...s.routeHistory, foe.id];
@@ -393,7 +413,25 @@
     const equipped = randomPool || (options.tower && own(options,'elements'));
     const legacy=!(equipped && options.reactionRules!==false);
     const element=legacy?baseElementOf:elementOf;
-    const keys = randomPool ? shuffle(rng,[...valid.keys()]).slice(0,15) : equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
+    const lesson=[];
+    if(randomPool && options.tutorial) {
+      for(const word of ['read','books','learn','english']){
+        const entry=[...valid.values()].find(e=>e.word.toLowerCase()===word && (!e.deck||e.deck==='en'||e.deck==='cet4'));
+        if(entry)lesson.push(entry.key);
+      }
+    }
+    const randomKeys=()=>shuffle(rng,[...valid.keys()].filter(k=>!lesson.includes(k)));
+    const keys = randomPool ? lesson.concat(randomKeys()).slice(0,15) : equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
+    if(randomPool) {
+      const seen=new Set(keys.map(k=>gloss(valid.get(k).meaning)));
+      // Highly synonymous collections must not become stuck on a later floor.
+      if(seen.size<3)for(const [k,e] of valid) {
+        const m=gloss(e.meaning);
+        if(seen.has(m))continue;
+        keys[keys.length-(3-seen.size)]=k;seen.add(m);
+        if(seen.size===3)break;
+      }
+    }
     if (keys.length < 5) throw new RangeError('先收集至少 5 张不同的词卡。');
     const pool = Object.fromEntries(keys.map(k => {
       const e = valid.get(k);
@@ -431,7 +469,7 @@
     return [first,supplyIds.includes(ids?.[1])&&ids[1]!==first?ids[1]:null];
   }
   function equip(s,slot,id,stock){
-    if(!s?.tower||s.phase!=='turn'||![0,1].includes(slot)||s.spentSlots?.includes(slot))return s;
+    if(!s?.tower||!['turn',...(s.spire?['victory','stop']:[])].includes(s.phase)||![0,1].includes(slot)||(s.phase==='turn'&&s.spentSlots?.includes(slot)))return s;
     const belt=beltFor(s.belt);
     if(id!==null && (!supplyIds.includes(id)||!Number.isInteger(stock)||stock<1||belt.includes(id)))return s;
     belt[slot]=id;
@@ -444,10 +482,12 @@
   function start(entries, options = {}) {
     const seed = options.seed ?? Math.floor(Math.random()*4294967296);
     const rng = {_seed:hash(seed)};
+    const spire=options.tower && options.randomPool && options.spire ? spireEngine().create(seed) : null;
     const deck = makePool(entries,options,rng);
     const preferred = deck.elements ? deck.entries.map(e=>e.key) : options.firstKeys;
     return enterStage({
-      stage:1, stages:options.tower ? tower.length : foes.length, tower:!!options.tower,
+      stage:1, stages:spire ? spireEngine().view(spire).total : options.tower ? tower.length : foes.length, tower:!!options.tower,
+      ...(spire?{spire,runSeed:seed,lastStop:null,bookmarks:0,...(options.tutorial?{tutorial:true}:{})}:{}),
       routeHistory:[], correctKeys:[],
       ...deck,
       ...(deck.randomPool?{threat:difficulty(entries,options),belt:beltFor(options.belt)}:{}),
@@ -514,7 +554,11 @@
     const turnKey=s.stage+'-'+s.turn;
     const mage=hero?.id===1 && s.mageTurn!==turnKey ? power : 0;
     if(mage)next.mageTurn=turnKey;
-    const damage = card.damage + scholar + (combo?.damage || 0) + (reaction?.damage || 0);
+    const status=s.spire?statusEngine():null;
+    const before=status?.read(s);
+    const vulnerability=status?.bonus(before)||0;
+    if(status)next.statusEffects=status.apply(before,card.path,!!reaction);
+    const damage = card.damage + scholar + (combo?.damage || 0) + (reaction?.damage || 0) + vulnerability;
     const shield = card.block + oath + (combo?.block || 0) + (reaction?.block || 0);
     const healed = Math.min(card.heal + mage + (combo?.heal || 0) + (reaction?.heal || 0), s.player.maxHp - s.player.hp);
     next.player = {...s.player, hp:s.player.hp+healed, block:s.player.block+shield};
@@ -526,7 +570,7 @@
       next.hasteUsed = true;
     }
     if (s.boost || next.boost || card.refund) next.hand = next.hand.map(c=>handCard(next,c.key));
-    const prefix = [combo?.label,reaction?.label].filter(Boolean).map(label=>label+'！').join('') || '答对！';
+    const prefix = [combo?.label,reaction?.label,vulnerability?'破绽 +'+vulnerability:''].filter(Boolean).map(label=>label+'！').join('') || '答对！';
     return hit(next,damage,!!combo,(scholar?'群星注疏 · ':oath?'曙光祈愿 · ':mage?'流时刻印 · ':'')+prefix,
       (shield ? '，护盾 +' + shield : '') + (healed ? '，回复 ' + healed : '') +
       (next.boost ? '，下次命中 +' + next.boost : '') + (card.refund ? '，能量 +1' : ''));
@@ -553,17 +597,26 @@
       next.stats.kills++;
       next.stats.coins += e.coins || 0;
       next.phase = next.stage === next.stages ? 'complete' : 'victory';
-      if (next.phase === 'victory') {
-        next.rewards = rewards.map(r => ({...r}));
-        if (next.tower) next.routes = routeOptions(next.stage,next);
+      if(next.spire) {
+        const current=spireEngine().current(next.spire);
+        const heal=Math.min(next.player.maxHp-next.player.hp, current.kind==='boss'?13:current.kind==='elite'?6:Math.max(2,5-current.zone));
+        next.player={...next.player,hp:next.player.hp+heal};
+        next.recovered=heal;
+        if(next.phase==='victory'&&(current.kind==='boss'||current.kind==='elite'))next.bookmarkAvailable=true;
+        next.feedback += (heal?' 回复 '+heal+' 生命。':'')+(next.phase==='complete'?' 词塔远征完成！':' 选择下一条路线。');
+      } else {
+        if (next.phase === 'victory') {
+          next.rewards = rewards.map(r => ({...r}));
+          if (next.tower) next.routes = routeOptions(next.stage,next);
+        }
+        next.feedback += next.phase === 'complete' ? '三关告捷！词境远征完成。' : '已击败' + e.name + '，选择一枚书签继续。';
       }
-      next.feedback += next.phase === 'complete' ? '三关告捷！词境远征完成。' : '已击败' + e.name + '，选择一枚书签继续。';
-    } else if (e.boss) {
+    } else if (e.boss || (next.spire && e.intent.counter)) {
       if ((e.intent.counter === 'combo' && chain) || (e.intent.counter === 'shield' && !e.block)) {
         e.intent = {kind:'stagger', damage:4, block:0, counter:'',label:'蓄力被打断 · 攻击 4'};
         next.feedback += '打断蓄力！';
       }
-      if (!e.enraged && e.hp*2 <= e.maxHp) {
+      if (e.boss && !e.enraged && e.hp*2 <= e.maxHp) {
         e.enraged = true;
         next.feedback += '首领狂暴，下回合招式增强！';
       }
@@ -592,7 +645,8 @@
     if (!s || (s.phase !== 'turn' && s.phase !== 'question')) {
       return {incoming:0,absorbed:0,loss:0,lethal:false,guardUseful:false,tip:''};
     }
-    const move = s.enemy.intent, incoming = move.damage;
+    const move = s.enemy.intent, status=s.spire?statusEngine():null;
+    const incoming = status?.attack(move.damage,status.read(s)) ?? move.damage;
     const absorbed = Math.min(incoming,s.player.block);
     const loss = Math.min(s.player.hp,incoming-absorbed);
     const lethal = loss >= s.player.hp;
@@ -605,6 +659,7 @@
     else if (move.kind === 'stagger') hint = '已打断蓄力';
     else if (move.block) hint = '敌方下回合护盾 +'+move.block;
     else if (absorbed) hint = '护盾抵消 '+absorbed;
+    if(incoming<move.damage)hint+=(hint?' · ':'')+'虚弱减少 '+(move.damage-incoming)+' 攻击';
     return {incoming,absorbed,loss,lethal,guardUseful,tip:risk+(hint ? ' · '+hint : '')};
   }
 
@@ -632,15 +687,24 @@
   function endTurn(s) {
     if (s.phase !== 'turn') return s;
     const move = s.enemy.intent;
-    const {loss:lost} = forecast(s);
+    const {loss:lost,incoming} = forecast(s);
     const feedback = lost ? s.enemy.name+'发动攻击，你损失了 '+lost+' 点生命。' :
-      move.damage ? '护盾挡下全部 '+move.damage+' 点伤害。' : s.enemy.name+'获得 '+move.block+' 点护盾。';
+      incoming ? '护盾挡下全部 '+incoming+' 点伤害。' : move.block ?
+       s.enemy.name+'获得 '+move.block+' 点护盾。' : move.damage ? '敌方这回合的攻击被虚弱抵消。' : '这一回合没有受到伤害。';
     const next = {...s,player:{...s.player,hp:s.player.hp-lost,block:0,energy:s.player.maxEnergy},
       lastAnswer:null, previous:null, lastCombo:null, lastUltimate:null,...(s.reactionRules?{lastReaction:null}:{}), boost:0, hasteUsed:false, feedback};
     if (next.player.hp === 0) {
+      if(s.spire)next.statusEffects={};
       next.phase = 'defeat';
       next.feedback = '生命耗尽，远征结束。词卡仍在你的图鉴里。';
       return next;
+    }
+    if(s.spire){
+      const status=statusEngine();
+      const healing=Math.min(next.player.maxHp-next.player.hp,status?.heal(status.read(s))||0);
+      next.player.hp+=healing;
+      if(healing)next.feedback+=' 回春回复 '+healing+' 生命。';
+      next.statusEffects={};
     }
     next.turn++;
     next.enemy = {...s.enemy,block:move.block,
@@ -649,6 +713,44 @@
     next._discard = [...s._discard,...s.hand.map(c => c.key)];
     drawHand(next);
     return next;
+  }
+
+  function advanceSpire(s,id,options={}) {
+    if(!s?.spire||!['victory','stop'].includes(s.phase))return s;
+    const engine=spireEngine(), spire=engine.advance(s.spire,id);
+    if(!spire)return s;
+    const dest=engine.current(spire);
+    const next={...s,spire,stage:dest.stage,tutorial:false,lastStop:null,recovered:0,bookmarkAvailable:false,statusEffects:{},
+      player:{...s.player},stats:{...s.stats},lastAnswer:null,lastCombo:null,lastReaction:null,lastUltimate:null,
+      previous:null,question:null,spentSlots:[]};
+    if(s.bookmarkAvailable) {
+      next.bookmarks=(s.bookmarks||0)+1;
+      if(options.bookmark==='spring'||next._power>=7) {
+        const maxHp=Math.min(60,next.player.maxHp+3);
+        next.player={...next.player,maxHp,hp:Math.min(maxHp,next.player.hp+8)};
+      } else next._power=Math.min(7,(next._power||0)+1);
+    }
+    if(!dest.monsterId) {
+      const fx=dest.effect||{};
+      next.phase='stop';
+      next.player.maxHp=Math.min(60,next.player.maxHp+capped(fx.maxHp,5));
+      const heal=Math.min(next.player.maxHp-next.player.hp,capped(fx.heal,20));
+      next.player.hp+=heal;
+      next.player.block=0;next.player.energy=next.player.maxEnergy;
+      const coins=capped(fx.coins,60);
+      next.stats.coins+=coins;
+      next._power=Math.min(7,next._power+capped(fx.bonus,3));
+      next.nextShield=Math.max(s.nextShield||0,capped(fx.shield,16));
+      next.lastStop={id:dest.id,kind:dest.kind,heal,coins,shield:capped(fx.shield,16)};
+      next.feedback=dest.description;
+      return next;
+    }
+    if(!options.entries)return s;
+    const deck=makePool(options.entries,{tower:true,randomPool:true,elementLevels:options.elementLevels},next);
+    const result=enterStage({...next,...deck},deck.entries.map(e=>e.key),dest.monsterId);
+    if(s.nextShield)result.player={...result.player,block:s.nextShield};
+    result.nextShield=0;
+    return result;
   }
 
   function advance(s, rewardIndex = 0, routeId, options = {}) {
@@ -678,6 +780,6 @@
     return enterStage(next,[],routeId);
   }
 
-  return Object.freeze({start,play,answer,endTurn,advance,preview,syncLevels,castUltimate,useItem,equip,
-    elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast});
+  return Object.freeze({start,play,answer,endTurn,advance,advanceSpire,preview,syncLevels,castUltimate,useItem,equip,
+    elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast,spireHp:(s,m)=>threat(m,s).hp});
 });

@@ -1,0 +1,29 @@
+.ccq .ccq-spireMap,.ccq .spireRoutePanel:only-child {grid-column:1/-1;min-width:0}
+.ccq .ccq-spireMap {scroll-margin-top:5rem}
+.ccq .spireRoutePanel:first-child {grid-column:1/-1}
+.ccq .ccq-spireOutcome .ccq-chapter {position:static;inset:auto;background:transparent;border:0;padding:0;color:#625695;font-size:.74rem;letter-spacing:.1em;font-weight:750}
+.ccq .ccq-spireOutcome .ccq-result {margin-top:.3rem}
+.ccq .ccq-spireBookmarks {display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.ccq .ccq-spireBookmarks button[aria-pressed=true] {border:2px solid #6a4fd1;background:#f1eaff}
+.ccq .ccq-spireBookmarks button:disabled {opacity:.56}
+.ccq .ccq-enemyGuide {width:100%;text-align:left;background:#eeebf6;border:1px solid #ded8ee;border-radius:9px;margin:.35rem 0}
+.ccq .ccq-enemyGuide summary,.ccq .ccq-enemyGuide p {padding:.45rem .75rem;margin:0;font-size:.8rem}
+.ccq .ccq-enemyGuide p {padding-top:0}
+.ccq .ccq-arena[data-zone="0"] {background:linear-gradient(#201d4e,#4e4185 55%,#8f9ac4 82%,#272344)}
+.ccq .ccq-arena[data-zone="1"] {background:linear-gradient(#0f2742,#2f6379 65%,#93d0d7 83%,#182a50)}
+.ccq .ccq-arena[data-zone="2"] {background:linear-gradient(#35213d,#995448 65%,#deb179 83%,#492f49)}
+.ccq .ccq-arena[data-zone="3"] {background:linear-gradient(#1b2b5c,#4566a5 65%,#a6c9f4 83%,#282f60)}
+.ccq .ccq-arena[data-zone="4"] {background:linear-gradient(#1f1442,#614482 65%,#c0a4dd 83%,#372747)}
+@media(max-width:380px){.ccq .ccq-spireBookmarks{grid-template-columns:1fr}}
+.ccq .ccq-spireCodex {max-height:min(82dvh,46rem);max-width:min(96vw,51rem)}
+.ccq .ccq-codexZone {width:100%;font:inherit;padding:.6rem;border:1px solid #aa9fc6;border-radius:.55rem;margin:.4rem 0 .8rem;color:#31264e;background:#f9f5ff}
+.ccq .ccq-codexGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.8rem,100%),1fr));gap:.45rem}
+.ccq .ccq-codexCard {border:1px solid #e0d7ef;border-radius:.7rem;min-width:0;background:#faf7ff;padding:.6rem;display:flex;flex-direction:column;gap:.3rem;align-items:center;text-align:center;overflow-wrap:anywhere}
+.ccq .ccq-codexCard p {margin:0;font-size:.72rem;color:#4a4163}
+.ccq .ccq-codexCard small {color:#5c4f77}
+.ccq .ccq-codexArt {height:2.6rem;min-width:2.6rem;display:grid;place-content:center;font-size:1.3rem;color:#665489}
+.ccq .ccq-codexArt img {max-width:3.4rem;max-height:2.9rem}
+@media(min-width:361px) and (max-width:440px) {
+  .ccq:has(.ccq-scene) .ccq-top button .ccq-icon {display:none}
+  .ccq:has(.ccq-scene) .ccq-top button {padding-inline:5px}
+}

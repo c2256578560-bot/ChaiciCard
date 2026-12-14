@@ -10,14 +10,18 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   errors=[]
   a.on('pageerror',lambda e:errors.append(str(e)))
   a.goto(url)
-  enter_game(a)
+  a.click('#newGame')
+  a.click('[data-job="2"]')
+  a.click('#deploy')
+  a.click('#battleNav')
   assert not a.locator('a[href*="watch"],video').count()
-  assert a.locator('#dock button').count()==3
+  assert a.locator('#dock button').count()==4
   a.click('#heroNav')
   assert a.evaluate('Heroes.stats().level')==1
-  for i in range(3):
-   a.click('[data-class="%d"]'%i)
-   assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert a.evaluate('Heroes.stats().power')==1
+  assert not a.locator('#careers [data-class]').count()
+  assert '切换' not in a.inner_text('#careers')
+  assert a.evaluate('document.documentElement.scrollWidth<=innerWidth')
   a.click('#chooseJob')
   a.reload()
   enter_game(a)
