@@ -1,0 +1,78 @@
+/* 塔中典籍 · the scrollable page lives in its own top layer. */
+body:has(#loreCodex[open]) {overflow:hidden}
+#loreCodex {
+  --lc-serif:"Songti SC",STSong,"Noto Serif CJK SC",serif;
+  --lc-pad:clamp(11px,3.75vw,21px);
+  position:fixed;inset:0;margin:auto;padding:0;box-sizing:border-box;
+  width:min(94vw,494px);max-width:calc(100vw - 12px);max-height:92vh;max-height:92svh;
+  overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:70px;
+  border:1px solid #dfc28b9c;border-radius:20px;background:#17192e;
+  color:#fff4df;box-shadow:0 18px 90px #040314c0,inset 0 0 0 3px #0e1126;
+  font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+#loreCodex::backdrop {background:#070822bd;backdrop-filter:blur(5px)}
+#loreCodex button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;min-width:44px;margin:0;padding:5px;
+  border:1px solid #9499c547;border-radius:10px;
+  color:#d2d3e3;background:#242942;box-shadow:none;
+  font:600 clamp(13px,3.75vw,15px)/1.45 system-ui,sans-serif;
+  cursor:pointer;touch-action:manipulation;
+}
+#loreCodex button:hover {border-color:#d7cbb4}
+#loreCodex button:focus-visible {outline:2px solid #fff;outline-offset:2px}
+#loreCodex .lc-top {
+  position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;
+  padding:8px var(--lc-pad);background:#15182e;border-bottom:1px solid #c8ae7a42;
+}
+#loreCodex h2,#loreCodex h3 {
+  color:#ffedc4;font:700 21px/1.5 var(--lc-serif);letter-spacing:.07em;margin:0;
+}
+#loreCodex .lc-return {border-color:transparent;color:#f7d292;background:none}
+#loreCodex .lc-return:before {content:"‹";font:24px/1 serif}
+#loreCodex .lc-shelf {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  padding:var(--lc-pad) var(--lc-pad) 0;
+}
+#loreCodex .lc-shelf svg {width:19px;height:19px;flex:none;color:var(--lc-mark)}
+#loreCodex .lc-shelf [aria-pressed=true] {
+  color:var(--lc-mark);background:#383247;border-color:currentColor;
+}
+#loreCodex .lc-leaf {padding:var(--lc-pad)}
+#loreCodex .lc-page {
+  padding:clamp(13px,4.5vw,24px) var(--lc-pad) 14px;
+  border:1px solid #dcc98d47;border-radius:13px;
+  background:
+    linear-gradient(180deg,#11132faa,#181930ed 125px,#1b1f38 205px),
+    url(art/lore-tower.svg) center top / 100% auto no-repeat,#181930;
+}
+#loreCodex .lc-tag {color:#e0dfef;font-size:13px;text-align:center;letter-spacing:.05em}
+#loreCodex h3 {
+  margin:4px 0 16px;color:var(--lc-ink);font-size:clamp(20px,6vw,25px);
+  text-align:center;text-shadow:0 2px 8px #100f1e;
+}
+#loreCodex .lc-text {
+  margin:.5em 0;font:500 clamp(15px,4.3vw,18px)/1.8 var(--lc-serif);
+  color:#fff5dd;overflow-wrap:anywhere;
+}
+#loreCodex[data-reading=poem] .lc-text {
+  text-align:center;font-size:clamp(14px,4vw,17px);line-height:1.7;
+}
+#loreCodex .lc-note {
+  margin:16px 0 0;padding:12px 0 0;border-top:1px solid #dac7a439;
+  color:#d7d6e9;font:400 14px/1.7 system-ui,sans-serif;
+}
+#loreCodex[data-reading=dictionary] .lc-text:first-of-type {
+  color:var(--lc-ink);font-weight:700;
+}
+#loreCodex .lc-gap {
+  margin:8px 0;text-align:center;font:600 20px/1.6 Georgia,serif;color:#fff7e0;
+}
+#loreCodex .lc-choices {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#loreCodex .lc-choices button {font:600 18px/1.3 Georgia,serif}
+#loreCodex .lc-choices [aria-pressed=true] {color:var(--lc-ink);background:#203b42;border-color:currentColor}
+#loreCodex [data-correct=false] [aria-pressed=true] {color:#ffc2c4;background:#382536}
+@media(max-width:335px){
+  #loreCodex .lc-shelf button {gap:4px;padding-inline:3px}
+  #loreCodex .lc-shelf svg {width:16px;height:16px}
+}

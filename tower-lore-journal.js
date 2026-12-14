@@ -8,24 +8,27 @@
   'use strict';
   const pages = [
     {stage:8, zone:'萤露林', title:'第一枚字', ink:'#95f3c6', text:[
-      '萤火沿着扉页上的凹痕，拼出一个「光」字。整座森林亮了起来。',
-      '你忽然明白了词界那句古话：火焰有了名字，才有了温度。'
+      '《从前》里那则《炉边的第三只碗》，在格兰维尔有好几种唱法。唯独你在塔里拾到的这本，夹了一张折过的《万物词典》残页。',
+      'I’ll bring him home. 我会带他回家。',
+      '背面是孩子的笔迹：「爷爷，第三只碗别收。我不吃洋葱。」',
+      '页边小注：home 此处作副词，前面不加 to。'
     ]},
     {stage:16, zone:'潮音港', title:'大遗忘', ink:'#96dcff', text:[
-      '一页航海日志上写着：「今早，海图上少了一个岛名。午后，我们驶到那里，只看见海。」',
-      '落款是大遗忘的第一天。'
+      '「遗历317年。今早，大副说海图上从来没有这座岛。」',
+      '航海日志里夹着一张旧船票。你把票对着日光，岛名的针孔一个也没少。'
     ]},
     {stage:24, zone:'余烬城', title:'失名者', ink:'#ffc197', text:[
-      '灰烬下埋着一幅壁画。站在城门前守护人群的英雄，戴着你刚从蚀词者脸上见过的面具。'
+      '你拂去灰烬。壁画上的守门人戴着蚀词者的面具，一手举灯，一手领着逃难的孩子。',
+      '名字被人刮去了。灯下还留着一句：「他领我们回家。」'
     ]},
     {stage:32, zone:'霜镜峰', title:'旧影', ink:'#b9cbff', text:[
-      '冰面映出一个抱着词典的回响者。你停下脚步，镜中的人却仍在攀登。',
-      '你这才看清，那是你的脸。'
+      '冰面两侧各有一座格兰维尔。一边的磨坊还在转，另一边只剩半堵墙。',
+      '你敲了敲冰。两边都有人来开门。'
     ]},
     {stage:40, zone:'星穹馆', title:'最后的回响', ink:'#f6d59a', text:[
-      '你闭上眼，指尖沿着扉页的凹痕走。还没摸到最后一笔，你就知道它会停在哪里。那是你自己的笔迹。',
-      '大遗忘并不是第一次发生。',
-      '而你，也不是第一次登上这座塔。'
+      '勘图人的笔只画到第四十层。你沿原路折返，楼梯尽头却多了一扇门。',
+      '一大一小两串湿脚印，通向磨坊的炉边。桌上那碗汤还冒着热气。',
+      '你翻开手札。先前走过的那条路，仍清清楚楚地留在纸上。'
     ]}
   ];
   const stages = pages.map(p => p.stage);
@@ -177,7 +180,16 @@
       tabs.append(b);
     });
     show(stages.indexOf(selected));
-    dialog.append(head,tabs,page);
+    dialog.append(head,tabs);
+    // The sung tale is public; only the earned page contains its handwritten reply.
+    if (typeof window.LoreCodex?.open === 'function') {
+      const tale = button('读《从前》· 炉边的第三只碗');
+      tale.dataset.loreCodex = 'tale';
+      tale.setAttribute('aria-haspopup','dialog');
+      tale.prepend(icon(book));
+      dialog.append(tale);
+    }
+    dialog.append(page);
     dialog.addEventListener('close',() => {
       dialog.remove();
       if (source?.isConnected && !document.getElementById(dialog.id)) source.focus?.({preventScroll:true});

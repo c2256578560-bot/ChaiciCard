@@ -13,7 +13,7 @@ function fullCard(entry,practice=true){
     content.append(node);
     return node;
   };
-  line('b',kind);
+  line('b',kind+(entry.phrase?' · 复合真言':' · 基础源词'));
   line('p',info);
   if(example && translation){
     line('b',entry.deck==='cet6' && !/[.!?]['"’”]?$/.test(example.trim()) ? '用法示例' : '例句');
