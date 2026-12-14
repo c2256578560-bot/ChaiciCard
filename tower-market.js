@@ -165,7 +165,7 @@
         </article>
       </div>
       <h2 id="tmSupply" class="tm-forge-head">战斗道具<strong id="tmSupplyGold"></strong></h2>
-      <p>每用一次消耗 1 件，没用完的留到下次远征。</p>
+      <p>在单词塔的道具栏装入两种道具。每格每层限用一次，未使用不扣库存。</p>
       <div class="tm-shelf">${Object.entries(items).map(([id, item]) => `
         <article class="tm-item tm-${id}">
           <div class="tm-icon"><svg viewBox="0 0 64 64" stroke="#242845" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art[id]}</svg></div>
@@ -340,7 +340,7 @@
       refill.prepend(icon);
       refill.querySelector('h3').textContent = '普通卡包';
       refill.querySelector('p').textContent =
-        '每天免费 50 包，用完后才消耗普通加购包。每包 5 张，不保底。普通与炫包合计限购 50 包，按本地时间零点重置。库存可跨天保留。';
+        '每天免费 5 包，用完后才消耗普通加购包。每包 5 张，不保底。普通与炫包合计限购 50 包，按本地时间零点重置。库存可跨天保留。';
       el('deckShop').previousElementSibling.textContent = '选择词库';
     }
     for (const item of el('skins').children) {
@@ -437,5 +437,6 @@
     window.addEventListener('focus', refreshDate);
     window.setInterval(refreshDate, 30000);
   }
-  return Object.freeze({render, focusForge, consume, purchase, packRemaining, MAX_LEVEL, PACK_PRICE, PACK_CAP});
+  const itemIcon=id=>has(art,id)?'<svg viewBox="0 0 64 64" stroke="#242845" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art[id]+'</svg>':'';
+  return Object.freeze({items,itemIcon,render, focusForge, consume, purchase, packRemaining, MAX_LEVEL, PACK_PRICE, PACK_CAP});
 });

@@ -145,10 +145,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     if (sign) b.prepend(icon(sign));
     return b;
   }
-  const supplies = [
-    ['potion','生命 +15','heart'], ['guard','护盾 +12','shield'], ['spark','能量 +1','bolt']
-  ];
-  const POOL_LIMIT=15, ELEMENT_LIMIT=3;
+  const POOL_LIMIT=15;
   const seals={
     strike:['fire','和冰、岩或风触发反应'], guard:['rock','和火触发熔铸'],
     boost:['light','和雷触发引辉'], haste:['wind','与火、冰触发反应'],
@@ -158,9 +155,9 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
   const glyph={strike:'strike',guard:'shield',boost:'boost',haste:'haste',drain:'heart',link:'link'};
   const SCORE = c=>'伤 '+c.damage+(c.block?' · 盾 '+c.block:'')+(c.heal?' · 回 '+c.heal:'')+
     (c.boost?' · 蓄 +'+c.boost:'')+(c.refund?' · 能 +1':'');
-  function mount({root,getEntries,goHome,getFirstKeys=()=>[],goMarket,goElementPack,
+  function mount({root,getEntries,goHome,goMarket,
     getItems=()=>({}),getLevels=()=>({}),getElementLevels=()=>({}),
-    getRecallWeights=()=>({}),loadRun=()=>null,saveRun=()=>true}) {
+    loadRun=()=>null,saveRun=()=>true}) {
     const core=global.ChaiciBattleCore, combos=global.ChaiciTowerCombos, sentence=global.ChaiciTowerSentence;
     if (!core || !root || typeof getEntries!=='function') throw new Error('词塔远征组件未就绪');
     root.classList.add('ccq');
@@ -171,7 +168,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     const notice=node('div','notice');
     notice.setAttribute('role','alert');
     root.replaceChildren(heading,notice,body);
-    let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='', selection=[], latest=[];
+    let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='';
     let lastSpell='', lastChain='';
     const elements=new Map(core.elements.map(e=>[e.id,e]));
     const paths=new Map((core.paths||[]).map(p=>[p.id,p]));
@@ -220,30 +217,28 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         const name=node('dt','pathName',info.name);name.dataset.path=info.id;
         list.append(name,node('dd','pathDescription',info.label));
       }
-      guide.append(node('p','hint','元素决定能和谁反应，类型决定这张牌擅长什么。同一种元素可以有多种战斗类型。'),list);
+      guide.append(node('p','hint','每个战斗大类都有七种元素。下表为已收藏词数，元素可跨类型触发反应。'));
+      const matrix=node('div','matrix');
+      matrix.append(node('b',null,'大类'));
+      for(const e of elements.values())matrix.append(node('b',null,e.name));
+      const counts=new Map();
+      for(const word of owned()){
+        const k=core.pathOf(word)+'/'+core.elementOf(word);
+        counts.set(k,(counts.get(k)||0)+1);
+      }
+      for(const p of paths.values()){
+        matrix.append(node('b',null,p.name));
+        for(const e of elements.values()){
+          const n=counts.get(p.id+'/'+e.id)||0, cell=node('span',null,n);
+          cell.dataset.count=n;cell.title=p.name+' · '+e.name+'系 '+n+' 词';matrix.append(cell);
+        }
+      }
+      guide.append(matrix,list);
       return guide;
     }
-    const names=ids=>ids.map(id=>elements.get(id)?.name).filter(Boolean).join('·');
-    const draftMode=()=>['deck','fresh','suggest'].includes(mode);
-    const active=()=>state && !['complete','defeat'].includes(state.phase);
     const owned=()=>[...byKey.values()];
     const page=()=>state?.stage||1;
-    const fromKeys=ks=>[...new Set(ks.filter(k=>byKey.has(k)).map(k=>core.elementOf(byKey.get(k))))];
-    // The editor never stores an ordered list of words. Even a suggestion
-    // from the album is a category preference, not a guaranteed first hand.
-    const groups=new Map();
-    const poolSize=ids=>ids.reduce((n,id)=>n+(groups.get(id)?.length||0),0);
-    function recommend(preferred=[]) {
-      const ids=[...new Set(preferred.filter(id=>groups.get(id)?.length))].slice(0,ELEMENT_LIMIT);
-      const largest=[...groups.keys()].filter(id=>!ids.includes(id)&&groups.get(id).length)
-        .sort((a,b)=>groups.get(b).length-groups.get(a).length);
-      for(const id of largest) {
-        if(ids.length===ELEMENT_LIMIT || poolSize(ids)>=5) break;
-        ids.push(id);
-      }
-      return ids;
-    }
-    const sampling=()=>({weights:getRecallWeights(),elementLevels:getElementLevels()});
+    const sampling=()=>({randomPool:true,elementLevels:getElementLevels(),heroPower:window.Heroes.stats().power});
     const pos=e=>combos?.posLabel(e)||'';
     function focusPanel() {
       const p=body.querySelector('.ccq-play, .ccq-empty');
@@ -273,30 +268,22 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       notice.textContent='';
       return true;
     }
-    function start(chosen) {
+    function start(belt) {
       let next;
       try {
-        next=core.start(owned(),{tower:true,elements:[...chosen],...sampling(),
-          seed:Math.floor(Math.random()*4294967295)});
+        next=core.start(owned(),{tower:true,belt,...sampling(),seed:Math.floor(Math.random()*4294967295)});
       } catch(err) {
         if(!(err instanceof RangeError)) throw err;
-        if(!draftMode()) {
-          selection=recommend(chosen);mode='deck';
-          render();
-        }
-        fail(err.message);
-        return;
+        if(!state)empty();
+        fail(err.message);return;
       }
-      if(!commit(next)) {
-        if(!state && !draftMode()) { mode='deck';render(); }
-        return;
-      }
+      if(!commit(next)){if(!state)empty();return;}
       mode=flavor=lastSpell=lastChain=routeId=''; damage=0;
       render();
     }
     function move(verb,...params) {
       const prev=state;
-      if(verb==='advance' && prev.elements) params.push({entries:owned(),...sampling()});
+      if(verb==='advance') params.push({entries:owned(),...sampling()});
       let next;
       if(verb==='answer')params.push(window.Heroes.stats());
       try { next=core[verb](prev,...params); }
@@ -320,21 +307,23 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       damage=Math.max(0,prev.enemy.hp-state.enemy.hp);
       mode=routeId='';
       render();
-      window.Heroes.perform(body.querySelector('.ccq-field'),verb==='answer'?next.previous:null,flavor);
       focusPanel();
+      const field=body.querySelector('.ccq-field');
+      if(verb==='castUltimate'){
+        if(innerWidth<=820)field.closest('.ccq-scene').scrollIntoView({block:'start',behavior:'instant'});
+        window.spellShow(field,lastSpell,window.Heroes.stats().id);
+      }else window.Heroes.perform(field,verb==='answer'?next.previous:null,flavor);
     }
     function switchMode(next) {
       mode=next; flavor=lastSpell=lastChain=notice.textContent=''; damage=0;
       render(); focusPanel();
     }
-    function selectElements() {
-      selection=recommend(state?.elements||fromKeys(state.entries.map(e=>e.key)));
-      switchMode('deck');
-    }
     function top() {
       const title=node('h1','title','词塔远征');
       const tools=node('div','tools');
-      tools.append(control('tool','撕包','pack',goHome,null,'pouch'),
+      if(state?.phase==='turn'&&!mode)tools.append(control('tool','道具栏','bag',()=>openBelt(),null,'pouch'));
+      else tools.append(control('tool','撕包','pack',goHome,null,'pouch'));
+      tools.append(
         control('tool','强化','market',shop,null,'coin'));
       progress.replaceChildren();
       progress.setAttribute('aria-label','第 '+page()+' 层，共 3 层');
@@ -420,7 +409,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         const line=node('span','wordPath',path.name);
         line.dataset.path=path.id;
         line.title=path.label||'';
-        identity.append(line);b.dataset.path=path.id;
+        identity.prepend(line);b.dataset.path=path.id;
       }
       if(identity.childElementCount)b.append(identity);
       b.append(node('span','effects',SCORE(card)));
@@ -465,20 +454,74 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       container.append(status);
     }
+    const itemInfo=()=>window.ChaiciTowerMarket.items;
+    function itemArt(id){
+      const img=node('span','itemArt');
+      if(id && Object.hasOwn(itemInfo(),id))img.innerHTML=window.ChaiciTowerMarket.itemIcon(id);
+      else img.textContent='+';
+      return img;
+    }
+    function openBelt(){
+      if(state.phase!=='turn')return;
+      const dialog=node('dialog','loadout');
+      dialog.setAttribute('aria-label','道具栏');
+      const head=node('div','turn');
+      head.append(node('h2','turnTitle','道具栏'),action('reset','完成',()=>dialog.close()));
+      const slots=node('div','loadSlots');
+      const shelf=node('div','shelf');
+      const hint=node('p','hint','带两种道具，每格每层可用一次。装卸不扣库存，使用才消耗。');
+      const buy=action('primary','去市场补给',()=>{
+        dialog.close();
+        document.getElementById('marketNav').click();
+        document.getElementById('tmSupply')?.scrollIntoView({block:'center'});
+      });
+      dialog.append(head,hint,slots,shelf,buy);
+      root.append(dialog);
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      function set(slot,id){
+        const next=core.equip(state,slot,id,getItems()[id]);
+        if(next===state)return;
+        if(!commit(next)){dialog.close();return}
+        flavor='';damage=0;render();paint();
+      }
+      function paint(){
+        const used=state.spentSlots||[],belt=state.belt||[null,null],inventory=getItems();
+        slots.replaceChildren();shelf.replaceChildren();
+        for(const i of [0,1]){
+          const id=belt[i],info=itemInfo()[id],spent=used.includes(i);
+          const b=control('slot',null,'unequip',()=>set(i,null),i);
+          b.append(itemArt(id),node('strong',null,info?.name||'空位 '+(i+1)),node('small',null,spent?'本层已用':info?'点击卸下':'等待装入'));
+          b.disabled=!id||spent;slots.append(b);
+        }
+        const slot=[0,1].find(i=>!belt[i]&&!used.includes(i));
+        for(const [id,info] of Object.entries(itemInfo())){
+          const n=inventory[id]||0, row=node('div','supply'),text=node('span','supplyText');
+          text.append(node('b',null,info.name+' × '+n),node('small',null,info.effect));
+          const label=belt.includes(id)?'已装入':!n?'暂无':slot==null?'已满':'装入';
+          const button=control('tool',label,'equip',()=>set(slot,id),id);
+          button.disabled=label!=='装入';row.append(itemArt(id),text,button);shelf.append(row);
+        }
+      }
+      paint();dialog.showModal();
+    }
     function consumables(container) {
-      const inventory=getItems()||{};
-      const bag=node('div','bag');
-      for(const [id,txt,sign] of supplies) {
-        const stock=Number(inventory[id])||0;
-        if(stock<=0) continue;
-        const b=control('flask',txt+' ×'+stock,'useItem',()=>move('useItem',id,stock),id,sign);
-        b.disabled=(id==='potion' && state.player.hp>=state.player.maxHp)||
-          (id==='guard' && core.forecast?.(state)?.guardUseful===false)||
-          (id==='spark' && state.player.energy>=state.hand.reduce((n,c)=>n+c.cost,0));
-        b.title=b.disabled?(id==='potion'?'生命已满':id==='guard'?'本回合不会受到伤害':'能量足够打出所有手牌'):'立即使用一件，'+txt;
+      const inventory=getItems(),bag=node('div','satchel');
+      bag.setAttribute('aria-label','随身道具');
+      for(const i of [0,1]){
+        const id=state.belt?.[i],info=itemInfo()[id],stock=inventory[id]||0,spent=state.spentSlots?.includes(i);
+        const empty=!info||!stock;
+        const reason=spent?'本层已用':!info?'装入道具':!stock?'库存不足':
+          id==='potion'&&state.player.hp>=state.player.maxHp?'生命已满':
+          id==='guard'&&!core.forecast(state).guardUseful?'无需护盾':
+          id==='spark'&&state.player.energy>=state.hand.length?'能量足够':'';
+        const b=control('quickItem',null,empty?'bag':'useItem',empty?()=>openBelt():()=>move('useItem',id,stock),id||i);
+        const txt=node('span','supplyText');
+        txt.append(node('b',null,info?.name||'道具槽 '+(i+1)),node('small',null,reason||info.effect));
+        b.append(itemArt(id),txt);b.disabled=spent||(!empty&&!!reason);
+        b.title=reason||info?.effect;
         bag.append(b);
       }
-      if(bag.childElementCount) container.append(bag);
+      container.append(bag);
     }
     function turn(container) {
       const head=node('div','turn');
@@ -491,7 +534,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       else {
         const demo=state.stage===1 && state.turn===1 && ['read','books','learn'].every(k=>state.hand.some(c=>c.key===k));
         container.append(node('p','hint',demo?(state.reactionRules?'read 后接 books 可触发「熔铸」，还会搭配共鸣。':'read 后接 books 共鸣，接 learn 联击。'):
-          hasMoves?'选一张词卡，答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
+          hasMoves?'全收藏随机出牌 · 答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
       }
       const after=node('div','end');
       const label=state.ultimateUsed?'本层已施放':state.ultimateReady?'造句奥义':'奥义 '+(state.ultimateCharge||0)+'/2';
@@ -519,7 +562,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       consumables(container);
       const rules=node('details','rules');
       rules.append(node('summary','pile','玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
-        node('p','hint',state.elements?'携带的是元素，不是固定词卡。每层从这些元素的已收集单词中抽取最多 15 词，到期、容易忘的词更常出现。每个词的特性已计入牌面数值。':'本局沿用原牌组，重新开局时可选元素。'),
+        node('p','hint',state.randomPool?'每层从全部收藏等概率抽取最多 15 个不同词，起手 5 张。职业和道具不改变抽牌概率。':'保留当前层的手牌。进入下一层时将从全收藏随机抽取。'),
         node('p','hint','右上角闪电是能量消耗。答错也会消耗能量，回合结束时敌人按意图行动，之后护盾清零并补满能量。'),
         node('p','hint','词性决定基础技能，元素决定可触发哪种反应，战斗类型再补强这张牌的伤害、护盾、反应或回复。三个标签各自独立。'),
         node('p','hint','同回合连续答对，词性相同或搭配合适可联技，相关词还会共鸣。亮框显示额外伤害，两种效果可叠加。'),
@@ -531,8 +574,6 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         if(paths.size)container.append(pathGuide());
       } else if(state.elements)rules.append(node('p','hint','当前远征延用旧规则，新开一局即可体验战斗类型与元素反应。'));
       container.append(rules);
-      const labelText=state.elements?'调整元素 · '+names(state.elements):'选择元素并重新开局';
-      container.append(control('tool',labelText,'deck',selectElements,null,'deck'));
     }
     function question(container) {
       const q=state.question;
@@ -631,103 +672,6 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       }
       update();
     }
-    function elementPanel(container) {
-      const header=node('div','turn');
-      const title=mode==='suggest'?'推荐元素':mode==='fresh'?'新包元素':'选择元素';
-      header.append(node('h2','turnTitle',title));
-      if(state || mode==='suggest') {
-        header.append(control('reset',active()?'继续本局':state?'返回':'返回图鉴','cancel',()=>{
-          if(state) switchMode('');
-          else document.getElementById('albumNav')?.click();
-        }));
-      }
-      const intro=node('p','hint','选 1–3 种元素，合计至少 5 词。每层从已收集的词中抽取最多 15 个，到期、容易忘的词更常出现。');
-      const list=node('div','elementGrid');
-      list.setAttribute('role','group');list.setAttribute('aria-label','可携带的元素');
-      const levels=getElementLevels()||{};
-      for(const {id,name,label} of elements.values()) {
-        const words=groups.get(id), sample=words[0];
-        const unlock=!words.length && !!goElementPack;
-        const option=control('element',null,unlock?'elementPack':'toggle',()=>{
-          if(unlock) return goElementPack(id);
-          if(selection.includes(id)) selection=selection.filter(selected=>selected!==id);
-          else if(selection.length<ELEMENT_LIMIT && words.length) selection.push(id);
-          update();
-        },id);
-        option.dataset.kind=option.dataset.element=id;
-        const [sign,role]=seals[id]||['star',label||'元素词卡'];
-        const seal=node('span','seal');seal.append(icon(sign));
-        const nameplate=node('strong','elementName',name+'元素');
-        const rank=levels[id]?' +'+levels[id]:'';
-        const qty=node('small','elementQty',words.length?words.length+' 词'+rank:'未收集');
-        const skill=node('span','elementRole',role);
-        option.append(seal,nameplate,qty,skill);
-        if(sample) {
-          const clue=core.traitOf(sample);
-          const example=node('span','sample');
-          const path=pathOfCard(core.preview(sample));
-          example.append(node('b','sampleWord',sample.word),node('span','sampleTrait',path?.name||clue.name));
-          example.title=sample.word+' · '+clue.name+' · '+clue.effect;
-          option.append(example);
-        } else {
-          option.dataset.locked='true';
-          const more=node('span','sample',unlock?'去撕'+name+'系包 ↗':'请先撕包收集');
-          option.append(more);
-        }
-        list.append(option);
-      }
-      const controls=node('div','deckTools');
-      const clear=control('reset','清空','clear',()=>{selection=[];update();});
-      controls.append(control('reset','推荐搭配','shuffle',()=>{
-        selection=recommend(['strike','guard']);
-        if(poolSize(selection)<5) selection=recommend();
-        update();
-      }));
-      if(latest.length) controls.append(control('reset','最近一包','latest',()=>{selection=recommend(fromKeys(latest));update();}));
-      controls.append(clear);
-      const summary=node('div','summaryBox');
-      const info=node('div','summaryText');info.setAttribute('role','status');
-      const count=node('strong','count'), tip=node('span','draftTip');
-      const submit=control('primary',active()?'确认重开':'开始远征','start',()=>{
-        start(selection);focusPanel();
-      },null,'peak');
-      info.append(count,tip);summary.append(info,submit);
-      let guide;
-      function update() {
-        const wasOpen=guide?.open;
-        if(guide)guide.remove();
-        guide=reactionGuide(selection);
-        if(guide){guide.open=!!wasOpen;container.append(guide);}
-        const n=poolSize(selection), max=selection.length===ELEMENT_LIMIT;
-        count.textContent=selection.length+' / '+ELEMENT_LIMIT+' 元素 · '+n+' 词';
-        tip.textContent=n<5?(poolSize(recommend())<5?'请再撕一包收集词卡':max?'先取消一项，再换更多词的元素':'还需 '+(5-n)+' 词，点选上方元素'):
-          max?'已选满 · 取消一项可替换':'每层抽取 '+Math.min(POOL_LIMIT,n)+' 词';
-        submit.disabled=n<5;
-        clear.disabled=!selection.length;
-        for(const btn of list.children) {
-          const id=btn.dataset.element, selected=selection.includes(id);
-          if(btn.dataset.battleAction==='elementPack') continue;
-          btn.setAttribute('aria-pressed',String(selected));
-          btn.disabled=!groups.get(id).length||(!selected&&max);
-        }
-      }
-      container.append(header,intro,list,controls);
-      if(active()) container.append(node('p','draftCaution',
-        (!state.reactionRules?'可以返回继续本局。':'')+'确认重开才会结束本局，已得金币保留。'));
-      container.append(summary);
-      if(paths.size)container.append(pathGuide());
-      if(goElementPack) {
-        const packs=node('details','packList');
-        const links=node('div','packLinks');
-        for(const {id,name} of elements.values()) {
-          const link=control('packLink',name+'系包','elementPack',()=>goElementPack(id),id,iconForElement(id));
-          link.dataset.kind=id;links.append(link);
-        }
-        packs.append(node('summary','pile','定向补词 · 去选元素包'),links);
-        container.append(packs);
-      }
-      update();
-    }
     function outcome(container) {
       const won=state.phase==='complete', lost=state.phase==='defeat', stats=state.stats;
       const outcome=node('div','outcome');
@@ -743,9 +687,8 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
           col.prepend(node('b','resultNum',num));results.append(col);
         }
         outcome.append(results,control('primary','再来一局','replay',()=>{
-          if(state.elements) { start(state.elements);focusPanel(); }
-          else selectElements();
-        }),control('minor','去商店强化元素','market',shop),control('reset','更换元素','deck',selectElements));
+          start(state.belt);focusPanel();
+        }),control('minor','去商店强化元素','market',shop));
       } else {
         const roads=node('div','fork');
         const label=node('h3','sub');
@@ -784,10 +727,10 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
       world.append(stars);
       const note=node('div','intro');
       note.append(node('h2','emptyTitle','第一场战斗，从一包词卡开始'),
-        node('p','hint','先撕开一包，收集 5 张不同的词卡。'),
+        node('p','hint','集齐 5 个不同的词即可进塔，自动随机发牌。'),
         control('primary','去撕卡包','pack',goHome,null,'pouch'));
       const steps=node('div','steps');
-      for(const [sign,head,desc] of [['book','携带元素','每层换词，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
+      for(const [sign,head,desc] of [['book','随机出牌','全收藏抽取，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
         const step=node('div','step');
         const explanation=node('span','stepDesc');
         for(const phrase of desc.split('，')) explanation.append(node('span','phrase',phrase));
@@ -798,22 +741,14 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
     }
     function render() {
       top();
-      body.dataset.view=draftMode()?'draft':'battle';
-      if(!state && !draftMode()) { empty();return; }
+      body.dataset.view='battle';
+      if(!state){empty();return;}
       const play=node('div','play');
-      if(draftMode()) elementPanel(play);
-      else if(mode==='sentence') composer(play);
-      else if(state.phase==='turn') turn(play);
-      else if(state.phase==='question') question(play);
+      if(mode==='sentence')composer(play);
+      else if(state.phase==='turn')turn(play);
+      else if(state.phase==='question')question(play);
       else outcome(play);
-      if(state) body.replaceChildren(scene(),play);
-      else {
-        // Album → first draft: don't write a placeholder run before consent.
-        const preview=node('div','scene');
-        const arena=node('div','arena');arena.append(scenery(1));
-        preview.append(arena,node('div','player','萤露林 · 携带元素，挑战墨滴怪'));
-        body.replaceChildren(preview,play);
-      }
+      body.replaceChildren(scene(),play);
     }
     // Never reconstruct missing owned cards from a run snapshot. If a save is
     // unrelated to the current collection or predates the tower rules, start clean.
@@ -823,7 +758,7 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         && [1,2,3].includes(s.stage) && s.enemy?.intent && s.player && s.stats
         && Array.isArray(s._meanings) && Array.isArray(s.correctKeys) && Array.isArray(s.routeHistory)
         && Array.isArray(s.entries) && s.entries.length>=5 && s.entries.length<=POOL_LIMIT
-        && (s.elements===undefined || (Array.isArray(s.elements) && s.elements.length>0 && s.elements.length<=ELEMENT_LIMIT
+        && (s.elements===undefined || (Array.isArray(s.elements) && s.elements.length>0 && s.elements.length<=(s.randomPool?elements.size:3)
           && new Set(s.elements).size===s.elements.length && s.elements.every(id=>elements.has(id))
           && s.entries.every(e=>{
             const card=s._cards?.[e?.key]?.card;
@@ -836,32 +771,14 @@ ${foeArt(idx,variant,'qBody'+idx)}`;
         && (s.phase!=='victory'||(s.stage<3 && Array.isArray(s.routes) && s.routes.length &&
           Array.isArray(s.rewards) && s.rewards.length)));
     }
-    function show(options={}) {
+    function show() {
       byKey=new Map(getEntries().map(e=>[e.key,e]));
-      for(const id of elements.keys()) groups.set(id,[]);
-      for(const e of byKey.values()) groups.get(core.elementOf(e)).push(e);
       const saved=loadRun();
       state=validRun(saved)?core.syncLevels(saved,saved.elements?getElementLevels():getLevels()):null;
-      const newKeys=getFirstKeys();
-      latest=[...new Set(Array.isArray(newKeys)?newKeys:[])].filter(k=>byKey.has(k));
       notice.textContent='';
-      flavor=mode=lastChain=lastSpell=''; damage=0;
-      if(!Array.isArray(state?.routes)||!state.routes.some(r=>r.id===routeId)) routeId='';
-      const suggested=Array.isArray(options?.suggestedElements)?options.suggestedElements.filter(id=>groups.get(id)?.length):
-        Array.isArray(options?.suggestedKeys)?fromKeys(options.suggestedKeys):[];
-      if(suggested.length) {
-        selection=recommend(suggested);
-        mode='suggest';
-      } else if(!state && byKey.size>=5) {
-        // One starter pack has only one viable combination. Introduce the
-        // picker as soon as there is a choice; never overwrite a live run.
-        selection=recommend(latest.length?fromKeys(latest):['strike','guard']);
-        if(poolSize(selection)<5) selection=recommend();
-        if(byKey.size===5 && poolSize(selection)===5) { start(selection);return; }
-        mode='deck';
-      } else if(state && options?.fromPack && latest.length) {
-        selection=recommend(fromKeys(latest));mode='fresh';
-      }
+      flavor=mode=lastChain=lastSpell='';damage=0;
+      if(!Array.isArray(state?.routes)||!state.routes.some(r=>r.id===routeId))routeId='';
+      if(!state && byKey.size>=5){start();return}
       render();
     }
     return Object.freeze({show,redraw:render});

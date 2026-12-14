@@ -1,4 +1,4 @@
-const freeLimit = 50;
+const freeLimit = 5;
 const extraPrice = 15;
 const remaining = () => Math.max(0, freeLimit - (today().freeUsed || 0));
 const extras = () => profile.extraPacks || 0;
