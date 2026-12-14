@@ -155,7 +155,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
   const glyph={strike:'strike',guard:'shield',boost:'boost',haste:'haste',drain:'heart',link:'link'};
   const SCORE = c=>'伤 '+c.damage+(c.block?' · 盾 '+c.block:'')+(c.heal?' · 回 '+c.heal:'')+
     (c.boost?' · 蓄 +'+c.boost:'')+(c.refund?' · 能 +1':'');
-  function mount({root,getEntries,goHome,goMarket,
+  function mount({root,getEntries,goHome,goMarket,starButton,getWeights=()=>undefined,
     getItems=()=>({}),getLevels=()=>({}),getElementLevels=()=>({}),
     loadRun=()=>null,saveRun=()=>true, isNewPlayer=()=>true, isRetiredWord=()=>false, getMonsterLog=()=>({}), getLore=()=>({unlocked:[]})}) {
     const core=global.ChaiciBattleCore, combos=global.ChaiciTowerCombos, sentence=global.ChaiciTowerSentence;
@@ -248,7 +248,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     }
     const owned=()=>[...byKey.values()];
     const page=()=>state?.stage||1;
-    const sampling=()=>({randomPool:true,elementLevels:getElementLevels(),heroPower:window.Heroes.stats().power});
+    const sampling=()=>({randomPool:true,weights:getWeights(owned()),elementLevels:getElementLevels(),heroPower:window.Heroes.stats().power});
     const pos=e=>combos?.posLabel(e)||'';
     function focusPanel() {
       const p=body.querySelector('.ccq-play, .ccq-empty');
@@ -300,6 +300,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const prev=state;
       if(prev.phase==='turn') rememberHand();
       if(['endTurn','advance','advanceSpire'].includes(verb)) handOffset=handTop=0;
+      if(verb==='endTurn'&&prev.randomPool)params.push({weights:getWeights(prev.entries)});
       if(verb==='advance') params.push({entries:owned(),...sampling()});
       if(verb==='advanceSpire') params.push({entries:owned(),...sampling(),bookmark:spireBookmark||'edge'});
       let next;
@@ -672,7 +673,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       else if(!intro?.active(state)) {
         const demo=!intro && state.stage===1 && state.turn===1 && ['read','books','learn'].every(k=>state.hand.some(c=>c.key===k));
         container.append(node('p','hint',demo?(state.reactionRules?'read 后接 books 可触发「熔铸」，还会搭配共鸣。':'read 后接 books 共鸣，接 learn 联击。'):
-          hasMoves?'全收藏随机出牌 · 答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
+          hasMoves?'难点与标星优先 · 答对释义发动技能。':'结束回合即可恢复能量、重新抽牌。'));
       }
       const sig=state.spire&&global.TowerSignatures;
       const roleId=global.Heroes.stats().id, skill=sig?.skills.find(x=>x.id===roleId);
@@ -711,7 +712,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       if(!lesson||state.belt?.some(Boolean))consumables(container);
       const rules=node('details','rules');
       rules.append(node('summary','pile',lesson?'更多玩法':'玩法与牌堆　·　抽牌 '+state.drawCount+'　弃牌 '+state.discardCount),
-        node('p','hint',state.randomPool?'每层从全部收藏等概率抽取最多 15 个不同词，起手 5 张。职业和道具不改变抽牌概率。':'保留当前层的手牌。进入下一层时将从全收藏随机抽取。'),
+        node('p','hint',state.randomPool?'每层按难度、标星与复习情况选最多 15 个词，起手 5 张。下一回合降低上手词的权重。':'保留当前层的手牌。进入下一层时将从全收藏加权抽取。'),
         node('p','hint','右上角闪电是能量消耗。答错也会消耗能量，回合结束时敌人按意图行动，之后护盾清零并补满能量。'),
         node('p','hint','词性决定基础技能，元素决定可触发哪种反应，战斗类型再补强这张牌的伤害、护盾、反应或回复。三个标签各自独立。'),
         node('p','hint','同回合连续答对，词性相同或搭配合适可联技，相关词还会共鸣。亮框显示额外伤害，两种效果可叠加。'),
@@ -735,6 +736,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const card=state.hand.find(c=>c.key===q.key);
       const preview=state.previous&&combos?.evaluate(state.previous,byKey.get(q.key));
       prompt.append(node('p','eyebrow','选择正确释义　·　能量 −'+(card?.cost||0)),node('h2','query',q.word));
+      if(starButton && byKey.has(q.key))prompt.querySelector('.ccq-eyebrow').append(starButton(byKey.get(q.key)));
       if(card) {
         const summary=node('div','castInfo',[pos(card),card.label,SCORE(card)].filter(Boolean).join(' · '));
         summary.dataset.kind=card.kind;
@@ -977,10 +979,10 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       world.append(stars);
       const note=node('div','intro');
       note.append(node('h2','emptyTitle','第一场战斗，从一包词卡开始'),
-        node('p','hint','集齐 5 个不同的词即可进塔，自动随机发牌。'),
+        node('p','hint','集齐 5 个不同的词即可进塔，难点和标星词优先。'),
         control('primary','去撕卡包','pack',goHome,null,'pouch'));
       const steps=node('div','steps');
-      for(const [sign,head,desc] of [['book','随机出牌','全收藏抽取，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
+      for(const [sign,head,desc] of [['book','加权出牌','标星优先，答对出招'],['spark','连出两张','元素反应，词义共鸣'],['peak','造句登顶','组合词句，释放奥义']]) {
         const step=node('div','step');
         const explanation=node('span','stepDesc');
         for(const phrase of desc.split('，')) explanation.append(node('span','phrase',phrase));

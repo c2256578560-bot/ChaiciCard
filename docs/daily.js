@@ -79,9 +79,9 @@ function updateQuota() {
   const wrong=candidates.reduce((n,e)=>n+Number(profile.history[e.key]?.wrong===true),0);
   const hint=$('elementPackHint');
   hint.textContent=element ? matches
-    ? element.name+'元素 · '+(wrong?wrong+' 个错词优先':'按复习间隔随机')+(shinySelected?' · 含 SR/SSR 保底':'')
+    ? element.name+'元素 · '+(wrong?wrong+' 个错词优先':'难度与标星加权')+(shinySelected?' · 含 SR/SSR 保底':'')
     : '此词库或包型没有足够的'+element.name+'元素词，请切换元素或包型。'
-    : '指定元素可优先抽到同元素、同词库的错词。';
+    : '难点优先 · 在词卡上点 ☆ 标星，提高复习和战斗权重。';
   const summary = '今日免费 '+remaining()+' / '+freeLimit+' 包 · 普通库存 '+extras()+' · 炫包库存 '+shinyStock();
   $('quota').textContent = summary;
   $('stock').textContent = summary+' · 今日限购 '+paidToday()+'/'+paidLimit;
@@ -114,61 +114,48 @@ function transactPack(action) {
   return navigator.locks ? navigator.locks.request(clubKey,commit) : commit();
 }
 
-function weightedPick(candidates) {
-  const pools = tiers.map(tier=>candidates.filter(entry=>entry.tier.id===tier.id));
-  let roll = Math.random()*pools.reduce((sum,pool,i)=>sum+(pool.length?tiers[i].chance:0),0);
-  for(const [i,pool] of pools.entries()) {
-    if(!pool.length) continue;
-    roll -= tiers[i].chance;
-    if(roll<0) return pool[Math.floor(Math.random()*pool.length)];
-  }
-  return candidates[0];
+function weightedPick(candidates,score) {
+  return window.ChaiciRecallWeights.pick(candidates,score);
 }
-
 function choosePack(deck,day,date,shiny=false,element='all') {
-  const candidates = elementCandidates(deck,element);
+  const candidates=elementCandidates(deck,element), history=profile.history, now=Date.now();
   if(candidates.length<5)return [];
   if(element!=='all')return window.ChaiciRecallWeights.selectElement(candidates,{
-    history:profile.history,exposures:day.exposures,lastPack:day.lastPack,owned:collection,shiny
+    history,exposures:day.exposures,lastPack:day.lastPack,owned:collection,shiny,now
   });
-  const exposures = day.exposures || {};
-  const seen = new Set([...day.fresh,...day.correct,...Object.keys(exposures)]);
-  const unseen = candidates.filter(e=>!seen.has(e.key));
-  const fresh = unseen.filter(e=>!collection.has(e.key));
-  const due = unseen.filter(e=>collection.has(e.key) && (profile.history[e.key]?.due || '')<=date);
-  const mistakes = due.filter(e=>profile.history[e.key]?.wrong);
-  const chosen = [];
-  function take(pool) {
-    const options = pool.filter(e=>!chosen.includes(e));
-    if(options.length) chosen.push(weightedPick(options));
+  const exposures=day.exposures||{}, recent=new Set(day.lastPack||[]);
+  const seen=new Set([...day.fresh,...day.correct,...Object.keys(exposures)]);
+  const chosen=[], left=candidates.slice();
+  const weights=new Map(left.map(e=>[e,window.ChaiciRecallWeights.priority(e,history,now)/
+    (1+(exposures[e.key]||0))**2]));
+  const available=()=>left.filter(e=>!recent.has(e.key));
+  function take(pool){
+    if(!pool.length)return;
+    const entry=weightedPick(pool,e=>weights.get(e));
+    chosen.push(entry);left.splice(left.indexOf(entry),1);
   }
-  // The first free English pack gives a playable sentence hand, not borrowed cards.
-  if(!shiny && deck==='cet4' && ![...collection].some(key=>byKey.get(key)?.deck==='cet4')) {
-    for(const key of ['read','books','learn','english']) {
-      const card=byKey.get(key);
-      if(card) chosen.push(card);
-    }
+  const high=e=>['SSR','SR'].includes(e.tier.id);
+  const unseen=e=>!seen.has(e.key)&&!collection.has(e.key);
+  if(shiny){
+    const pool=left.filter(high);
+    take(pool.some(unseen)?pool.filter(unseen):pool.some(e=>!recent.has(e.key))?pool.filter(e=>!recent.has(e.key)):pool);
   }
-  if(shiny) {
-    const high = candidates.filter(e=>['SR','SSR'].includes(e.tier.id));
-    const newHigh = high.filter(e=>!collection.has(e.key));
-    take(newHigh.length?newHigh:high);
+  // Reserve at most one focus slot before filling with new cards. Never force
+  // a mastered basic word into a pack just because it has a due date.
+  const focus=available().filter(e=>{
+    const h=history[e.key];
+    return collection.has(e.key) && (h?.starred || (h?.wrong&&!seen.has(e.key)&&e.tier.id!=='N'));
+  });
+  if(focus.length)take(focus);
+  while(chosen.length<5 && left.length){
+    const eligible=available(), pool=eligible.length?eligible:left;
+    const fresh=pool.filter(unseen);
+    const due=pool.filter(e=>collection.has(e.key)&&!seen.has(e.key)&&(history[e.key]?.due||'')<=date);
+    if(fresh.length && chosen.length===4 && !focus.length)
+      take(fresh.concat(due));
+    else take(fresh.length?fresh:due.length?due:pool);
   }
-  if(chosen.length<5) take(mistakes.length ? mistakes : due);
-  if(chosen.length<5 && mistakes.length && due.length>1) take(due);
-  for(const pool of [fresh,due,unseen]) {
-    while(chosen.length<5 && pool.some(e=>!chosen.includes(e))) take(pool);
-  }
-  // Exhausted decks cycle through the least frequently shown words first.
-  while(chosen.length<5) {
-    const available = candidates.filter(e=>!chosen.includes(e));
-    const count = e=>exposures[e.key] || 1;
-    const minimum = Math.min(...available.map(count));
-    const least = available.filter(e=>count(e)===minimum);
-    const older = least.filter(e=>!day.lastPack?.includes(e.key));
-    take(older.length ? older : least);
-  }
-  for(let i=chosen.length-1;i>0;i--) {
+  for(let i=chosen.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [chosen[i],chosen[j]]=[chosen[j],chosen[i]];
   }

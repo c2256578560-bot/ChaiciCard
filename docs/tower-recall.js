@@ -35,6 +35,20 @@
     if(last!==null&&now-(finite(r?.lastSeen)?r.lastSeen:last)<2*minute)w*=.36;
     return Math.max(.08,Math.min(8.5,w));
   }
+  // Rarity is static. A star changes only this learner's relative sampling odds.
+  function priority(entry,history={},now=Date.now()){
+    const h=history[entry.key];
+    const english=entry.deck==='cet4'||entry.deck==='cet6';
+    let w=english?({N:.045,R:1,SR:3,SSR:5}[entry.tier?.id]||1):1;
+    if(h?.recall){
+      w*=Math.max(.18,Math.min(1.8,weight(entry.key,{history,now})/2.1));
+      if(!h.recall.failed)w/=1+.45*safeBox(h.recall.box);
+    }
+    if(h?.wrong || h?.recall?.failed)w*=2.4;
+    if(h?.lastDeal && now-h.lastDeal<120000)w*=.28;
+    if(h?.starred)w=Math.max(1,w)*12;
+    return w;
+  }
   function record(historyEntry,correct,now=Date.now()){
     const h=historyEntry;
     const prev=h.recall;
@@ -58,12 +72,12 @@
     if(candidates.length<5)return [];
     const high=e=>['SR','SSR'].includes(e.tier?.id);
     const left=candidates.slice(),chosen=[],recent=new Set(lastPack);
-    const score=e=>weight(e.key,{history,now})*(recent.has(e.key)?.52:1)/(1+.39*(Number(exposures[e.key])||0));
+    const score=e=>priority(e,history,now)*(recent.has(e.key)?.06:1)/(1+.39*(Number(exposures[e.key])||0));
     function take(pool,scoreFn=score){
       const v=pick(pool,scoreFn,random);
       if(v){chosen.push(v);left.splice(left.indexOf(v),1);}
     }
-    const wrong=v=>history[v.key]?.wrong===true;
+    const wrong=v=>history[v.key]?.wrong===true && !recent.has(v.key) && (!['cet4','cet6'].includes(v.deck) || v.tier.id!=='N' || history[v.key]?.starred);
     if(shiny){
       const highs=left.filter(high);
       if(!highs.length)return [];
@@ -72,7 +86,7 @@
     }
     while(chosen.length<5){
       const errors=left.filter(wrong);
-      take(errors.length?errors:left);
+      take(errors.length && chosen.length<1?errors:left);
     }
     for(let i=chosen.length-1;i>0;i--){
       const j=Math.max(0,Math.min(i,Math.floor(random()*(i+1))));
@@ -90,5 +104,5 @@
     refund=Math.min(refund,spend);
     return {...p,towerSpend:spend-refund,towerElementsMigrated:true,towerWordUpgradeRefund:refund};
   }
-  return Object.freeze({weight,record,pick,selectElement,migrateUpgrade,intervals});
+  return Object.freeze({weight,priority,record,pick,selectElement,migrateUpgrade,intervals});
 });

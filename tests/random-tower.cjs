@@ -5,15 +5,16 @@ const start=(entries=all,opt={})=>c.start(entries,{tower:true,randomPool:true,se
 test('all six paths contain each of the seven elements',()=>{
  for(const p of c.paths)assert.equal(new Set(all.filter(w=>c.pathOf(w)===p.id).map(c.elementOf)).size,7)
 });
-test('full collection random floors ignore old preferences, use distinct hands even across a reshuffle',()=>{
- const keys=new Set();
+test('weighted floors honor study priorities, ignore legacy firstKeys and elements, use distinct hands even across a reshuffle',()=>{
+ const keys=new Set();let hits=0;
  for(let seed=0;seed<150;seed++){
   const a=start(all,{seed}),b=start(all,{seed,weights:{the:999},elements:['strike'],firstKeys:['the']});
-  assert.deepEqual(a.entries,b.entries);
+  assert.deepEqual(a.entries,start(all,{seed,elements:['strike'],firstKeys:['the']}).entries);
+  if(b.hand.some(e=>e.key==='the'))hits++;
   assert.equal(new Set(a.entries.map(x=>x.key)).size,15);
   a.entries.forEach(w=>keys.add(w.key));
  }
- assert.ok(keys.size>940);
+ assert.ok(keys.size>940);assert.ok(hits>130);
  for(let n=5;n<=15;n++){
   let s=start(all.slice(0,n));s.player.hp=10000;
   for(let turn=0;turn<40;turn++){
