@@ -130,7 +130,10 @@
     'climate air weather conditions change environment remain remained remains maintain keeping still slow slower slowly '+
     'reduce reduction preserve preservation protect protection calm cooling temperature').split(' '));
   const frostGloss = /(?:冰雪|冰冷|冰冻|雪景|寒冷|严寒|寒冬|冷却|雪花|冰块|低温)/;
-  const elementOf = e => frostWords.has(String(e?.word||'').toLowerCase()) || frostGloss.test(e?.meaning || e?.definition || '')
+  // The CET6 list has only three function words of the water class.
+  const water6 = new Set('marine irrigation hydraulic evaporate humidity drain absorb stream swamp saturate'.split(' '));
+  const elementOf = e => e?.deck==='cet6' && water6.has(String(e.word).toLowerCase()) ? 'drain' :
+    frostWords.has(String(e?.word||'').toLowerCase()) || frostGloss.test(e?.meaning || e?.definition || '')
     ? 'frost' : baseElementOf(e);
   const paths = Object.freeze([
     {id:'assault',name:'破阵',label:'伤害 +2'},
@@ -416,7 +419,7 @@
     const lesson=[];
     if(randomPool && options.tutorial) {
       for(const word of ['read','books','learn','english']){
-        const entry=[...valid.values()].find(e=>e.word.toLowerCase()===word && (!e.deck||e.deck==='en'||e.deck==='cet4'));
+        const entry=[...valid.values()].find(e=>e.word.toLowerCase()===word && (!e.deck||e.deck==='en'||e.deck==='cet4'||e.deck==='cet6'));
         if(entry)lesson.push(entry.key);
       }
     }

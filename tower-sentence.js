@@ -48,7 +48,7 @@
     for (const e of entries) {
       const w = normalize(e?.word);
       if (!w || owned.has(w)) continue;
-      const en = !e.deck || e.deck === 'cet4' || e.deck === 'en';
+      const en = !e.deck || e.deck === 'cet4' || e.deck === 'cet6' || e.deck === 'en';
       const gloss = String(e.meaning || e.definition || '').replace(/[（(][^）)]*[）)]/g,'');
       const tags = new Set((gloss.match(/\b(?:n|adj|adv|vi|vt|v)\./g) || []).map(p=>p.slice(0,-1)));
       if (Array.isArray(e.pos)) e.pos.forEach(x=>tags.add(x));

@@ -3,7 +3,7 @@ let currentReceipt;
 function fullCard(entry,practice=true){
   const card=buildCard(entry,practice);
   card.classList.add('expanded-word');
-  const [kind,info,example,translation]=notes[entry.key] || notes[entry.word.toLowerCase()];
+  const [kind,info,example,translation]=entry.study || notes[entry.key] || notes[entry.word.toLowerCase()];
   const content=document.createElement('div');
   content.className='word-content';
   const line=(tag,value)=>{
@@ -14,9 +14,11 @@ function fullCard(entry,practice=true){
   };
   line('b',kind);
   line('p',info);
-  line('b','例句');
-  line('div',example).lang=decks[entry.deck].voice;
-  line('p',translation);
+  if(example && translation){
+    line('b','例句');
+    line('div',example).lang=decks[entry.deck].voice;
+    line('p',translation);
+  }
   card.querySelector('.rank').before(content);
   const art=card.querySelector('.specimen');
   for(let i=0;i<9;i++){

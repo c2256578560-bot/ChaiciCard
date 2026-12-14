@@ -25,7 +25,7 @@ const badges=[
   {id:'first',name:'第一张藏品',goal:1,unit:'张',value:()=>collection.size},
   {id:'collector',name:'小小收藏家',goal:25,unit:'张',value:()=>collection.size},
   {id:'scholar',name:'拼写能手',goal:10,unit:'词',value:()=>learned.size},
-  {id:'polyglot',name:'跨语种旅行',goal:3,unit:'种语言',value:()=>new Set([...collection].map(k=>byKey.get(k)?.deck)).size},
+  {id:'polyglot',name:'跨语种旅行',goal:3,unit:'种语言',value:()=>new Set([...collection].map(k=>decks[byKey.get(k)?.deck]?.voice)).size},
   {id:'steady',name:'三日练习',goal:3,unit:'个学习日',value:()=>Object.values(profile.days).filter(d=>d.correct.length).length},
   {id:'style',name:'换装时刻',goal:1,unit:'款皮肤',value:()=>profile.owned.length-1}
 ];
@@ -131,8 +131,8 @@ function applyPack(){
   document.querySelector('.pack-foot span').textContent=pack.note;
   $('pack').dataset.deck=profile.deck;
   document.querySelector('.intro .kicker').textContent=pack.title+'词汇收藏';
-  document.querySelector('.intro p').textContent=profile.deck==='cet4'?'撕开一包，翻出 5 个四级单词。考频越高，卡阶越高。':'每包 5 张不重复词卡，收集日常、出行、校园和风景主题。';
-  document.querySelectorAll('.tiers span').forEach((span,i)=>span.textContent=profile.deck==='cet4'?tiers[i].label:themes[3-i]);
+  document.querySelector('.intro p').textContent=profile.deck==='cet6'?'六级词库共 '+pack.rows.length+' 词，每包 5 张，按单词长度分档。':profile.deck==='cet4'?'撕开一包，翻出 5 个四级单词。考频越高，卡阶越高。':'每包 5 张不重复词卡，收集日常、出行、校园和风景主题。';
+  document.querySelectorAll('.tiers span').forEach((span,i)=>span.textContent=pack.labels ? pack.labels[i] : profile.deck==='cet4'?tiers[i].label:themes[3-i]);
   if (typeof window.updateQuota === 'function' && window.ChaiciTowerMarket) window.updateQuota();
 }
 function selectDeck(id){
@@ -183,5 +183,5 @@ window.addEventListener('storage',e=>{
   if(!$('awards').hidden)renderAwards();
   if(!$('album').hidden)renderAlbum();
 });
-$('rules').textContent+=' 外语入门包按主题分档，使用相同的基础权重。';
+$('rules').textContent+=' 六级按字母数分档，SSR ≥12、SR 10–11、R 7–9、N ≤6，卡阶不代表考频。外语入门包按主题分档，使用相同的基础权重。';
 applyPack();save();
