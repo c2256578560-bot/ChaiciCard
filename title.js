@@ -40,7 +40,8 @@
  }
  function settings(){
   page(back+`<h2>设置</h2><button id="audioPref"></button><button id="motionPref"></button>
-    <div class="twins"><button id="replayPrologue">重看序章</button><button id="titleLoreJournal">记忆手札</button></div>
+    <button id="replayIntro">重播序章 PV　·　15 秒</button>
+    <div class="twins"><button id="replayPrologue">图文序章</button><button id="titleLoreJournal">记忆手札</button></div>
     <button id="restart">重新开始游戏</button><p>重开仅重置本次爬塔。词卡、学习记录、金币、道具、成就和手札都会保留。</p>`);
   function sync(){
    $('audioPref').textContent='游戏音效　'+($('mute').hidden?'设备不支持':$('mute').getAttribute('aria-pressed')==='true'?'关':'开');
@@ -54,6 +55,7 @@
    try{localStorage.setItem(key,quiet?'1':'0')}catch{}
    sync();
   };
+  $('replayIntro').onclick=()=>openIntro(true);
   const replay=$('replayPrologue'),journal=$('titleLoreJournal');
   replay.disabled=!window.TowerLorePrologue;
   journal.disabled=!window.TowerLoreJournal;
@@ -92,16 +94,12 @@
   };
  }
  function enter(fresh){
-  let prologue=false;
   if(fresh){
    const next=readProfile();
    if((next.towerRevision||0)!==revision){menu();alert('存档已在其他页面更新，请重新读取。');return}
    try{
     // One authoritative write: a tab opened before this point cannot
     // replace this career or restore the previous expedition by accident.
-    prologue=!next.towerRun&&!Number.isInteger(next.towerHeroId)&&!next.towerLorePrologue&&
-      !collection.size&&!learned.size&&!localStorage.getItem(started)&&!localStorage.getItem('chaici-active-hero-v1');
-    if(prologue)next.towerLorePrologue=1;
     if(next.towerRun?.belt)next.towerBelt=next.towerRun.belt.slice(0,2);
     const lore=getTowerLore(next);
     if(lore.unlocked.length)next.towerLore=lore;
@@ -110,15 +108,11 @@
     profile=next;Heroes.load();
    }catch{alert('无法保存，请检查浏览器存储权限和可用空间。');return}
   }
-  function continuePlay(){
-   profile=readProfile();Heroes.load();
-   document.body.classList.remove('atTitle','titleTrophies');
-   const view=collection.size<5&&!profile.towerRun?'home':'battle';
-   show(view);
-   if(prologue&&view==='home')$('pack')?.focus({preventScroll:true});
-  }
-  if(prologue&&window.TowerLorePrologue?.open({onDone:continuePlay,onSkip:continuePlay}))return;
-  continuePlay();
+  profile=readProfile();Heroes.load();
+  document.body.classList.remove('atTitle','titleTrophies');
+  const view=collection.size<5&&!profile.towerRun?'home':'battle';
+  show(view);
+  if(fresh&&view==='home')$('pack')?.focus({preventScroll:true});
  }
  document.querySelector('.brand').onclick=e=>{e.preventDefault();menu()};
  menu();
@@ -128,5 +122,170 @@
   next.searchParams.delete('open');
   history.replaceState(null,'',next.href);
   if(entry==='new')choose();else load();
+ }
+ // The destination is ready beneath the film. Media never gates game startup.
+ openIntro(false);
+
+ function openIntro(replay){
+  const key='chaici-intro-pv-v1';
+  const motionLimited=()=>typeof reducedMotion==='undefined'||reducedMotion.matches;
+  if($('introPV'))return;
+  if(!replay){
+   try{if(localStorage.getItem(key)==='1')return}catch{}
+   try{if(sessionStorage.getItem(key)==='1')return}catch{}
+   if(motionLimited()||navigator.connection?.saveData)return;
+  }
+  // Never read, migrate or write a game save here. Explicit replay is read-only.
+  function remember(reason){
+   if(replay)return;
+   // A network failure should not delay every reload, or permanently mark
+   // an unseen film as watched. Permit another attempt in a new session.
+   if(reason!=='failed'){
+    try{localStorage.setItem(key,'1');return}catch{}
+   }
+   try{sessionStorage.setItem(key,'1')}catch{}
+  }
+  $('introNotice')?.remove();
+  const previous=document.activeElement;
+  const box=document.createElement('dialog');
+  box.id='introPV';
+  box.setAttribute('aria-label','词界回响 · 序章，15 秒');
+  box.innerHTML=`
+   <div class="ip-frame">
+    <div class="ip-label" aria-hidden="true">LEXORIA　/　PROLOGUE</div>
+    <video muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="序章动画"></video>
+    <div class="ip-time" aria-hidden="true"><i></i></div>
+    <div class="ip-sub" aria-live="off"></div>
+   </div>
+   <div class="ip-controls">
+    <button type="button" data-pv-sound aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4 6 9H3v6h3l6 5z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path d="m16 9 6 6m0-6-6 6"/></svg><span>开启声音</span></button>
+    <button type="button" data-pv-sub>字幕 · 中</button>
+    <button type="button" autofocus data-pv-skip>跳过 <span aria-hidden="true">››</span></button>
+   </div>
+   <div class="ip-state" role="status" hidden>正在载入序章…</div>
+   <button type="button" data-pv-play hidden>▶　点击播放</button>`;
+  const find=selector=>box.querySelector(selector);
+  const video=find('video'),sound=find('[data-pv-sound]'),play=find('[data-pv-play]');
+  const sub=find('.ip-sub'),toggle=find('[data-pv-sub]'),line=find('.ip-time i'),status=find('.ip-state');
+  let ended=false,deadline,loading,request=0,lastTime=0;
+  function close(reason){
+   if(ended)return;
+   ended=true;
+   clearTimeout(deadline);clearTimeout(loading);
+   window.removeEventListener('pagehide',leave);
+   remember(reason);
+   if(box.open)box.close();
+   box.remove();
+   previous?.focus?.({preventScroll:true});
+   try{video.pause();video.removeAttribute('src');video.load()}catch{}
+   if(reason==='failed'&&replay){
+    const note=document.createElement('p');
+    note.setAttribute('role','status');
+    note.textContent='序章暂时无法播放，请稍后重试。';
+    note.id='introNotice';
+    $('replayIntro')?.after(note);
+   }
+  }
+  function leave(){close('skip')}
+  function timeout(ms){
+   clearTimeout(deadline);
+   deadline=setTimeout(()=>close('failed'),ms);
+  }
+  function blocked(){
+   clearTimeout(loading);
+   status.hidden=true;
+   play.hidden=false;
+   timeout(8000);
+  }
+  function start(){
+   const attempt=++request;
+   play.hidden=true;
+   timeout(4500);
+   try{
+    video.play()?.catch(error=>{
+     if(ended||attempt!==request)return;
+     if(error.name==='NotSupportedError')close('failed');else blocked();
+    });
+   }catch{close('failed')}
+  }
+  play.onclick=start;
+  find('[data-pv-skip]').onclick=leave;
+  box.oncancel=e=>{e.preventDefault();leave()};
+  box.onclose=leave;
+  sound.onclick=()=>{
+   video.muted=!video.muted;
+   sound.setAttribute('aria-pressed',String(!video.muted));
+   find('[data-pv-sound] span').textContent=video.muted?'开启声音':'静音';
+   if(video.paused)start();
+  };
+  video.onerror=()=>close('failed');
+  video.onpause=()=>{if(!ended&&!video.ended&&video.paused)blocked()};
+  video.onended=()=>{
+   if(ended)return;
+   clearTimeout(deadline);
+   if(motionLimited()){close('ended');return}
+   box.classList.add('ip-end');
+   setTimeout(()=>close('ended'),260);
+  };
+  video.onplaying=()=>{
+   if(ended)return;
+   clearTimeout(loading);status.hidden=true;play.hidden=true;
+   timeout(4500);
+  };
+  // A tiny local transcript keeps a muted, first-visit film intelligible even
+  // when a subtitle file is slow or blocked. Use the final VTT timing if ready.
+  const lines=[
+   [.18,2.80,'文字赋予世界意义，','Words gave the world meaning.'],
+   [3,5.95,'遗忘却让万物归于虚无。','Oblivion took it all away.'],
+   [6.05,8.65,'当文明即将熄灭，','As civilization flickered out,'],
+   [8.88,11.56,'回响者应运而生。','the Echo-bearers arose.'],
+   [11.88,14.62,'以词为刃，重写命运。','Wield words as blades. Rewrite fate.']
+  ];
+  let lang=0;
+  const tracks=[];
+  function caption(){
+   if(ended)return;
+   const t=video.currentTime,track=tracks[lang];
+   const text=lang===2?'':track?.readyState===2&&track.track?.activeCues
+    ?track.track.activeCues?.[0]?.text:lines.find(([a,b])=>a<=t&&t<b)?.[lang+2];
+   sub.textContent=text||'';
+  }
+  function setSubtitles(){
+   toggle.textContent=['字幕 · 中','CC · EN','字幕 · 关'][lang];
+   sub.lang=['zh-CN','en',''][lang];
+   if(lang!==2&&!tracks[lang]){
+    const track=document.createElement('track');
+    const code=['zh','en'][lang];
+    track.kind='subtitles';track.srclang=code;
+    track.src='./pv/media/intro.'+code+'.vtt';
+    tracks[lang]=track;
+    video.append(track);
+    if(track.track){
+     track.track.mode='hidden';
+     track.track.oncuechange=caption;
+    }
+   }
+   caption();
+  }
+  toggle.onclick=()=>{lang=(lang+1)%3;setSubtitles()};
+  video.ontimeupdate=()=>{
+   if(ended)return;
+   const t=video.currentTime;
+   if(t>lastTime){lastTime=t;timeout(4500)}
+   line.style.transform='scaleX('+Math.min(1,t/(video.duration||15))+')';
+   caption();
+  };
+  try{
+   document.body.append(box);
+   box.showModal();
+   window.addEventListener('pagehide',leave,{once:true});
+   loading=setTimeout(()=>{status.hidden=false},500);
+   video.muted=true;
+   video.playsInline=true;
+   video.poster='./pv/media/intro.jpg';
+   video.src='./pv/media/intro.mp4';
+   setSubtitles();
+   start();
+  }catch{close('failed')}
  }
 })();

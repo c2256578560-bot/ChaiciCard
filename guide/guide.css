@@ -34,3 +34,10 @@
     .story .actions{justify-content:center;gap:14px}
     .story-pages p{font-size:.95rem}
 }
+
+/* Keep PV one tap away, including on small phones. */
+.top nav .pv-link{color:var(--gold)}
+.reel-links{align-items:center;gap:17px;margin-top:20px}
+.reel-links .text-link{margin:0;padding-block:7px}
+@media(max-width:760px){.top nav{gap:10px}}
+@media(max-width:359px){.top nav{gap:5px;font-size:.77rem}}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d101d">
+  <title>影像中心 / PV · 词界回响</title>
+  <meta name="description" content="从第一枚文字到无尽之塔。在《词界回响》影像中心观看世界观剧情、实机玩法、角色群像与游戏序章，支持中英文字幕。">
+  <link rel="canonical" href="https://c2256578560-bot.github.io/ChaiciCard/pv/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="词界回响 · 影像中心">
+  <meta property="og:description" content="如果世界终将遗忘一切，你还愿意记住什么？">
+  <meta property="og:url" content="https://c2256578560-bot.github.io/ChaiciCard/pv/">
+  <meta property="og:image" content="https://c2256578560-bot.github.io/ChaiciCard/pv/keyart.webp">
+  <link rel="icon" href="../art/codex-tide.svg" type="image/svg+xml">
+  <link rel="preload" href="title.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="pv.css?v=1">
+  <script defer src="films.js?v=1"></script>
+  <script defer src="pv.js?v=1"></script>
+</head>
+<body>
+  <a href="#archive" class="skip">跳到全部影片</a>
+  <header class="mast">
+    <a class="brand" href="../guide/" aria-label="词界回响官网">
+      <svg width="43" height="46" viewBox="0 0 48 50" aria-hidden="true" fill="none" stroke="currentColor">
+        <path d="M24 43C12 32 7 35 2 34l4-21q10 0 18 14 8-14 18-14l4 21c-6 0-10-2-22 9Z" stroke-width="1.7"/>
+        <path d="M20 39C16 32 12 29 8 28l2-10q8 3 14 14 6-11 14-14l2 10q-6 1-12 11M24 31v13"/>
+        <path d="M24 0q1 11 9 12-8 1-9 12-1-11-9-12 8-1 9-12M24 42l2 3-2 5-2-5Z" stroke="none" fill="currentColor"/>
+      </svg>
+      <span>词界回响<small lang="en">LEXORIA</small></span>
+    </a>
+    <a href="#archive" class="section-link">影像中心 <span>/ PV</span></a>
+    <nav aria-label="站点导航">
+      <a class="guide" href="../guide/">返回官网</a>
+      <a class="start" href="../?open=new">立即游玩 <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="stage" aria-label="最新推荐">
+      <img class="panorama" src="keyart.webp" alt="" width="832" height="467" fetchpriority="high">
+      <div id="dust" aria-hidden="true"></div>
+      <div class="spotlight">
+        <div id="feature" hidden>
+          <p class="overline">最新推荐<span aria-hidden="true"></span><span id="featuredKind"></span></p>
+          <h1 id="featuredTitle"></h1>
+          <p id="featuredEnglish" lang="en"></p>
+          <p id="featuredHook"></p>
+          <a class="play" id="featuredPlay" aria-haspopup="dialog">
+            <span class="ring" aria-hidden="true"><i></i></span>
+            <span>播放影片<small><span id="featuredDuration"></span> · 中英字幕</small></span>
+          </a>
+        </div>
+        <div id="fallback">
+          <p class="overline">影像中心 / PV</p>
+          <h1>词界回响</h1>
+          <p>文字有尽，回响无终。</p>
+          <noscript>请启用 JavaScript 查看影片，或<a href="../watch/">查看早期实机短片</a>。</noscript>
+        </div>
+      </div>
+      <a class="discover" href="#archive">全部影像<svg viewBox="0 0 36 15" width="36" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" d="m1 2 17 8L35 2m-23 9 6 3 6-3"/></svg></a>
+    </section>
+
+    <section class="archive wrap" id="archive" aria-labelledby="archiveTitle">
+      <header>
+        <div><p class="caption" lang="en">FILM ARCHIVE</p><h2 id="archiveTitle">影像中心</h2></div>
+        <nav class="filters" aria-label="按影片类型筛选" id="filters"></nav>
+      </header>
+      <p class="sr-only" role="status" id="results"></p>
+      <div class="library" id="films"></div>
+      <aside class="afterword">
+        <span id="upcoming" hidden></span>
+        <a href="../watch/">早期实机短片 <span aria-hidden="true">↗</span></a>
+        <a href="report.html">发行测试</a>
+      </aside>
+    </section>
+
+    <section class="story" aria-labelledby="storyTitle">
+      <img src="tower.webp" alt="" width="832" height="467" loading="lazy">
+      <div class="wrap">
+        <p class="caption" lang="en">LEXORIA · THE TOWER</p>
+        <h2 id="storyTitle">那座塔里，<br>藏着你的名字吗？</h2>
+        <p>「大遗忘」夺走了街道的名字，整条街也从地图上消失了。如今，废墟里只剩下一本空白词典。你翻到扉页，纸上还留着笔尖压过的痕迹。</p>
+        <p>传说，被遗忘的文字都封存在无尽之塔里。你决定亲自去找。</p>
+        <div class="links"><a href="../guide/#story">阅读世界观 →</a><a href="../?open=new">踏入无尽之塔 ↗</a></div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span lang="en">LEXORIA: ECHOES OF WORDS</span>
+    <a href="../guide/">返回官网</a><a href="../guide/#guide">首局攻略</a><a href="../">游戏主菜单</a>
+  </footer>
+
+  <template id="filmTemplate">
+    <article>
+      <a class="film">
+        <div class="print">
+          <img alt="" width="832" height="468" loading="lazy">
+          <span class="serial"></span>
+          <span class="ring" aria-hidden="true"></span>
+          <span class="runtime"></span>
+        </div>
+        <div class="line"><span class="kind"></span><time></time></div>
+        <h3></h3>
+        <p></p>
+      </a>
+    </article>
+  </template>
+
+  <dialog id="cinema" aria-labelledby="screenTitle">
+    <header>
+      <h2 id="screenTitle"></h2>
+      <time id="screenDate"></time>
+      <button type="button" id="dismiss" aria-label="关闭播放器" autofocus>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </header>
+    <div id="screen"></div>
+    <div class="tools">
+      <label for="language">字幕</label>
+      <select id="language">
+        <option value="zh">简体中文</option><option value="en" lang="en">English</option><option value="off">关闭</option>
+      </select>
+      <button id="expand" type="button">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        全屏
+      </button>
+    </div>
+    <p id="playerMessage" role="status"></p>
+    <div id="retryPanel" hidden><button id="retry" type="button">重新加载</button><a id="direct">直接打开 MP4 ↗</a></div>
+    <p id="screenDesc"></p>
+  </dialog>
+</body>
+</html>
