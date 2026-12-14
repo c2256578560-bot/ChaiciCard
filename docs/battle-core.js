@@ -441,7 +441,7 @@
     return next;
   }
 
-  function answer(s, index) {
+  function answer(s, index, hero=null) {
     if (s.phase !== 'question' || !Number.isInteger(index) || index < 0 || index >= s.question.options.length) return s;
     const {key,word,options} = s.question;
     const card = s.hand.find(c => c.key === key);
@@ -471,9 +471,15 @@
     const reaction=s.reactionRules ? reactionFor(s.previous,card) : null;
     if(s.reactionRules)next.lastReaction=reaction;
     if(reaction)next.stats.reactions=(next.stats.reactions||0)+1;
-    const damage = card.damage + (combo?.damage || 0) + (reaction?.damage || 0);
-    const shield = card.block + (combo?.block || 0) + (reaction?.block || 0);
-    const healed = Math.min(card.heal + (combo?.heal || 0) + (reaction?.heal || 0), s.player.maxHp - s.player.hp);
+    const power=Math.min(3,Math.max(0,Number.isInteger(hero?.power)?hero.power:0));
+    const scholar=hero?.id===0 && combo ? power : 0;
+    const oath=hero?.id===2 && ['SR','SSR'].includes(card.tier?.id) ? power : 0;
+    const turnKey=s.stage+'-'+s.turn;
+    const mage=hero?.id===1 && s.mageTurn!==turnKey ? power : 0;
+    if(mage)next.mageTurn=turnKey;
+    const damage = card.damage + scholar + (combo?.damage || 0) + (reaction?.damage || 0);
+    const shield = card.block + oath + (combo?.block || 0) + (reaction?.block || 0);
+    const healed = Math.min(card.heal + mage + (combo?.heal || 0) + (reaction?.heal || 0), s.player.maxHp - s.player.hp);
     next.player = {...s.player, hp:s.player.hp+healed, block:s.player.block+shield};
     // The first adverb each turn refunds exactly its own cost. Adjectives
     // refresh (not stack) a bonus for the next correct card this turn.
@@ -484,7 +490,7 @@
     }
     if (s.boost || next.boost || card.refund) next.hand = next.hand.map(c=>handCard(next,c.key));
     const prefix = [combo?.label,reaction?.label].filter(Boolean).map(label=>label+'！').join('') || '答对！';
-    return hit(next,damage,!!combo,prefix,
+    return hit(next,damage,!!combo,(scholar?'群星注疏 · ':oath?'曙光祈愿 · ':mage?'流时刻印 · ':'')+prefix,
       (shield ? '，护盾 +' + shield : '') + (healed ? '，回复 ' + healed : '') +
       (next.boost ? '，下次命中 +' + next.boost : '') + (card.refund ? '，能量 +1' : ''));
   }

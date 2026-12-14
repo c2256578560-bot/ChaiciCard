@@ -82,6 +82,9 @@ class UI:
         self.mode = mode
 
     def click(self, selector):
+        parent={'#albumNav':'#homeNav','#marketNav':'#homeNav','#awardsNav':'#battleNav'}.get(selector)
+        if parent and self.pg.locator(selector).is_hidden():
+            self.click(parent)
         btn = self.pg.locator(selector).first
         if self.touch:
             btn.tap()

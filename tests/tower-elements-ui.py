@@ -113,7 +113,7 @@ def run(browser, url):
     legacy = snapshot(pg)
     pg.evaluate("show('battle',{suggestedElements:['guard']})")
     ok(action(pg, 'toggle', 'guard').get_attribute('aria-pressed') == 'true'
-       and not pg.locator('.ccq-word').count() and '旧版远征' in pg.inner_text('#battle'),
+       and not pg.locator('.ccq-word').count() and '可以返回继续本局' in pg.inner_text('#battle') and not pg.locator('.ccq-top [data-battle-action=deck]').count(),
        'album suggestions select a school, not a promised opening hand')
     action(pg, 'cancel').tap()
     ok(snapshot(pg) == legacy and action(pg, 'answer').count() >= 3, 'legacy mid-question save is resumable')

@@ -117,6 +117,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         pg.wait_for_timeout(500)
         ok(pg.locator('#cards .slot').count()==5,'five-card result')
         width(pg,'summary');take('result')
+        pg.locator('#homeNav').click()
         pg.locator('#albumNav').click()
         ok(pg.locator('#albumCards article.card').count()==5,'album count')
         width(pg,'album');take('album')
@@ -129,6 +130,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         pg.locator('#studyNav').click()
         ok(pg.locator('#studyTiles article').count()>=4,'study cards')
         width(pg,'study')
+        pg.locator('#homeNav').click()
         pg.locator('#marketNav').click()
         pg.wait_for_timeout(180)
         ok(pg.locator('#skins img').evaluate_all('images=>images.every(i=>i.complete && i.naturalWidth>0)'),'market art loads')
@@ -190,6 +192,7 @@ def battle(pg,keys,take):
         old=pg.locator('.ccq-turnTitle').inner_text()
         pg.locator('[data-battle-action=endTurn]').click()
         ok(old!=pg.locator('.ccq-turnTitle').inner_text(),'end turn increments counter')
+    pg.locator('#homeNav').click()
     pg.locator('#albumNav').click()
     ok(not pg.locator('#battle').is_visible() and set(session(pg)['keys'])==set(keys),'no data loss after battle')
 

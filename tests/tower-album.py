@@ -13,6 +13,7 @@ def run(browser,url,w):
         if os.getenv('ALBUM_SHOTS'):
             pg.screenshot(path=str(Path(os.environ['ALBUM_SHOTS'])/f'album-{name}-{w}.png'))
     pg.goto(url)
+    pg.click('#homeNav')
     pg.click('#albumNav')
     assert not errors,errors
     assert pg.is_visible('#album .ta-empty button')
@@ -22,6 +23,7 @@ def run(browser,url,w):
     assert pg.is_visible('#home')
     pg.evaluate("localStorage.setItem(storageKey,JSON.stringify(['read']))")
     pg.reload()
+    pg.click('#homeNav')
     pg.click('#albumNav')
     pg.click('#albumCards [data-key=read] .ta-pair-open')
     assert not pg.locator('.ta-row').count()
@@ -35,6 +37,7 @@ def run(browser,url,w):
         profile.towerElementLevels={strike:2};save();
     }""")
     pg.reload()
+    pg.click('#homeNav')
     pg.click('#albumNav')
     assert pg.locator('#albumCards article').count()==9
     width(pg,'9 cards');shot('owned')
@@ -102,6 +105,7 @@ def run(browser,url,w):
     assert all(c['element'] in selected for c in run['hand'])
     pg.evaluate('''() => localStorage.setItem(storageKey,JSON.stringify(words.map(w=>w.key)))''')
     pg.reload()
+    pg.click('#homeNav')
     pg.click('#albumNav')
     assert pg.locator('#albumCards .card').count()==24
     width(pg,'full album');shot('all')
@@ -129,6 +133,7 @@ def run(browser,url,w):
     assert pg.evaluate('readProfile().towerRun')==run
     pg.click('#battle [data-battle-action=cancel]')
     assert pg.evaluate('readProfile().towerRun')==run
+    pg.click('#homeNav')
     pg.click('#albumNav')
     pg.click('#albumReset')
     pg.click('#albumNext')

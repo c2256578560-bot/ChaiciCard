@@ -35,7 +35,7 @@ def run(browser, url, size):
     loc('#tsRecap').wait_for()
     loc('#tsSource').select_option('battle')
     loc('#tsLanguage').select_option('cet4')
-    assert loc('#tsElement option').count() == 7
+    assert loc('#tsElement option').count() == 8 and loc('#tsElement option[value=frost]').count() == 1
     loc('#tsElement').select_option('strike')
     assert pg.evaluate("""() => {
       const rows=[...document.querySelectorAll('#study [data-retry]')];
@@ -115,6 +115,7 @@ def run(browser, url, size):
     assert pg.evaluate("""!profile.history.read.wrong && !profile.history.read.recall.failed &&
       today().correct.length===3 && profile.history.think.wrong""")
     # Quizzes started outside study must not inherit sprint controls.
+    loc('#homeNav').click()
     loc('#albumNav').click()
     loc('#albumCards .practice').first.click()
     submit('zzzzzzzz')

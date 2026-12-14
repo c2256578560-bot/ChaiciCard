@@ -13,6 +13,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url, sync_playwri
       localStorage.setItem(storageKey, JSON.stringify(['read','learn','books','good','change','climate','still']));
     }''')
     page.reload()
+    page.locator('#homeNav').click()
     page.locator('#albumNav').click()
     page.locator('#albumKind').select_option('strike')
     ok(page.locator('#albumCards .card').count()==2,'filter fire independently')

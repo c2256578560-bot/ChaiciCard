@@ -105,6 +105,7 @@ def reactions(browser, url, w):
     ok(after['free'] == before['free'] and after['items'] == before['items'], 'reaction spends no pack or inventory')
     width(page, 'first reaction feedback')
     credit = after['gold']
+    page.locator('#homeNav').tap()
     page.locator('#marketNav').tap()
     ok(page.locator('#tmElements [data-tm-element]').count() == 7, 'shop includes all seven elements')
     page.locator('[data-tm-element=frost]').tap()
