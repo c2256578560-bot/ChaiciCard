@@ -95,7 +95,7 @@
     ${variant==='prism' ? monsters[2].replaceAll('#d25282','#6453b4').replaceAll('#ffa890','#9eb1ff').replaceAll('#ffaf8b','#b9ddff').replaceAll('#551951','#312968') : monsters[idx-1]}${Object.hasOwn(crest,variant)?crest[variant]:''}</svg>`;
     return body.replace('url(#qBody'+idx+')','url(#'+id+')');
   }
-  function scenery(stage, variant, enraged) {
+  function scenery(stage, variant, enraged, group=false) {
     const field = node('div', 'field');
     field.setAttribute('aria-hidden','true');
     field.dataset.variant=variant||'';
@@ -118,7 +118,7 @@
     <ellipse cx="225" cy="159" rx="119" ry="15" fill="#afa9ed" opacity=".2"/>
     <ellipse cx="225" cy="159" rx="73" ry="9" fill="#130d2d" opacity=".6"/>
     <g fill="none" stroke="#ffdb91" opacity=".6"><path d="M78 168l5-10 4 8m281-17 2-6 5 7m-36 21 4-12 4 7M40 134l4-9 6 9"/></g></svg>
-${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBestiary.render(variant):foeArt(idx,variant,'qBody'+idx)}`;
+${group?'':variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBestiary.render(variant):foeArt(idx,variant,'qBody'+idx)}`;
     window.Heroes.place(field);
     return field;
   }
@@ -168,7 +168,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     const notice=node('div','notice');
     notice.setAttribute('role','alert');
     root.replaceChildren(heading,notice,body);
-    let state=null, byKey=new Map(), flavor='', damage=0, mode='', routeId='';
+    let state=null, byKey=new Map(), flavor='', damage=0, hitSlot=0, mode='', routeId='';
     let lastSpell='', lastChain='', spireBookmark='', mapOpen=false, handOffset=0, handTop=0;
     const smallScreen=matchMedia('(max-width: 820px)');
     const fixedArena=()=>smallScreen.matches && !!root.dataset.combat;
@@ -324,9 +324,14 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         prev.previous?.word+' + '+next.lastAnswer.word+' · '+next.lastCombo.label:'';
       flavor=verb==='answer'?(next.lastAnswer?.correct?'hit':'miss'):
         verb==='endTurn'?'return':verb==='castUltimate'?'spell':verb==='signature'?'signature':item?'item':'';
-      damage=Math.max(0,prev.enemy.hp-state.enemy.hp);
+      hitSlot=prev.targetIndex??0;
+      damage=Math.max(0,prev.enemy.hp-(state.enemies?.[hitSlot]||state.enemy).hp);
       mode=routeId=spireBookmark=''; mapOpen=false;
       render();
+      if(verb==='selectTarget'){
+        body.querySelector('.ccq-unit[aria-pressed=true]')?.focus({preventScroll:true});
+        return true;
+      }
       focusPanel();
       if(verb==='advanceSpire') {
         const map=body.querySelector('.ccq-spireMap');
@@ -338,10 +343,22 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       if(verb==='castUltimate'){
         if(!fixedArena() && innerWidth<=820)field.closest('.ccq-scene').scrollIntoView({block:'start',behavior:'instant'});
         window.spellShow(field,lastSpell,window.Heroes.stats().id);
+      }else if(verb==='endTurn'&&prev.enemies){
+        squadMotion(field,prev);
       }else if(verb==='endTurn'&&global.TowerEnemyMotion) {
         if(!fixedArena() && innerWidth<=820 && field.getBoundingClientRect().bottom<60)field.closest('.ccq-scene')?.scrollIntoView({block:'start',behavior:'instant'});
         global.TowerEnemyMotion.play(field,prev,next);
-      }else window.Heroes.perform(field,verb==='answer'?next.previous:null,flavor);
+      }else {
+        window.Heroes.perform(field,verb==='answer'?next.previous:null,flavor);
+        // Align the existing 450×180 spell trail with the slot that was
+        // hit, not the unit automatically selected after a knockout.
+        const pulse=field.querySelector('.spellFX');
+        const target=field.querySelector('[data-struck] .ccq-unitArt');
+        if(target&&pulse){
+          const box=target.getBoundingClientRect(),r=field.getBoundingClientRect();
+          if(r.width)pulse.style.width=(box.left-r.left+box.width/2)/r.width*450/333*100+'%';
+        }
+      }
     }
     function switchMode(next) {
       if(next==='sentence') rememberHand();
@@ -383,7 +400,207 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       }
       heading.replaceChildren(title,progress,tools);
     }
+    // Slots remain in place after a KO, so a second tap never hits a different monster.
+    const slotMark=i=>['①','②','③'][i];
+    function intentText(foe,damage,full=false) {
+      const m=foe.intent;
+      if(!foe.hp)return '已击败';
+      if(m.ward||m.rally) {
+        const who=slotMark(m.targetSlot)+(full?state.enemies[m.targetSlot].name:'');
+        return (m.ward?'援盾 +'+m.ward:'鼓舞 +'+m.rally)+' → '+who;
+      }
+      if(m.hex)return '蚀咒 −'+m.hex+(full?' → 我方':'');
+      if(m.kind==='fizzle'&&!damage&&!m.block)return '支援落空';
+      if(full&&m.label&&/狂暴|反扑/.test(m.label))return m.label.replace(/(攻击|蓄力) \d+/,(_,tag)=>tag+' '+damage);
+      if(m.kind==='interrupted'||m.kind==='stagger'&&!m.damage)return '已打断';
+      const attacks=m.damage?(m.counter?'蓄力 ':m.block?'攻 ':'攻击 ')+damage:'';
+      return [attacks,m.block?'盾 +'+m.block:''].filter(Boolean).join(' · ')||'待机';
+    }
+    function statuses(e) {
+      if(!e.hp)return [];
+      return [
+        e.rally>0 && ['rally','鼓舞 +'+e.rally,'攻+'+e.rally,'本回合攻击增强，已计入攻击预告。'],
+        e.statusEffects?.exposed && ['exposed','破绽 +2','破+2','本回合下一张答对且命中此目标的词卡伤害 +2。'],
+        e.statusEffects?.weaken && ['weaken','虚弱 −2','弱−2','本回合攻击降低，已计入攻击预告。']
+      ].filter(Boolean);
+    }
+    function squadHint(e) {
+      if(!e.hp)return '';
+      const m=e.intent;
+      return m.counter==='shield'?'破盾可打断':m.counter==='combo'?'联招或奥义打断':
+        m.kind==='stagger'?'已打断':m.kind==='fizzle'?'支援落空':'';
+    }
+    function squadDetails(opener,forecast) {
+      const d=node('dialog','loadout ccq-squadSheet');
+      d.setAttribute('aria-label','战场详情');
+      const head=node('div','turn');
+      head.append(node('h2','turnTitle','战场详情'),action('reset','关闭',()=>d.close()));
+      d.append(head,node('p','hint','点击怪物切换目标。出牌后锁定，击败后自动转向。怪物头顶是本回合行动，下方是当前生命、护盾与状态。'));
+      d.append(node('h3','sub','我方 · '+forecast.tip));
+      for(const [,label,,description] of playerEffects()) d.append(node('p','hint',label+' · 1 回合 · '+description));
+      for(const [i,e] of state.enemies.entries()) {
+        const section=node('section','unitSheet');
+        const title=node('h3','sub',slotMark(i)+' '+e.name+' · '+(e.boss?'首领':e.elite?'精英':e.roleLabel)+(i===state.targetIndex?' · 目标':''));
+        section.append(title);
+        if(e.hp){
+          const m=e.intent;
+          const desc=[intentText(e,forecast.attacks[i],true),squadHint(e)].filter(Boolean).join(' · ');
+          section.append(node('b','unitSummary',e.hp+'/'+e.maxHp+' 生命 · 护盾 '+e.block),node('p','hint','意图：'+desc));
+          const next=m.ward?'下回合为同伴加盾。':m.rally?'同伴下回合攻击增强。':m.hex?'下回合我方首次命中时降低伤害。':m.block?'预告的护盾下回合生效。':'';
+          if(next)section.append(node('p','hint',next));
+          if(e.block)section.append(node('p','hint','护盾 · 1 回合 · 本回合可抵挡 '+e.block+' 点伤害。'));
+          for(const [,label,,description] of statuses(e))section.append(node('p','hint',label+' · 1 回合 · '+description));
+          if(e.tip&&e.role==='lead')section.append(node('p','hint',e.tip));
+        }else section.append(node('p','hint','已击败'));
+        d.append(section);
+      }
+      root.append(d);
+      d.addEventListener('close',()=>{d.remove();if(opener.isConnected)opener.focus({preventScroll:true});},{once:true});
+      d.showModal();
+    }
+    function playerEffects() {
+      return [
+        state.hex>0&&['hex','蚀咒 −'+state.hex,'咒−'+state.hex,'本回合首次造成伤害时生效。'],
+        state.statusEffects?.regen&&['regen','回春 +2','回春+2','本回合末仍存活时回复生命。'],
+        state.boost>0&&['boost','蓄力 +'+state.boost,'蓄+'+state.boost,'本回合下次答对增伤。'],
+        state.oathCounter>0&&['oathCounter','反击 +'+state.oathCounter,'反+'+state.oathCounter,'本回合首次答对时生效。']
+      ].filter(Boolean);
+    }
+    function timed(items) {
+      const row=node('span','unitStatuses');
+      row.setAttribute('aria-label',items.map(a=>a[1]+'，1 回合').join('，'));
+      for(const [id,label,short,description] of items){
+        const mark=node('span','unitStatus',items.length>1?short:label);
+        mark.dataset.status=id;mark.dataset.turns='1';
+        mark.title=label+' · 1 回合 · '+description;
+        row.append(mark);
+      }
+      if(items.length)row.append(node('span','unitTimer','1回合'));
+      return row;
+    }
+    function squadScene() {
+      const {enemies,targetIndex,player:p}=state,hero=global.Heroes.stats(),e=state.enemy;
+      const live=['turn','question'].includes(state.phase);
+      const forecast=core.forecast(state),active=live&&!mode;
+      const wrap=node('div','scene ccq-formation');
+      const player=node('div','player');
+      const row=node('div','identity');
+      row.append(node('strong','name',hero.name+' Lv.'+hero.level),stat('heart',p.hp+'/'+p.maxHp),stat('shield',p.block));
+      const view=node('span','targetHint',!live?'战斗结束':state.phase==='question'||mode?'已锁定 '+slotMark(targetIndex):slotMark(targetIndex)+' · 点怪换目标');
+      row.append(view);
+      player.append(row,health(p,'我方'));
+      const buffs=playerEffects();
+      if(live&&buffs.length)player.append(timed(buffs));
+      const field=node('div','arena');
+      field.dataset.stage=page();field.dataset.zone=enemies[0].zone;field.dataset.foe=e.id;
+      field.dataset.action=flavor;
+      const landscape=scenery(Math.min(enemies[0].zone+1,3),enemies[0].id,false,true);
+      landscape.removeAttribute('aria-hidden');
+      for(const child of landscape.children)child.setAttribute('aria-hidden','true');
+      const line=node('div','squad');
+      line.setAttribute('role','group');line.setAttribute('aria-label','敌方阵列，使用左右方向键或点击选择目标');
+      line.dataset.count=enemies.length;
+      const showEffects=live&&enemies.some(f=>statuses(f).length);
+      for(const [i,foe] of enemies.entries()){
+        const target=foe.hp>0&&i===targetIndex;
+        const unit=control('unit',null,'selectTarget',()=>move('selectTarget',i),i);
+        unit.dataset.foe=foe.id;
+        unit.dataset.slot=i;
+        unit.dataset.role=foe.role;
+        unit.dataset.dead=String(!foe.hp);
+        unit.disabled=!foe.hp||!active||state.phase!=='turn';
+        unit.setAttribute('aria-pressed',String(target));
+        const attack=forecast.attacks?.[i]??foe.intent.damage;
+        const label=foe.hp&&!live?'战斗结束':intentText(foe,attack);
+        const signal=node('span','unitIntent',label);
+        signal.dataset.kind=foe.intent.kind;
+        const art=node('span','unitArt');
+        art.innerHTML=global.TowerBestiary.render(foe.id);
+        art.setAttribute('aria-hidden','true');
+        const title=node('span','unitName',foe.name);
+        if(foe.name.length>=5)title.dataset.long='true';
+        title.prepend(node('b','unitNo',slotMark(i)));
+        const stats=node('span','unitStats',foe.hp+'/'+foe.maxHp);
+        if(foe.block>0&&foe.hp>0){
+          stats.append(stat('shield',foe.block));
+          if(foe.maxHp>=100)stats.dataset.wide='true';
+        }
+        const effects=statuses(foe);
+        const description=[slotMark(i),foe.name,foe.roleLabel,foe.hp+'/'+foe.maxHp+' 生命','护盾 '+foe.block,
+          live?intentText(foe,attack,true):label,live?squadHint(foe):'',...effects.map(a=>a[1]+'，1 回合')].filter(Boolean).join('，');
+        unit.setAttribute('aria-label',description);unit.title=description;
+        unit.append(signal,art,title,stats,health(foe,foe.name));
+        if(showEffects)unit.append(timed(effects));
+        if(i===hitSlot&&['spell','hit'].includes(flavor)){
+          unit.dataset.struck='true';
+          if(damage)art.append(node('b','damage','−'+damage));
+        }
+        line.append(unit);
+      }
+      line.addEventListener('keydown',ev=>{
+        if(!['ArrowLeft','ArrowRight'].includes(ev.key)||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+        const units=[...line.querySelectorAll('button:enabled')];
+        const k=units.indexOf(ev.target);
+        if(k<0)return;
+        ev.preventDefault();
+        units[(k+(ev.key==='ArrowRight'?1:-1)+units.length)%units.length].click();
+      });
+      landscape.append(line);
+      if(live){
+        const info=control('squadInfo','战况 ›','formationDetails',()=>squadDetails(info,forecast));
+        info.setAttribute('aria-haspopup','dialog');
+        landscape.append(info);
+      }
+      field.append(landscape);
+      const rail=node('div','formationIntel');
+      const risk=forecast.lethal?'致命 −'+forecast.loss:forecast.loss?'生命 −'+forecast.loss:'无伤';
+      const text=live?'合攻 '+forecast.incoming+' · 挡 '+forecast.absorbed+' · '+risk:
+        p.hp>0?'全敌击败 · +'+e.coins+' 金币':'战斗结束';
+      const tip=node('p','intel',text);
+      tip.setAttribute('role','status');
+      tip.dataset.loss=forecast.loss;
+      tip.dataset.incoming=forecast.incoming;
+      tip.dataset.risk=forecast.lethal?'lethal':forecast.loss?'hit':'safe';
+      if(live){tip.title=forecast.tip;tip.setAttribute('aria-label',forecast.tip);}
+      rail.append(tip);
+      if(active) {
+        const hint=squadHint(e);
+        if(hint)rail.append(node('span','unitHint',hint));
+        const gap=global.Gaps?.get(state);
+        if(gap)rail.append(interruptButton(gap,e.name+' · '+intentText(e,forecast.attacks[targetIndex]),true));
+      }
+      wrap.append(player,field,rail);
+      return wrap;
+    }
+    function interruptButton(gap,label,compact=false) {
+      const btn=control('break',compact?'断句 · 1 能':'断句 · 1 能量','interrupt',()=>{
+        const before=state;
+        global.openGap(gap,'断句 · '+label+' · 消耗 1 能量',i=>{
+          if(state!==before)return false;
+          move('interrupt',i);
+          return state!==before && state.breakResult?.slot===gap.slot;
+        });
+      });
+      btn.disabled=state.player.energy<1;
+      return btn;
+    }
+    function squadMotion(field,prev) {
+      if(global.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('quiet'))return;
+      const forecast=core.forecast(prev);
+      const units=field.querySelectorAll('.ccq-unit');
+      const pulse=(unit,hit,delay)=>unit?.querySelector('.ccq-unitArt')?.animate?.(
+        [{transform:'none'},{transform:hit?'translate(-30%, -6%) rotate(-9deg)':'translateY(-7%) scale(1.09)',filter:hit?'brightness(1.4)':'drop-shadow(0 0 6px #8ce7ff)'},{transform:'none'}],
+        {duration:360,delay,easing:'ease-out'});
+      for(const [i,e] of prev.enemies.entries()){
+        if(!e.hp)continue;
+        const m=e.intent;
+        if(forecast.attacks[i]||m.block||m.ward||m.rally||m.hex)pulse(units[i],forecast.attacks[i]>0,i*90);
+        if(m.ward||m.rally)pulse(units[m.targetSlot],false,i*90+230);
+      }
+      if(forecast.loss)global.Heroes.perform(field,null,'return');
+    }
     function scene() {
+      if(state.enemies?.length>1)return squadScene();
       const e=state.enemy,stage=page();
       const field=node('div','arena');
       field.dataset.stage=stage;
@@ -401,18 +618,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const intent=node('div','intent', e.hp<=0?'已击败 · +'+(e.coins||0)+' 金币':'意图 · '+attackLabel);
       intent.dataset.kind=e.intent.kind;
       const gap=global.Gaps?.get(state);
-      if(gap && !mode){
-        const btn=control('break','断句 · 1 能量','interrupt',()=>{
-          const before=state;
-          global.openGap(gap,'断句 · '+attackLabel+' · 消耗 1 能量',i=>{
-            if(state!==before)return false;
-            move('interrupt',i);
-            return state!==before && state.breakResult?.slot===gap.slot;
-          });
-        });
-        btn.disabled=state.player.energy<1;
-        intent.append(btn);
-      }
+      if(gap && !mode)intent.append(interruptButton(gap,attackLabel));
       const landscape=scenery(e.zone==null?stage:Math.min(e.zone+1,3),e.id,e.enraged);
       if(flavor==='hit' && state.previous) {
         const burst=node('span','burst');burst.dataset.kind=state.previous.kind;
@@ -799,7 +1005,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const summary=node('div','spellStatus');
       summary.setAttribute('aria-label','当前战况');
       summary.append(
-        node('span','spellStat',foe.name+' '+Math.max(0,foe.hp)+'/'+foe.maxHp),
+        node('span','spellStat',(state.enemies?'目标 '+slotMark(state.targetIndex):'')+foe.name+' '+Math.max(0,foe.hp)+'/'+foe.maxHp),
         node('span','spellStat','我方 '+hero.hp+'/'+hero.maxHp+(hero.block?' · 盾 '+hero.block:''))
       );
       container.append(summary);
@@ -819,9 +1025,11 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
         line.textContent=tokens.length?(result.ok?result.sentence:tokens.join(' ')):'按顺序选词…';
         line.dataset.ok=result.ok?'yes':'no';
         line.scrollTop=line.scrollHeight;
-        verdict.textContent=result.ok?result.label+' · '+tokens.length+' 词 · '+result.damage+' 伤害':
+        const base=Math.min(32,result.damage||0),curse=Math.min(state.hex||0,base);
+        const strike=base-curse+' 伤害';
+        verdict.textContent=result.ok?result.label+' · '+tokens.length+' 词 · '+strike+(curse?'（蚀咒 −'+curse+'）':''):
           tokens.length?result.reason:'至少用一张自己的词卡，长句和复杂句威力更高。';
-        cast.textContent=result.ok?'施放 · '+result.damage+' 伤害':'施放奥义';
+        cast.textContent=result.ok?'施放 · '+strike:'施放奥义';
         cast.disabled=!result.ok;
         undo.disabled=clear.disabled=!tokens.length;
         for(const b of bankPanel.querySelectorAll('.ccq-token')) b.disabled=tokens.length>=15;
@@ -1043,7 +1251,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const has=k=>typeof k==='string'&&byKey.has(k)&&s._cards?.[k]?.card?.key===k;
       const current=s?.spire&&global.TowerSpire?.valid(s.spire)?global.TowerSpire.current(s.spire):null;
       const pathOK=s?.spire ? current?.stage===s.stage && s.stages===global.TowerSpire.view(s.spire).total &&
-        (s.phase==='stop'?!current.monsterId&&s.lastStop?.id===current.id:current.monsterId===s.enemy?.id)
+        (s.phase==='stop'?!current.monsterId&&s.lastStop?.id===current.id:global.TowerSpire.validFormation(s))
         : [1,2,3].includes(s?.stage)&&s.phase!=='stop';
       return !!(s?.tower && ['turn','question','victory','complete','defeat','stop'].includes(s.phase)
         && pathOK && (s.phase==='stop'||s.enemy?.intent) && s.player && s.stats

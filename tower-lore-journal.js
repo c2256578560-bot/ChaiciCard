@@ -46,7 +46,10 @@
     if (!here.monsterId) {
       if (run.phase !== 'stop' || run.lastStop?.id !== here.id) return null;
     } else {
-      if (here.monsterId !== run.enemy?.id || (here.kind === 'boss') !== run.enemy.boss ||
+      // The selected enemy may be a support unit, even after the boss
+      // goes down. Only a cleared encounter unlocks its guardian page.
+      const leader = run.enemies?.[0] || run.enemy;
+      if (!spire.validFormation(run) || (here.kind === 'boss') !== leader.boss ||
           !Number.isFinite(run.enemy.hp)) return null;
       if (won ? run.enemy.hp !== 0 : !['turn','question','defeat'].includes(run.phase) || run.enemy.hp <= 0) return null;
     }

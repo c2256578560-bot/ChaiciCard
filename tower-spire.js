@@ -5,9 +5,9 @@
    when introducing future layouts. Legacy three-floor saves have no .spire. */
 (function (host, factory) {
   'use strict';
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./tower-bestiary.js'));
-  else host.TowerSpire = factory(host.TowerBestiary);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (book) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./tower-bestiary.js'),()=>require('./tower-formation.js'));
+  else host.TowerSpire = factory(host.TowerBestiary,()=>host.TowerFormation);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (book,getFormation) {
   'use strict';
 
   const version = 1, perZone = 8, total = 40;
@@ -178,6 +178,34 @@
     return n;
   }
   const valid = s => !!current(s);
+  // A legacy encounter intentionally stays solo even if this particular
+  // node would roll a group on a fresh visit. Never regenerate saved HP,
+  // intent, targeting, or pending choices from the seed.
+  function validFormation(s) {
+    const node=current(s?.spire);
+    if (!node?.monsterId || node.stage!==s.stage) return false;
+    const {enemies,targetIndex,enemy}=s;
+    if (enemies===undefined) return targetIndex===undefined &&
+      s.question?.targetIndex===undefined && node.monsterId===enemy?.id;
+    if (!Array.isArray(enemies) || enemies.length<2 || enemies.length>3 ||
+        !Number.isInteger(targetIndex) || !enemies[targetIndex] ||
+        (s.phase==='question' && s.question?.targetIndex!==targetIndex)) return false;
+    const roster=getFormation()?.preview(node,s.spire.seed);
+    const count=n=>Number.isSafeInteger(n) && n>=0;
+    if (roster?.length!==enemies.length) return false;
+    for (let i=0;i<enemies.length;i++) {
+      const e=enemies[i];
+      if (!e || e.slot!==i || e.id!==roster[i].id || e.role!==roster[i].role ||
+          !count(e.hp) || !count(e.maxHp) || !e.maxHp || e.hp>e.maxHp || !count(e.block) ||
+          !count(e.intent?.damage) || !count(e.intent.block)) return false;
+    }
+    const selected=enemies[targetIndex];
+    if (enemy?.id!==selected.id || enemy.slot!==targetIndex || enemy.hp!==selected.hp ||
+        enemy.boss!==selected.boss || node.monsterId!==enemies[0].id) return false;
+    return ['victory','complete'].includes(s.phase)
+      ? targetIndex===0 && enemies.every(e=>e.hp===0)
+      : selected.hp>0;
+  }
   function choices(s) {
     const n = current(s);
     return n ? n.next.map(id => mapFor(s.seed).index.get(id)) : [];
@@ -200,9 +228,9 @@
       const hp = hpFn(book.byId(n.monsterId));
       return Number.isFinite(hp) && hp > 0 ? {...n,hp:Math.round(hp)} : n;
     };
-    return {zone:focus.zone,zoneName:focus.zoneName,stage:here.stage,total,
+    return {seed:s.seed,zone:focus.zone,zoneName:focus.zoneName,stage:here.stage,total,
       rows:rows.map(row=>row.map(adjust)), current:adjust(here), choices:next.map(adjust),
       history:s.history.slice(),done:!readonly && !next.length};
   }
-  return Object.freeze({version,perZone,total,create,valid,current,choices,advance,view});
+  return Object.freeze({version,perZone,total,create,valid,validFormation,current,choices,advance,view});
 });

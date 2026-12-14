@@ -256,6 +256,64 @@
   function statusEngine() {
     return globalThis.TowerStatus || (typeof module==='object' ? require('./tower-status.js') : null);
   }
+  function formationEngine() {
+    return globalThis.TowerFormation || (typeof module==='object' ? require('./tower-formation.js') : null);
+  }
+
+  // Group slots never move: slot 0 owns the node, payout and journal even if
+  // defeated first. Keep enemy as the selected view for legacy card/quiz UIs.
+  // Do not rely on object aliasing across JSON save/load.
+  function focus(s,index) {
+    s.targetIndex=index;
+    s.enemy=s.enemies[index];
+    s.statusEffects={...s.enemy.statusEffects,...(s.statusEffects?.regen ? {regen:true} : {})};
+    return s;
+  }
+  function selectTarget(s,index) {
+    if (s?.phase!=='turn' || s.question || !s.enemies || !Number.isInteger(index) ||
+        s.targetIndex===index || !(s.enemies[index]?.hp>0)) return s;
+    return focus({...s,feedback:'已锁定'+s.enemies[index].name+'。'},index);
+  }
+  function setTarget(s,foe) {
+    s.enemy=foe;
+    if (s.enemies) {
+      s.enemies=s.enemies.slice();
+      s.enemies[s.targetIndex]=foe;
+    }
+  }
+  function clearGroup(s) {
+    delete s.enemies;
+    delete s.targetIndex;
+    delete s.hex;
+  }
+  function openFormation(s) {
+    const engine=formationEngine();
+    const roster=engine?.create(s,s.enemy);
+    if (!roster || roster.length<2) return;
+    s.enemies=roster.map(foe=>({...foe,statusEffects:{}}));
+    s.hex=0;
+    focus(s,0);
+    s.feedback='点选目标 · 联招或奥义可以打断支援。';
+  }
+  function nextFormation(s,next) {
+    // Two passes: expire last turn's flags, then grant *all* surviving
+    // supports' announced effects before generating the next set of moves.
+    const roster=next.enemies=s.enemies.map(e=>({...e,statusEffects:{},rally:0,block:e.hp>0?e.intent.block:0}));
+    next.hex=0;
+    for (const e of roster) {
+      if (e.hp<=0) continue;
+      const move=e.intent;
+      if (move.hex) next.hex=Math.max(next.hex,move.hex);
+      const ally=roster[move.targetSlot];
+      if (!ally?.hp) continue;
+      if (move.ward) ally.block+=move.ward;
+      if (move.rally) ally.rally=Math.max(ally.rally,move.rally);
+    }
+    const engine=formationEngine();
+    for (const e of roster) if (e.hp>0) e.intent=engine.intent(e,next.turn,roster);
+    if (next.hex) next.feedback+=' 蚀咒：本回合首次命中 −'+next.hex+'。';
+    focus(next,s.targetIndex);
+  }
   function towerIntent(enemy, turn) {
     const foe = towerFoes[enemy.id] || bestiary()?.byId(enemy.id);
     const moves = enemy.enraged && foe.fury?.length ? foe.fury : foe.moves;
@@ -325,6 +383,7 @@
     const stop=s.spire ? spireEngine().current(s.spire) : null;
     const foe = stop ? (towerFoes[stop.monsterId] || bestiary().byId(stop.monsterId))
       : s.tower ? towerFoes[routeId || 'slime'] : foes[s.stage - 1];
+    clearGroup(s);
     if(s.randomPool)s.spentSlots=[];
     if(s.spire){s.statusEffects={};s.floorCorrect=0;s.signatureUsed=false;s.signatureBoost=0;}
     s.phase = 'turn';
@@ -355,6 +414,7 @@
     s._draw = shuffle(s, Object.keys(s._cards).filter(k => !chosen.includes(k))).concat(chosen.reverse());
     s._discard = [];
     s.feedback = '选择一张词卡，答对释义才能发动效果。';
+    if (stop) openFormation(s);
     drawHand(s);
     return s;
   }
@@ -582,11 +642,11 @@
     const q=globalThis.Gaps?.get(s);
     if(!q || s.player.energy<1 || !Number.isInteger(index) || !q.options[index])return s;
     const correct=q.options[index]===q.answer;
-    const intent={...s.enemy.intent,kind:'interrupted',counter:'',damage:0,block:0,label:'断句已打断'};
-    return {...s,player:{...s.player,energy:s.player.energy-1},
-      enemy:correct?{...s.enemy,intent}:s.enemy,
+    const next={...s,player:{...s.player,energy:s.player.energy-1},
       breakResult:{slot:q.slot,id:q.id,correct},
       feedback:(correct?'已打断':'照常结算预告攻击')+' · '+q.why};
+    if (correct) setTarget(next,{...s.enemy,intent:{kind:'interrupted',counter:'',damage:0,block:0,label:'断句已打断'}});
+    return next;
   }
   function play(s, key) {
     if (s.phase !== 'turn') return s;
@@ -595,11 +655,12 @@
     const next = {...s, phase:'question', lastAnswer:null, lastCombo:null, lastUltimate:null,...(s.reactionRules?{lastReaction:null}:{}), feedback:'选出与这张词卡相符的中文释义。'};
     // Reserve the cost before answering, so another play/end-turn cannot skip the test.
     next.player = {...s.player, energy:s.player.energy - card.cost};
+    const lock=s.enemies ? {targetIndex:s.targetIndex} : {};
     const phrase=globalThis.PhraseMap?.get(key);
     if(phrase){
       const other=globalThis.PhraseBook.filter(e=>e.deck===phrase.deck && e.key!==key && e.meaning!==phrase.meaning);
       const choices=shuffle(next,other).slice(0,3).map(e=>e.word);
-      next.question={key,word:phrase.gap,gap:true,hint:phrase.meaning,options:shuffle(next,[phrase.word,...choices])};
+      next.question={...lock,key,word:phrase.gap,gap:true,hint:phrase.meaning,options:shuffle(next,[phrase.word,...choices])};
       next.feedback='根据句意选择完整搭配。';
       return next;
     }
@@ -612,12 +673,13 @@
     const distinct = decoys.filter(text => !overlaps(text));
     const choices = distinct.length >= 2 ? distinct : decoys;
     const options = shuffle(next, [correct, ...choices.slice(0,3)]);
-    next.question = {key,word:card.word,options};
+    next.question = {...lock,key,word:card.word,options};
     return next;
   }
 
   function answer(s, index, hero=null) {
     if (s.phase !== 'question' || !Number.isInteger(index) || index < 0 || index >= s.question.options.length) return s;
+    if (s.enemies && s.question.targetIndex!==s.targetIndex) return s;
     const {key,word,options} = s.question;
     const card = s.hand.find(c => c.key === key);
     if (!card) return s;
@@ -686,7 +748,18 @@
   // Both normal and sentence damage use the very same shield, interrupt,
   // phase-change and victory path. "next" is always a new state with new stats.
   function hit(next, damage, chain, prefix, suffix='') {
-    const e = next.enemy = {...next.enemy};
+    const e = {...(next.enemies?.[next.targetIndex] || next.enemy)};
+    setTarget(next,e);
+    if (next.enemies) {
+      const {weaken,exposed}=next.statusEffects;
+      e.statusEffects={...(weaken ? {weaken:true} : {}),...(exposed ? {exposed:true} : {})};
+      if (next.hex && damage>0) {
+        const penalty=Math.min(next.hex,damage);
+        damage-=penalty;
+        prefix+='蚀咒 −'+penalty+'，';
+        next.hex=0;
+      }
+    }
     const blocked = Math.min(e.block,damage);
     const dealt = Math.min(e.hp,damage-blocked);
     e.hp -= dealt;
@@ -694,8 +767,31 @@
     next.feedback = prefix + '造成 ' + dealt + ' 点伤害' +
       (blocked ? '，破盾 ' + blocked : '') + suffix + '。';
     if (!e.hp) {
+      if (next.enemies) {
+        e.statusEffects={};
+        e.rally=0;
+        e.intent={kind:'defeated',damage:0,block:0,counter:'',label:'已击败'};
+        const live=next.enemies.findIndex(foe=>foe.hp>0);
+        if (live!==-1) {
+          // Announced aid never silently retargets. A dead ally costs the
+          // support its action, giving the player a second counterplay.
+          next.enemies=next.enemies.map(foe=>{
+            const m=foe.intent;
+            if (!foe.hp || !(m.ward || m.rally) || m.targetSlot!==e.slot) return foe;
+            return {...foe,intent:{kind:'fizzle',damage:m.damage,block:m.block,counter:'',label:'支援落空'}};
+          });
+          next.stats.groupKills=(next.stats.groupKills||0)+1;
+          focus(next,live);
+          next.feedback+=' 击败'+e.name+'，转向'+next.enemy.name+'。';
+          return next;
+        }
+        next.statusEffects={};
+        next.hex=0;
+        focus(next,0);
+      }
+      // kills remains the number of cleared combats, for legacy milestones.
       next.stats.kills++;
-      next.stats.coins += e.coins || 0;
+      next.stats.coins += next.enemy.coins || 0;
       next.phase = next.stage === next.stages ? 'complete' : 'victory';
       if(next.spire) {
         const current=spireEngine().current(next.spire);
@@ -713,8 +809,11 @@
       }
     } else if (e.boss || (next.spire && e.intent.counter)) {
       if ((e.intent.counter === 'combo' && chain) || (e.intent.counter === 'shield' && !e.block)) {
-        e.intent = {kind:'stagger', damage:4, block:0, counter:'',label:'蓄力被打断 · 攻击 4'};
-        next.feedback += '打断蓄力！';
+        const support=!!(e.intent.ward || e.intent.rally || e.intent.hex);
+        const remaining=support ? 0 : Math.min(4,e.intent.damage);
+        e.intent = {kind:'stagger', damage:remaining, block:0, counter:'',
+          label:support ? '支援已打断' : '蓄力被打断 · 攻击 '+remaining};
+        next.feedback += support ? '打断支援！' : '打断蓄力！';
       }
       if (e.boss && !e.enraged && e.hp*2 <= e.maxHp) {
         e.enraged = true;
@@ -746,7 +845,9 @@
       return {incoming:0,absorbed:0,loss:0,lethal:false,guardUseful:false,tip:''};
     }
     const move = s.enemy.intent, status=s.spire?statusEngine():null;
-    const incoming = status?.attack(move.damage,status.read(s)) ?? move.damage;
+    const attacks=s.enemies?.map(e=>e.hp>0 ? status.attack(e.intent.damage,e.statusEffects) : 0);
+    const incoming = attacks ? attacks.reduce((n,value)=>n+value,0)
+      : status?.attack(move.damage,status.read(s)) ?? move.damage;
     const absorbed = Math.min(incoming,s.player.block);
     const loss = Math.min(s.player.hp,incoming-absorbed);
     const lethal = loss >= s.player.hp;
@@ -759,7 +860,10 @@
     else if (move.kind === 'stagger') hint = '已打断蓄力';
     else if (move.block) hint = '敌方下回合护盾 +'+move.block;
     else if (absorbed) hint = '护盾抵消 '+absorbed;
-    if(incoming<move.damage)hint+=(hint?' · ':'')+'虚弱减少 '+(move.damage-incoming)+' 攻击';
+    const actual=attacks ? attacks[s.targetIndex] : incoming;
+    if(actual<move.damage)hint+=(hint?' · ':'')+'虚弱减少 '+(move.damage-actual)+' 攻击';
+    if (attacks) return {incoming,attacks,absorbed,loss,lethal,guardUseful,
+      tip:'合计攻击 '+incoming+' · '+risk+(hint ? ' · '+hint : '')};
     return {incoming,absorbed,loss,lethal,guardUseful,tip:risk+(hint ? ' · '+hint : '')};
   }
 
@@ -788,7 +892,7 @@
     if (s.phase !== 'turn') return s;
     const move = s.enemy.intent;
     const {loss:lost,incoming} = forecast(s);
-    const feedback = lost ? s.enemy.name+'发动攻击，你损失了 '+lost+' 点生命。' :
+    const feedback = lost ? (s.enemies?'敌方合击':s.enemy.name+'发动攻击')+'，你损失了 '+lost+' 点生命。' :
       incoming ? '护盾挡下全部 '+incoming+' 点伤害。' : move.block ?
        s.enemy.name+'获得 '+move.block+' 点护盾。' : move.damage ? '敌方这回合的攻击被虚弱抵消。' : '这一回合没有受到伤害。';
     const next = {...s,player:{...s.player,hp:s.player.hp-lost,block:0,energy:s.player.maxEnergy},
@@ -807,7 +911,8 @@
       next.statusEffects={};
     }
     next.turn++;
-    next.enemy = {...s.enemy,block:move.block,
+    if (s.enemies) nextFormation(s,next);
+    else next.enemy = {...s.enemy,block:move.block,
       intent:s.tower ? towerIntent(s.enemy,next.turn) : intent(s.stage,next.turn)};
     next._draw = s._draw.slice();
     next._discard = [...s._discard,...s.hand.map(c => c.key)];
@@ -839,6 +944,7 @@
     }
     if(!dest.monsterId) {
       const fx=dest.effect||{};
+      clearGroup(next);
       next.phase='stop';
       next.player.maxHp=Math.min(60,next.player.maxHp+capped(fx.maxHp,5));
       const heal=Math.min(next.player.maxHp-next.player.hp,capped(fx.heal,20));
@@ -887,6 +993,6 @@
     return enterStage(next,[],routeId);
   }
 
-  return Object.freeze({start,play,interrupt,answer,endTurn,advance,advanceSpire,preview,syncLevels,replaceRetired,castUltimate,useItem,equip,
+  return Object.freeze({start,play,interrupt,answer,endTurn,selectTarget,advance,advanceSpire,preview,syncLevels,replaceRetired,castUltimate,useItem,equip,
     elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast,spireHp:(s,m)=>threat(m,s).hp});
 });

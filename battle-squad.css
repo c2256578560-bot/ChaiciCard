@@ -1,0 +1,161 @@
+/* The squad panel shares the portrait workbench, cards and action rail with
+   duels. Only the space inside the scene changes; each slot persists on KO. */
+#battle.ccq .ccq-scene.ccq-formation{
+  --actor-height:clamp(84px,18dvh,136px);
+  --hero-column:24%;
+  display:flex;flex-direction:column;
+  background:#1b1930;color:#f6f2ff;isolation:isolate;
+  font:700 13px/1.25 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#battle.ccq .ccq-formation:has(.ccq-squad[data-count="2"]){--hero-column:29%}
+#battle.ccq .ccq-scene.ccq-formation .ccq-player{
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;
+  position:relative;inset:auto;width:auto;height:auto;
+  padding:6px 9px 4px;background:linear-gradient(112deg,#22243d,#28234b);
+  color:#f5efff;border:0;
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-player .ccq-identity{
+  display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px;
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-player .ccq-name{
+  color:#f7f2ff;font-size:14px;letter-spacing:0;margin-right:0;gap:5px;
+}
+#battle.ccq .ccq-formation .ccq-player .ccq-name::before{width:18px;height:18px;font-size:12px}
+#battle.ccq .ccq-scene.ccq-formation .ccq-player .ccq-value{display:inline-flex;color:#f7f2ff;font-size:13px;gap:3px}
+#battle.ccq .ccq-scene.ccq-formation .ccq-life{height:4px;margin-top:0;background:#d1ccff35}
+#battle.ccq .ccq-targetHint{margin-left:auto;font-size:12px;color:#ffe3a0}
+#battle.ccq .ccq-scene.ccq-formation .ccq-arena{padding:0}
+#battle.ccq .ccq-scene.ccq-formation .ccq-field{height:auto;pointer-events:auto}
+#battle.ccq .ccq-scene.ccq-formation .ccq-field .heroRig{
+  width:var(--hero-column);left:0;bottom:auto;top:calc(var(--actor-height)*.5 + 10px - min(9.5vw,42px));
+  height:min(calc(var(--actor-height) + 15px),95px);
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-field::before{content:none}
+#battle.ccq .ccq-formation .ccq-scenery{pointer-events:none}
+#battle.ccq .ccq-squad{
+  position:relative;z-index:1;margin-left:var(--hero-column);padding:5px 4px 5px 0;
+  display:grid;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#battle.ccq .ccq-squad[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#battle.ccq .ccq-unit{
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  color:#fff;font:inherit;line-height:1.2;text-align:center;min-width:0;min-height:44px;
+  padding:3px;background:linear-gradient(#18132c42 0%,transparent 45%,#131126bc 78%);
+  border:1px solid #dbdaff40;border-radius:11px;box-shadow:none;
+  transform:none;text-shadow:0 1px 3px #161328;opacity:1;filter:none;touch-action:manipulation;
+}
+#battle.ccq .ccq-unit[aria-pressed=true]{
+  background:linear-gradient(#ffd37b38, #ffd37b14 45%,#27152bdd 78%);
+  border-color:#ffdc8c;box-shadow:inset 0 0 0 1px #ffcc70,0 0 10px #ffc57d4d;
+}
+#battle.ccq .ccq-unit:focus-visible,#battle.ccq .ccq-squadInfo:focus-visible{outline:2px solid #a0fff7;outline-offset:1px}
+#battle.ccq .ccq-unit:disabled{cursor:default}
+#battle.ccq .ccq-unit:enabled:active{background-color:#ffe8a426}
+#battle.ccq .ccq-unit[data-dead=true]{opacity:.64}
+#battle.ccq .ccq-unit[data-dead=true] .ccq-foe{filter:grayscale(1) opacity(.3);animation:none}
+#battle.ccq .ccq-unitIntent{
+  display:block;align-self:center;border-radius:5px;
+  padding:2px 3px;background:#201931e6;color:#ffddb3;
+  font-size:12px;white-space:nowrap;line-height:1.15;
+}
+#battle.ccq .ccq-unitIntent:is([data-kind=ward],[data-kind=rally]){color:#affbf7;background:#122943ee}
+#battle.ccq .ccq-unitIntent:is([data-kind=hex],[data-kind=charge]){color:#ffd7ee;background:#522046ee}
+#battle.ccq .ccq-unitIntent:is([data-kind=interrupted],[data-kind=stagger]){color:#a6ffc3}
+#battle.ccq .ccq-unitArt{position:relative;display:block;height:var(--actor-height);min-height:30px}
+#battle.ccq .ccq-scene.ccq-formation .ccq-unitArt .ccq-foe{
+  position:absolute;inset:0;height:100%;width:100%;pointer-events:none;
+  animation:none;filter:drop-shadow(0 3px 3px #120e3c77);
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-unitArt .ccq-damage{
+  top:15%;left:22%;font-size:22px;text-shadow:1px 1px 2px #290b42,-1px -1px 2px #290b42;
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-unit[data-dead=true] .ccq-foe{filter:grayscale(1) opacity(.25)}
+#battle.ccq .ccq-unitName{font-size:12px;letter-spacing:0;line-height:1.25}
+#battle.ccq .ccq-unitNo{color:#dfd6fd;font-weight:700;margin-right:2px}
+#battle.ccq .ccq-unit[aria-pressed=true] .ccq-unitName,
+#battle.ccq .ccq-unit[aria-pressed=true] .ccq-unitNo{color:#ffdf92}
+#battle.ccq .ccq-unitStats{
+  display:flex;align-items:center;gap:4px;justify-content:center;
+  font:750 12px/1.28 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;margin:1px 0 2px;
+}
+#battle.ccq .ccq-unitStats [data-stat=shield]{font-size:12px;color:#bce8ff;line-height:1;gap:1px}
+#battle.ccq .ccq-unitStats .ccq-icon{width:12px;height:12px}
+#battle.ccq .ccq-unitStats .ccq-icon svg{color:#8ad5ff}
+#battle.ccq .ccq-squadInfo{
+  position:absolute;left:3px;bottom:1px;width:calc(var(--hero-column) - 6px);min-height:44px;
+  z-index:2;background:transparent;color:#ded7ff;font:700 12px/1.25 system-ui;
+  padding:0;border-radius:10px;box-shadow:none;text-shadow:0 1px 4px #140c22,0 0 6px #140c22;
+}
+#battle.ccq .ccq-unitStatuses{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px}
+#battle.ccq .ccq-unit .ccq-unitStatuses:not(:empty){margin-top:3px}
+#battle.ccq .ccq-unitStatus,#battle.ccq .ccq-unitTimer{
+  font-size:11px;line-height:1.3;white-space:nowrap;
+}
+#battle.ccq .ccq-unitTimer{color:#ddd8f3;font-weight:500}
+#battle.ccq .ccq-unitStatus{color:#ffbace}
+#battle.ccq .ccq-unitStatus:is([data-status=rally],[data-status=boost],[data-status=regen],[data-status=oathCounter]){color:#9deed9}
+#battle.ccq .ccq-formationIntel{
+  display:flex;align-items:center;justify-content:space-between;gap:3px 6px;
+  padding:0 8px;background:#191827;min-height:30px;
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-formationIntel .ccq-intel{
+  position:static;height:auto;width:auto;display:block;
+  padding:4px 0;margin:0;font:700 12px/1.32 system-ui;color:#ffe4dc;
+}
+#battle.ccq .ccq-scene.ccq-formation .ccq-formationIntel .ccq-intel[data-risk=safe]{color:#a7e9da}
+#battle.ccq .ccq-scene.ccq-formation .ccq-formationIntel .ccq-intel[data-risk=lethal]{color:#ff9da9}
+#battle.ccq .ccq-unitHint{font-size:12px;color:#ffe09a}
+#battle.ccq .ccq-formationIntel .ccq-break{
+  flex:none;background:#ffdb92;color:#2b1c4e;
+  padding:3px 8px;min-height:44px;border-radius:8px;font-size:12px;font-weight:750;
+}
+#battle.ccq .ccq-squadSheet{padding:14px 18px 22px;line-height:1.5}
+#battle.ccq .ccq-squadSheet .ccq-reset{min-height:44px;min-width:44px}
+#battle.ccq .ccq-squadSheet .ccq-turn{position:sticky;top:-14px;background:#fffdf8}
+#battle.ccq .ccq-squadSheet .ccq-sub{font-size:15px;color:#483b89;margin:12px 0 3px}
+#battle.ccq .ccq-squadSheet .ccq-hint{margin:2px 0;color:#514862;font-size:14px}
+#battle.ccq .ccq-unitSheet{border-top:1px solid #e1dae8;margin-top:11px}
+#battle.ccq .ccq-unitSummary{color:#724137;font-size:14px}
+@media(max-width:820px){
+  #battle.ccq .ccq-scene.ccq-formation{--actor-height:clamp(40px,calc(45dvh - 244px),121px)}
+  #battle.ccq .ccq-scene.ccq-formation:has(.ccq-unitStatus,.ccq-break){--actor-height:clamp(40px,calc(45dvh - 257px),101px)}
+  #battle.ccq .ccq-scene.ccq-formation .ccq-field .heroRig{
+    top:calc(50% - 55px);height:80px;
+  }
+}
+@media(max-width:365px),(orientation:landscape) and (max-width:820px) and (max-height:560px){
+  #battle.ccq .ccq-scene.ccq-formation{--hero-column:22%}
+  #battle.ccq .ccq-squad{gap:3px;padding-right:3px}
+  #battle.ccq .ccq-unit{padding:3px 2px}
+  #battle.ccq .ccq-unitIntent{font-size:11px;padding:2px 1px}
+  #battle.ccq .ccq-unitName,#battle.ccq .ccq-unitStats,#battle.ccq .ccq-unitStats [data-stat=shield]{font-size:11px}
+  #battle.ccq .ccq-unitStats{gap:2px;letter-spacing:-.025em}
+  #battle.ccq .ccq-unitStats .ccq-icon{width:10px;height:10px}
+  #battle.ccq .ccq-formationIntel{padding-inline:5px;gap:4px}
+}
+@media (orientation:landscape) and (max-width:820px) and (max-height:560px){
+  #battle.ccq .ccq-scene.ccq-formation{max-height:100%;overflow:auto;--actor-height:42px}
+}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.quiet) #battle.ccq .ccq-scene.ccq-formation .ccq-unit:not([data-dead=true]) .ccq-foe{animation:ccq-bob 4s ease-in-out infinite}
+  body:not(.quiet) #battle.ccq .ccq-scene.ccq-formation .ccq-unit:nth-child(2) .ccq-foe{animation-delay:-1s}
+  body:not(.quiet) #battle.ccq .ccq-scene.ccq-formation .ccq-unit:nth-child(3) .ccq-foe{animation-delay:-2s}
+  body:not(.quiet) #battle.ccq .ccq-scene.ccq-formation .ccq-unit[data-struck] .ccq-foe{animation:ccq-hit .36s ease-out .21s,ccq-bob 4s .58s ease-in-out infinite}
+  body:not(.quiet) #battle.ccq .ccq-scene.ccq-formation [data-action=spell] .ccq-unit[data-struck] .ccq-foe{animation-delay:.84s,1.26s}
+}
+/* Keep the last row of a regular five-card hand in view at 390×670.
+   Long terms and expanded labels still grow naturally in their own scroller. */
+@media(max-width:820px) and (orientation:portrait) and (max-height:700px){
+  #battle[data-combat=turn]:has(.ccq-formation) .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word{
+    padding-block:3px;row-gap:1px;min-height:56px;
+  }
+  #battle[data-combat=turn]:has(.ccq-formation) .ccq-workbench .ccq-hand:not(.ccq-expanded) .ccq-word:not([data-phrase]):not([data-long-term]) .ccq-tile{min-height:32px}
+  #battle[data-combat=turn]:has(.ccq-formation) .ccq-workbench .ccq-hand{row-gap:5px}
+}
+@media(max-width:375px),(orientation:landscape) and (max-width:820px) and (max-height:560px){
+  #battle.ccq .ccq-unitStats[data-wide]{letter-spacing:-.045em;font-size:10px;gap:1px}
+  #battle.ccq .ccq-unitName[data-long]{font-size:11px;letter-spacing:-.04em}
+  #battle.ccq .ccq-scene.ccq-formation .ccq-player .ccq-identity{column-gap:6px}
+  #battle.ccq .ccq-scene.ccq-formation .ccq-targetHint{font-size:11px}
+}

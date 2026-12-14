@@ -4,9 +4,9 @@
 (function (host, factory) {
   'use strict';
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./tower-spire.js'),require('./tower-status.js'));
-  } else host.TowerSignatures = factory(host.TowerSpire,host.TowerStatus);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (spire,status) {
+    module.exports = factory(require('./tower-spire.js'),require('./tower-status.js'),()=>require('./battle-core.js'));
+  } else host.TowerSignatures = factory(host.TowerSpire,host.TowerStatus,()=>host.ChaiciBattleCore);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (spire,status,getCore) {
   'use strict';
   const skills = Object.freeze([
     Object.freeze({id:0,title:'群星标记',description:'下一张答对的词卡伤害 +4。'}),
@@ -21,8 +21,7 @@
         s.signatureUsed || s.signatureBoost ||
         !Number.isFinite(s.player?.hp) || s.player.hp <= 0 ||
         !Number.isFinite(s.enemy?.hp) || s.enemy.hp <= 0) return false;
-    const node = spire?.current(s.spire);
-    if (!node?.monsterId || node.stage !== s.stage || node.monsterId !== s.enemy.id) return false;
+    if (!spire?.validFormation(s)) return false;
     const {energy,maxEnergy,block} = s.player;
     if (heroId === 1) {
       if (!Number.isSafeInteger(energy) || energy < 0 || !Number.isSafeInteger(maxEnergy) ||
@@ -33,6 +32,8 @@
     }
     if (heroId === 2) {
       if (!status || !Number.isSafeInteger(block) || block < 0) return false;
+      // A passive support unit can be selected while its allies attack.
+      if (s.enemies) return getCore()?.forecast(s).incoming > block;
       return status.attack(s.enemy.intent?.damage,status.read(s)) > block;
     }
     return true;
