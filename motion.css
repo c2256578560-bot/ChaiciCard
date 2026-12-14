@@ -71,7 +71,7 @@ header{border:0}
 #cards .card-top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cards .specimen{height:36%}
 #cards .card p:not(.rank){font-size:12px;line-height:1.35}
-#cards .card p[hidden],#cards .card p:nth-of-type(1),#cards .rank{display:none!important}
+#cards .card p[hidden],#cards .card p:nth-of-type(1):not(.receipt-meaning),#cards .rank{display:none!important}
 #cards .practice{margin-top:auto;font-size:12px!important;padding:4px 0!important}
 #cards .card .inspect{bottom:36px}
 #result .actions{margin:19px 0}
