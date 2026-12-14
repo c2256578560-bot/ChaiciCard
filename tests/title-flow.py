@@ -1,5 +1,6 @@
 """Exercise title, local save, pending quiz and restart on disposable browser profiles."""
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright
 
 with local_page(Path(__file__).resolve().parents[1]/'docs') as url, sync_playwright() as pw:
@@ -30,6 +31,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url, sync_playwri
             click(f'[data-job="{i}"]')
             assert js("document.querySelector('.lit').naturalWidth>0 && $('titleScreen').scrollWidth<=innerWidth")
         click('#deploy')
+        skip_prologue(page)
         page.locator('#pack').press('Enter')
         page.wait_for_function("!opening && !$('result').hidden")
         click('#battleFromReader')

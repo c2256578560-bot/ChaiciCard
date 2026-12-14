@@ -5,7 +5,7 @@
   const skipKey = 'chaici-intro-v1';
   let skipped = false, expanded = false;
   try { skipped = localStorage.getItem(skipKey) === 'skip'; } catch {}
-  const active = s => !skipped && s.tutorial === true && s.stage === 1 && !s.ultimateUsed;
+  const active = s => !skipped && s.tutorial === true && s.stage === 1 && !['victory','defeat','complete','stop'].includes(s.phase);
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     n.className = 'ccq-' + cls;
@@ -90,8 +90,8 @@
   function banner(panel, step, text, onSkip) {
     const wrap = el('div','lesson');
     wrap.dataset.step = step;
-    const count = el('b','lessonStep',step + '/3');
-    count.setAttribute('aria-label','入门引导，第 ' + step + ' 步，共 3 步');
+    const count = el('b','lessonStep',step + '/4');
+    count.setAttribute('aria-label','入门引导，第 ' + step + ' 步，共 4 步');
     const tip = el('span','lessonTip',text);
     tip.id = 'ccq-lesson-tip';
     tip.setAttribute('role','status');
@@ -119,22 +119,29 @@
     if (s.ultimateReady) {
       step = 3;
       target = spell;
-      text = s.lastReaction ? s.lastReaction.label+'成功！点「造句奥义」，不耗能量。' : '已答对两次，点「造句奥义」试试。';
+      text = '点「造句奥义」，不耗能量。';
     } else if (!playable.length) {
+      if (s.ultimateUsed) step = 4;
       target = end;
-      text = '点「结束回合」恢复能量、重抽手牌。';
+      text = '点「结束回合」，补能抽牌。';
+    } else if (s.ultimateUsed) {
+      step = 4;
+      const damage = b => s.hand.find(card=>card.key === b.dataset.value)?.damage || 0;
+      const needed = s.enemy.hp + (s.enemy.block || 0);
+      const learn = find('learn');
+      target = learn && damage(learn) >= needed ? learn :
+        playable.reduce((a,b)=>damage(a) >= damage(b) ? a : b);
+      const name = target.querySelector('.ccq-term').textContent;
+      text = '点 '+name+(damage(target) >= needed ? '，答对即可过关。' : '，答对继续进攻。');
     } else if ((s.previous?.key === 'read' && second) || (s.previous?.key === 'books' && first)) {
       target = s.previous.key === 'read' ? second : first;
-      text = '再答对 '+target.querySelector('.ccq-term').textContent+'，火与岩就能触发「熔铸」。';
-    } else if (s.previous && playable.some(b=>b.dataset.reaction)) {
-      target = playable.find(b=>b.dataset.reaction);
-      text = '接着打出 '+target.querySelector('.ccq-term').textContent+'，触发「'+target.querySelector('.ccq-reactionFlag').textContent+'」。';
-    } else if (first && second) {
+      text = '点 '+target.querySelector('.ccq-term').textContent+'，答对触发熔铸。';
+    } else if (first && second && !s.ultimateCharge) {
       target = first;
-      text = '点 read，选对释义出招。';
+      text = '点 read，选出正确释义。';
     } else {
-      target = playable[0];
-      text = s.ultimateCharge ? '再答对一次就能解锁造句奥义。' : '点一张词卡，选对释义才能出招。';
+      target = playable.find(b=>b.dataset.reaction) || playable[0];
+      text = '点 '+target.querySelector('.ccq-term').textContent+(s.ultimateCharge ? '，答对解锁奥义。' : '，选出正确释义。');
     }
     banner(container,step,text);
     // Both the hand and the toolbar can be detached while a turn is built.
@@ -150,57 +157,37 @@
     });
   }
 
-  function clues(container, hints, s) {
+  // Even an open hint cannot give a complete sentence outside the first tutorial.
+  function clues(panel, hints, s) {
     if (!hints.length) return;
-    const wordKeys = new Set(s.entries.map(e=>e.word.toLowerCase()));
+    const words = new Set(s.entries.map(e=>e.word.toLowerCase()));
+    const half = s.stage <= 3;
     const list = el('details','examples');
-    const initial = active(s);
-    // The first encounter teaches a complete sentence; later ones train
-    // retrieval, with a controlled escape hatch for any language or word mix.
-    const names = initial ? '跟读句式' : s.stage <= 3 ? '补全例句' : '关键词提示';
-    list.append(el('summary','pile',names+' · '+hints.length));
-    list.open = initial || (s.stage > 1 && s.stage <= 3);
+    list.append(el('summary','pile',half ? '需要提示？看半句' : '需要提示？看关键词'));
+    const seen = new Set();
     for (const ex of hints) {
+      const keywords = [...new Set(ex.tokens.filter(w=>words.has(w.toLowerCase())))];
+      const count = Math.max(1, Math.floor(ex.tokens.length / 2));
+      const message = half ? ex.tokens.slice(0,count).join(' ')+' ____' :
+        keywords.slice(0,Math.min(count,2)).join(' · ')+'  /  '+ex.tokens.length+' 词';
+      if (seen.has(message)) continue;
+      seen.add(message);
       const row = el('div','example');
-      const owned = ex.tokens.filter(w=>wordKeys.has(w.toLowerCase()));
-      const target = owned.at(-1);
-      let message = ex.sentence;
-      if (!initial && target) {
-        if (s.stage <= 3) {
-          const mask = [...ex.tokens];
-          mask[mask.lastIndexOf(target)] = '____';
-          message = mask.join(' ') + '.';
-        } else {
-          message = [...new Set(owned)].join(' · ') + '  /  ' + ex.tokens.length +' 词';
-        }
-      }
-      const phrase = el('strong','exampleText',message);
-      const meta = el('span','price',initial ? ex.damage+' 伤害' : ex.label);
-      row.append(phrase,meta);
-      if (!initial && target) {
-        const reveal = button('revealHint','看例句',()=>{
-          const opening = reveal.getAttribute('aria-expanded') !== 'true';
-          reveal.setAttribute('aria-expanded',String(opening));
-          reveal.textContent = opening ? '收起' : '看例句';
-          phrase.textContent = opening ? ex.sentence : message;
-          meta.textContent = opening ? ex.damage+' 伤害' : ex.label;
-        });
-        reveal.setAttribute('aria-expanded','false');
-        row.append(reveal);
-      }
+      row.append(el('strong','exampleText',message),el('span','price',ex.label));
       list.append(row);
     }
-    container.append(list);
-    return list;
+    panel.append(list);
   }
+
   function composer(panel,s,bank,cast,verdict) {
     const hints = bank.examples.slice(0,4);
-    const list = clues(panel,hints,s);
-    if (!active(s) || !hints.length) return;
+    if (!active(s) || !hints.length) {
+      clues(panel,hints,s);
+      return;
+    }
     const target = hints.find(ex=>ex.tokens.join(' ').toLowerCase()==='i read books') || hints[0];
     let original;
     const refresh = () => {
-      list?.remove();
       clues(panel,hints,s);
       if (original) verdict.textContent = original;
     };
@@ -209,21 +196,20 @@
     return (tokens,result) => {
       if (!panel.contains(tip)) return;
       original = verdict.textContent;
-      if (result.ok && tokens.length >= target.tokens.length) {
-        tip.textContent = '句子完成！可以施放，或用 and 接第二句增伤。';
-        mark(panel,cast);
-        return;
-      }
       const matches = tokens.length < target.tokens.length && tokens.every((w,i)=>w === target.tokens[i]);
       const next = matches && target.tokens[tokens.length];
       const word = next && [...panel.querySelectorAll('.ccq-token')].find(b=>b.dataset.value===next);
       if (word) {
-        tip.textContent = '按顺序点词：' + target.sentence;
+        tip.textContent = '点 '+next+'，拼出 '+target.sentence;
         if (!result.ok) verdict.textContent = '下一词：' + next;
+        mark(panel,word);
+      } else if (result.ok) {
+        tip.textContent = '点「施放」，打出 '+result.damage+' 伤害。';
+        mark(panel,cast);
       } else {
-        tip.textContent = result.ok ? '已成句，可以施放。' : '可以自由造句，或撤销后按提示拼句。';
+        tip.textContent = '点「撤销」，换一个词试试。';
+        mark(panel,panel.querySelector('[data-battle-action=undo]'));
       }
-      mark(panel,word || (result.ok ? cast : null));
     };
   }
   global.ChaiciTowerIntro = Object.freeze({active,setHero,inspect,guide,composer});

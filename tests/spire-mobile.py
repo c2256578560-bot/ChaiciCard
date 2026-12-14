@@ -7,6 +7,7 @@ with deterministic correct answers for speed, not a claim of human balance.
 import json, os
 from pathlib import Path
 from urllib.parse import urlsplit
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright, tear
 ROOT=Path(os.getenv('SPIRE_ROOT',Path(__file__).resolve().parents[1])).resolve()
 SHOTS=os.getenv('SPIRE_SHOTS')
@@ -101,6 +102,7 @@ def opening(browser,url,w):
     p.tap('[data-job="0"]')
     assert 'Lv.2 解锁' not in p.inner_text('#titleBody')
     p.tap('#deploy')
+    skip_prologue(p)
     assert p.evaluate('Heroes.stats().power')==1
     tear(p,.82)
     p.wait_for_function("!opening && draw.length===5 && !$('reader').hidden")

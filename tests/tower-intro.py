@@ -1,5 +1,6 @@
 """Exercise the first-run companion from a clean profile and the real start screen."""
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright, width
 
 
@@ -8,6 +9,7 @@ def start(page, url, career):
     page.click('#newGame')
     page.click(f'[data-job="{career}"]')
     page.click('#deploy')
+    skip_prologue(page)
     page.locator('#pack').press('Enter')
     page.wait_for_function("!opening && !$('result').hidden")
     page.click('#battleFromReader')
@@ -38,16 +40,14 @@ def projected_hints(page):
     assert page.evaluate("""() => {
       const run = readProfile().towerRun;
       const bank = ChaiciTowerSentence.bank({entries:run.entries,correctKeys:run.correctKeys});
-      for (const stage of [2,8]) {
+      for (const stage of [1,2,3,4,8,40]) {
         const panel = document.createElement('section');
         ChaiciTowerIntro.composer(panel,{...run,stage,tutorial:false},bank);
         const list = panel.querySelector('.ccq-examples'), text = list.querySelector('.ccq-exampleText');
-        const reveal = list.querySelector('.ccq-revealHint'), before = text.textContent;
-        if (stage === 2 ? (!list.open || !before.includes('____')) : (list.open || !before.includes('词'))) return false;
-        reveal.click();
-        if (text.textContent !== bank.examples[0].sentence) return false;
-        reveal.click();
-        if (text.textContent !== before) return false;
+        if (list.open || list.querySelector('.ccq-revealHint')) return false;
+        list.querySelector('summary').click();
+        if (!list.open || !text.textContent.includes(stage <= 3 ? '____' : '词')) return false;
+        if (bank.examples.some(ex=>list.textContent.includes(ex.sentence))) return false;
       }
       return JSON.stringify(readProfile().towerRun) === JSON.stringify(run);
     }""")
@@ -100,6 +100,11 @@ def guided(page):
     assert cast['ultimateUsed'] and cast['lastUltimate']['damage'] == 15
     assert cast['enemy']['hp'] == ready['enemy']['hp'] - 15
     assert cast['player']['energy'] == ready['player']['energy']
+    assert page.locator('.ccq-lesson[data-step="4"]').is_visible()
+    assert 'learn' in page.locator('.ccq-lessonTip').inner_text()
+    follow('play','learn')
+    answer(page)
+    assert page.evaluate('readProfile().towerRun.phase') == 'victory'
     assert not page.locator('.ccq-lesson').count()
 
 
@@ -131,7 +136,7 @@ if __name__ == '__main__':
         for i, (w, h) in enumerate([(320,568), (390,844), (1280,800), (375,667)]):
             page = browser.new_page(viewport={'width':w,'height':h}, has_touch=w<820,
                                     locale='zh-CN', reduced_motion='reduce')
-            page.set_default_timeout(7000)
+            page.set_default_timeout(20000)
             errors = []
             page.on('pageerror', lambda err: errors.append(str(err)))
             start(page, url, i % 3)

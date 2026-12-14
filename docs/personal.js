@@ -80,6 +80,7 @@
 
   function render(){
     const st=Heroes.stats(),j=Heroes.jobs[st.id],r=profile.towerRun;
+    const signature=window.TowerSignatures?.skills.find(skill=>skill.id===st.id);
     const max=st.level>=10,next=st.level+1;
     const list=[...collection].filter(k=>!learned.has(k)).map(k=>byKey.get(k)).filter(Boolean);
     const shortDays=st.id===1&&st.tasks[0][0]<st.level*2;
@@ -107,6 +108,7 @@
       <div class="ph-splash"><div id="phLock"><svg width="12" height="13" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7V5a4 4 0 1 1 8 0v2M7 10v2"/><rect x="1" y="7" width="12" height="8" rx="2"/></svg> 本局职业固定</div>
       <h1 id="phHero">${st.name} <span>Lv.${st.level}</span></h1>
       <b>${j[1]}</b><p>${j[3]} +${st.power}</p>
+      ${signature?`<p>主动 · ${signature.title}</p>`:''}
       <button type="button" id="phTry">技能试演　›</button></div>
     </div>
     <div class="ph-split"><div class="ph-progress ph-panel">
@@ -115,12 +117,16 @@
       <div class="ph-row ph-gain"><small>✦ ${nextPower}</small><button type="button" id="phTrain">${label}</button></div>
     </div>
     <div class="ph-panel" id="phGear"></div>
-    <div class="ph-panel ph-record"><div class="ph-row"><h2>远征手记</h2><button id="phReturn" type="button">${location}　›</button></div>
+    <div class="ph-panel ph-record"><div class="ph-row"><h2>远征记录</h2><button id="phReturn" type="button">${location}　›</button></div>
       <div class="ph-tally">${[['收藏',collection.size],['已学',learned.size],['击败',valid(profile.towerCareer?.kills)],['登顶',valid(profile.towerCareer?.wins)]].map(([name,count])=>`<div><strong>${count}</strong><small>${name}</small></div>`).join('')}</div>
-      <div class="ph-links"><button type="button" id="phForge">强化元素</button><button type="button" id="phAwards">我的成就</button></div>
+      <div class="ph-links"><button type="button" id="phForge">强化元素</button><button type="button" id="phAwards">我的成就</button><button type="button" id="phLore">记忆手札</button></div>
     </div></div>`;
     $('phTry').onclick=()=>$('heroNav').click();
     $('phAwards').onclick=()=>$('awardsNav').click();
+    const notes=$('phLore');
+    notes.disabled=!window.TowerLoreJournal;
+    if(!notes.disabled)notes.textContent='记忆手札 · '+getTowerLore().unlocked.length+' / 5';
+    notes.onclick=()=>window.TowerLoreJournal?.open({unlocks:getTowerLore(),opener:notes});
     $('phReturn').onclick=()=>$('battleNav').click();
     $('phForge').onclick=()=>{$('marketNav').click();market.focusForge()};
     $('phTrain').onclick=()=>{

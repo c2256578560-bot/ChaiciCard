@@ -1,6 +1,7 @@
 """Enemy attack choreography against the local game with disposable saves."""
 import os
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright, width
 
 ROOT = Path(os.environ.get('SPIRE_ROOT', Path(__file__).resolve().parents[1])).resolve()
@@ -12,6 +13,7 @@ def open_first_fight(p,url):
     p.goto(url)
     p.click('#newGame')
     p.click('#deploy')
+    skip_prologue(p)
     p.locator('#pack').press('Enter')
     p.wait_for_function("!opening && !$('result').hidden")
     p.click('#battleFromReader')

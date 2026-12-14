@@ -102,3 +102,7 @@
   .ccq .ccq-hand:not(.ccq-expanded) .ccq-word .ccq-effects {font-size:11px}
   .ccq .ccq-word .ccq-elementTag {font-size:11px}
 }
+.ccq .ccq-lessonSkip {min-width:44px;min-height:44px}
+.ccq .ccq-lessonTip {font-weight:650;line-height:1.5}
+.ccq .ccq-examples summary {min-height:44px;line-height:44px}
+.ccq .ccq-lesson ~ .ccq-tokens .ccq-token[data-lesson] {background:#fff1cb;color:#442708}

@@ -40,7 +40,8 @@
  }
  function settings(){
   page(back+`<h2>设置</h2><button id="audioPref"></button><button id="motionPref"></button>
-    <button id="restart">重新开始游戏</button><p>重开仅重置本次爬塔。词卡、学习记录、金币、道具与成就都会保留。</p>`);
+    <div class="twins"><button id="replayPrologue">重看序章</button><button id="titleLoreJournal">记忆手札</button></div>
+    <button id="restart">重新开始游戏</button><p>重开仅重置本次爬塔。词卡、学习记录、金币、道具、成就和手札都会保留。</p>`);
   function sync(){
    $('audioPref').textContent='游戏音效　'+($('mute').hidden?'设备不支持':$('mute').getAttribute('aria-pressed')==='true'?'关':'开');
    $('audioPref').disabled=$('mute').hidden;
@@ -53,6 +54,11 @@
    try{localStorage.setItem(key,quiet?'1':'0')}catch{}
    sync();
   };
+  const replay=$('replayPrologue'),journal=$('titleLoreJournal');
+  replay.disabled=!window.TowerLorePrologue;
+  journal.disabled=!window.TowerLoreJournal;
+  replay.onclick=()=>{window.TowerLorePrologue?.open({replay:true,onDone:()=>replay.focus(),onSkip:()=>replay.focus()});};
+  journal.onclick=()=>window.TowerLoreJournal?.open({unlocks:getTowerLore(),opener:journal});
   $('restart').onclick=()=>choose(true);sync();
  }
  function load(){
@@ -67,8 +73,10 @@
  function choose(restart=false){
   paint(selected);
   const [name,skill,rule,bonus]=Heroes.jobs[selected],st=Heroes.stats(selected);
+  const signature=window.TowerSignatures?.skills.find(x=>x.id===selected);
   page(back+`<div class="sigil">选择职业　/　0${selected+1}</div><h2>${name} <small>Lv.${st.level}</small></h2>
    <strong>${skill}　·　${bonus} +${st.power}</strong>
+   ${signature?`<div class="title-signature"><b>Lv.1 主动技 · ${signature.title}</b><span>${signature.description.replace(/[。！？]$/,'')}。每场一次，不耗能量。</span></div>`:''}
    <p>${rule}<br>确认后本局锁定职业，重开可重新选择。</p><div class="roster">${Heroes.jobs.map(([n],i)=>`<button data-job="${i}" aria-pressed="${i===selected}"><img src="art/job${i}.webp" alt="">${n}</button>`).join('')}</div>
    <button id="deploy" class="gold">确认出战　→</button>`,'selection');
   panel.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{
@@ -77,28 +85,40 @@
   $('deploy').onclick=()=>{
    const previous=readProfile();
    if(!previous.towerRun&&!Number.isInteger(previous.towerHeroId)&&!restart)return enter(true);
-   page(`<h2>重新开始游戏？</h2><p>将以${name}重新出发。${previous.towerRun?'当前爬塔进度无法恢复。':''}保留收藏、学习记录、金币、道具与成就。每日卡包次数不重置。</p>
+   page(`<h2>重新开始游戏？</h2><p>将以${name}重新出发。${previous.towerRun?'当前爬塔进度无法恢复。':''}保留收藏、学习记录、金币、道具、成就和手札。每日卡包次数不重置。</p>
     <button id="cancelNew">取消</button><button class="gold" id="confirmNew">确认重新开始</button>`);
    $('cancelNew').onclick=()=>choose(restart);
    $('confirmNew').onclick=()=>enter(true);
   };
  }
  function enter(fresh){
+  let prologue=false;
   if(fresh){
    const next=readProfile();
    if((next.towerRevision||0)!==revision){menu();alert('存档已在其他页面更新，请重新读取。');return}
    try{
     // One authoritative write: a tab opened before this point cannot
     // replace this career or restore the previous expedition by accident.
+    prologue=!next.towerRun&&!Number.isInteger(next.towerHeroId)&&!next.towerLorePrologue&&
+      !collection.size&&!learned.size&&!localStorage.getItem(started)&&!localStorage.getItem('chaici-active-hero-v1');
+    if(prologue)next.towerLorePrologue=1;
     if(next.towerRun?.belt)next.towerBelt=next.towerRun.belt.slice(0,2);
+    const lore=getTowerLore(next);
+    if(lore.unlocked.length)next.towerLore=lore;
     next.towerRun=null;next.towerHeroId=selected;next.towerRevision=revision+1;
     localStorage.setItem(clubKey,JSON.stringify(next));
     profile=next;Heroes.load();
    }catch{alert('无法保存，请检查浏览器存储权限和可用空间。');return}
   }
-  if(!fresh){profile=readProfile();Heroes.load()}
-  document.body.classList.remove('atTitle');
-  show(collection.size<5&&!profile.towerRun?'home':'battle');
+  function continuePlay(){
+   profile=readProfile();Heroes.load();
+   document.body.classList.remove('atTitle','titleTrophies');
+   const view=collection.size<5&&!profile.towerRun?'home':'battle';
+   show(view);
+   if(prologue&&view==='home')$('pack')?.focus({preventScroll:true});
+  }
+  if(prologue&&window.TowerLorePrologue?.open({onDone:continuePlay,onSkip:continuePlay}))return;
+  continuePlay();
  }
  document.querySelector('.brand').onclick=e=>{e.preventDefault();menu()};
  menu();

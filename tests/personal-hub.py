@@ -1,5 +1,6 @@
 """Exercise the persistent fourth tab using the real entry point with throwaway saves."""
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch,local_page,sync_playwright,width
 
 with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwright() as pw:
@@ -19,6 +20,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   assert not p.is_visible('.aw-go')
   click('.aw-close');click('.brand')
   click('#newGame');click('[data-job="0"]');click('#deploy')
+  skip_prologue(p)
   click('#personalNav')
   width(p,'empty personal')
   assert '博识者' in p.inner_text('#phHero') and p.is_visible('#phLock')

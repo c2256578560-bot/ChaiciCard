@@ -1,0 +1,104 @@
+/* 记忆手札 · modal is top-layer even over the game's title screen. */
+body:has(#towerLoreJournal[open]) {overflow:hidden}
+#towerLoreJournal {
+  --tlj-gold:#f6daa0;
+  --tlj-font:"Songti SC","STSong","Noto Serif CJK SC",serif;
+  position:fixed;inset:0;margin:auto;padding:0;
+  width:min(93vw,480px);max-width:calc(100vw - 16px);max-height:92vh;max-height:92svh;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  border:1px solid #cdb99299;border-radius:20px;background:#141831;
+  box-shadow:0 22px 96px #05051080,inset 0 0 0 3px #0e1126;
+  color:#fff3cf;font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+#towerLoreJournal::backdrop {background:#050822b5;backdrop-filter:blur(5px)}
+#towerLoreJournal button,.ccq button[data-lore-prompt] {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;min-width:44px;margin:0;padding:5px;
+  border:1px solid transparent;border-radius:10px;
+  color:inherit;background:none;font:600 14px/1.4 system-ui,sans-serif;
+  cursor:pointer;touch-action:manipulation;
+}
+#towerLoreJournal button:focus-visible {outline:2px solid white;outline-offset:2px}
+#towerLoreJournal .tlj-bar {
+  display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;
+  padding:9px 14px 8px 20px;background:#141831;border-bottom:1px solid #e3d7ae26;
+}
+#towerLoreJournal h2,#towerLoreJournal h3 {
+  font:700 21px/1.45 var(--tlj-font);letter-spacing:.08em;color:inherit;margin:0;
+}
+#towerLoreJournal .tlj-count {font-size:13px;color:#c1c7df}
+#towerLoreJournal [data-lore-close] {margin-left:auto;color:var(--tlj-gold)}
+#towerLoreJournal .tlj-tabs {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;
+  padding:15px clamp(13px,4vw,21px) 0;
+}
+#towerLoreJournal .tlj-tabs button {
+  flex-direction:column;gap:4px;font-size:13px;background:#232843;
+  color:#c0c6df;border-color:#ffffff16;padding:8px 0;
+}
+#towerLoreJournal .tlj-tabs [data-locked=false] {color:var(--tlj-gold);background:#30304a}
+#towerLoreJournal .tlj-tabs [aria-pressed=true] {
+  color:var(--tlj-ink);border-color:currentColor;background:#28334d;
+}
+#towerLoreJournal .tlj-tabs [aria-pressed=true]:focus-visible {outline-offset:2px}
+#towerLoreJournal .tlj-icon,[data-lore-prompt] .tlj-icon {
+  display:inline-flex;flex:none;width:20px;height:20px;
+}
+.tlj-icon svg {width:100%;height:100%}
+#towerLoreJournal [data-lore-page] {
+  margin:14px clamp(13px,4vw,21px) 20px;
+  padding:0;min-height:min(265px,43svh);border-radius:12px;
+  border:1px solid #f9e5b333;box-shadow:inset 0 0 0 4px #11172a;
+  background:radial-gradient(ellipse at 50% 0,#4141647d,transparent 70%),#191f39;
+}
+#towerLoreJournal .tlj-sheet {
+  padding:24px clamp(16px,5.1vw,30px) 26px;
+  text-align:center;overflow-wrap:anywhere;
+}
+#towerLoreJournal .tlj-seal {
+  display:grid;place-items:center;position:relative;isolation:isolate;
+  height:64px;color:var(--tlj-ink);margin:0 0 12px;
+  background:linear-gradient(90deg,transparent,#f2d7a770 30%,transparent 35% 65%,#f2d7a770 70%,transparent) center/100% 1px no-repeat;
+}
+#towerLoreJournal .tlj-seal::before,#towerLoreJournal .tlj-seal::after {
+  content:"";position:absolute;z-index:-1;
+}
+#towerLoreJournal .tlj-seal::before {
+  height:52px;width:52px;border:1px solid currentColor;border-radius:50%;
+  box-shadow:inset 0 0 0 4px #1c243c,inset 0 0 0 5px #f7dea543,0 0 28px -11px currentColor;
+}
+#towerLoreJournal .tlj-seal::after {
+  width:46px;height:46px;transform:rotate(45deg);border:1px solid #f7dea566;
+  box-shadow:15px -15px 0 -21px var(--tlj-gold),-15px 15px 0 -21px var(--tlj-gold);
+}
+#towerLoreJournal .tlj-seal .tlj-icon {width:25px;height:25px}
+#towerLoreJournal .tlj-zone {color:var(--tlj-ink);font-size:13px;letter-spacing:.12em}
+#towerLoreJournal h3 {margin:3px 0 12px;font-size:24px}
+#towerLoreJournal p {
+  color:#edf0ff;text-align:left;line-height:1.9;font-size:16px;margin:8px 0 0;
+}
+#towerLoreJournal .tlj-locked {font-size:15px;color:#c3cbe4;text-align:center;text-wrap:balance}
+.ccq button[data-lore-prompt] {
+  min-height:44px;align-self:center;margin:5px 0;padding:8px 14px;
+  background:linear-gradient(110deg,#212944,#393659);color:#ffe7ad;
+  border-color:#85775f;font-size:14px;
+}
+@media(max-width:355px) {
+  #towerLoreJournal .tlj-bar {padding-inline:14px 10px;gap:8px}
+  #towerLoreJournal .tlj-tabs {gap:5px}
+  #towerLoreJournal .tlj-tabs button {font-size:12px}
+  #towerLoreJournal h2 {font-size:19px}
+  #towerLoreJournal .tlj-sheet {padding-block:17px}
+  #towerLoreJournal p {font-size:15px;line-height:1.8}
+}
+@media(max-height:500px) {
+  #towerLoreJournal .tlj-seal {display:none}
+  #towerLoreJournal .tlj-sheet {padding-block:14px}
+  #towerLoreJournal .tlj-bar {padding-block:2px}
+  #towerLoreJournal .tlj-tabs {padding-top:9px}
+  #towerLoreJournal .tlj-tabs button {flex-direction:row;padding:3px 0}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #towerLoreJournal .tlj-sheet {animation:tlj-turn .21s ease-out}
+  @keyframes tlj-turn {from{opacity:.3;transform:translateY(4px)}}
+}

@@ -246,6 +246,10 @@ function readTowerRun() {
   towerRevision=saved.towerRevision||0;
   return saved.towerRun||null;
 }
+function getTowerLore(p=readProfile()) {
+  const journal=window.TowerLoreJournal;
+  return journal?.recover?.(p.towerLore,p.towerRun)||journal?.normalize(p.towerLore)||{unlocked:[]};
+}
 function saveTowerRun(next,{coins=0,item=null}={}) {
   const fresh=readProfile();
   if((fresh.towerRevision||0)!==towerRevision) {
@@ -257,6 +261,11 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     return false;
   }
   const previous=fresh.towerRun;
+  const journal=window.TowerLoreJournal;
+  if(journal){
+    const lore=journal.award(getTowerLore(fresh),previous,next);
+    if(lore.unlocked.length>journal.count(fresh.towerLore))fresh.towerLore=lore;
+  }
   if(previous?.tower&&!previous.spire&&next?.spire&&!fresh.towerLegacyArchive)
     fresh.towerLegacyArchive=previous;
   if(next?.spire&&next.phase!=='stop'&&window.TowerBestiary?.byId(next.enemy?.id)){
@@ -307,10 +316,11 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
   profile=fresh;
   $('wallet').textContent='◉ '+balance();
   if(next?.lastUltimate && !previous?.lastUltimate) tearSound.battle('spell');
+  else if(previous?.stage===next?.stage && next?.signatureUsed && !previous.signatureUsed) tearSound.battle('signature');
   else if(earned) tearSound.battle(next.phase==='complete'?'win':'loot');
   else if(item) tearSound.battle('item');
   else if(previous?.phase==='question'&&next?.lastAnswer) {
-    tearSound.battle(next.lastAnswer.correct?(next.lastReaction?'reaction':next.lastCombo?'combo':'hit'):'miss');
+    tearSound.battle(next.lastAnswer.correct?(next.lastReaction?'reaction':next.lastCombo?'combo':'hit'):'miss',next.lastReaction?.id);
   } else if(previous?.stage===next?.stage && next.turn>previous.turn) tearSound.battle('return');
   return true;
 }
@@ -321,6 +331,7 @@ battleUI = window.ChaiciBattle.mount({
   getItems: () => profile.towerItems || {},
   isNewPlayer: () => !(readProfile().towerCareer?.kills),
   getMonsterLog: () => readProfile().towerBestiary||{},
+  getLore: getTowerLore,
   loadRun: readTowerRun,
   saveRun: saveTowerRun,
   goMarket: () => { $('marketNav').click(); window.ChaiciTowerMarket?.focusForge?.(); },

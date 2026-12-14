@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright, tear
 
 ROOT=Path(os.getenv('SPIRE_ROOT',Path(__file__).resolve().parents[1])).resolve()
@@ -23,6 +24,7 @@ def fresh(browser,url,width,mobile=True):
     activate=page.tap if mobile else page.click
     activate('#newGame')
     activate('#deploy')
+    skip_prologue(page)
     page.evaluate("""() => {
       window.readerTransitions=0;
       const before=show;

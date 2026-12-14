@@ -3,6 +3,7 @@ CHROMIUM_BIN=/path/to/chromium python tests/tower-status-ui.py
 """
 import os
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright
 
 ROOT = Path(os.getenv('SPIRE_ROOT', Path(__file__).resolve().parents[1])).resolve()
@@ -32,6 +33,7 @@ def verify(browser,url,w,h):
     page.reload()
     page.click('#newGame')
     page.click('#deploy')
+    skip_prologue(page)
     if page.locator('#home').is_visible(): page.tap('#battleNav')
     get=lambda:page.evaluate('readProfile().towerRun')
     button=lambda action,value:page.locator(f'[data-battle-action="{action}"][data-value="{value}"]')

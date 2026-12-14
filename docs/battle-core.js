@@ -322,7 +322,7 @@
     const foe = stop ? (towerFoes[stop.monsterId] || bestiary().byId(stop.monsterId))
       : s.tower ? towerFoes[routeId || 'slime'] : foes[s.stage - 1];
     if(s.randomPool)s.spentSlots=[];
-    if(s.spire)s.statusEffects={};
+    if(s.spire){s.statusEffects={};s.floorCorrect=0;s.signatureUsed=false;s.signatureBoost=0;}
     s.phase = 'turn';
     s.turn = 1;
     s.player = {...s.player, block:0, energy:s.player.maxEnergy};
@@ -536,6 +536,8 @@
     }
 
     next.stats.correct++;
+    const signature=s.spire?capped(s.signatureBoost,4):0;
+    if(s.spire){next.floorCorrect=(s.floorCorrect||0)+1;next.signatureBoost=0;}
     if (!s.correctKeys.includes(key)) next.correctKeys = [...s.correctKeys,key];
     if (!s.ultimateUsed) {
       next.ultimateCharge = Math.min(2,s.ultimateCharge+1);
@@ -558,7 +560,7 @@
     const before=status?.read(s);
     const vulnerability=status?.bonus(before)||0;
     if(status)next.statusEffects=status.apply(before,card.path,!!reaction);
-    const damage = card.damage + scholar + (combo?.damage || 0) + (reaction?.damage || 0) + vulnerability;
+    const damage = card.damage + scholar + (combo?.damage || 0) + (reaction?.damage || 0) + vulnerability + signature;
     const shield = card.block + oath + (combo?.block || 0) + (reaction?.block || 0);
     const healed = Math.min(card.heal + mage + (combo?.heal || 0) + (reaction?.heal || 0), s.player.maxHp - s.player.hp);
     next.player = {...s.player, hp:s.player.hp+healed, block:s.player.block+shield};
@@ -570,7 +572,7 @@
       next.hasteUsed = true;
     }
     if (s.boost || next.boost || card.refund) next.hand = next.hand.map(c=>handCard(next,c.key));
-    const prefix = [combo?.label,reaction?.label,vulnerability?'破绽 +'+vulnerability:''].filter(Boolean).map(label=>label+'！').join('') || '答对！';
+    const prefix = [combo?.label,reaction?.label,vulnerability?'破绽 +'+vulnerability:'',signature?'群星标记 +'+signature:''].filter(Boolean).map(label=>label+'！').join('') || '答对！';
     return hit(next,damage,!!combo,(scholar?'群星注疏 · ':oath?'曙光祈愿 · ':mage?'流时刻印 · ':'')+prefix,
       (shield ? '，护盾 +' + shield : '') + (healed ? '，回复 ' + healed : '') +
       (next.boost ? '，下次命中 +' + next.boost : '') + (card.refund ? '，能量 +1' : ''));

@@ -5,6 +5,7 @@ The full saved battle/journey is exercised separately in spire-mobile.py.
 """
 import os
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright
 
 ROOT = Path(os.getenv('SPIRE_ROOT', Path(__file__).resolve().parents[1])).resolve()
@@ -21,6 +22,7 @@ def atlas(browser, url, w, h):
     # Use a disposable page, mounting inside the actual battle section.
     page.click('#newGame')
     page.click('#deploy')
+    skip_prologue(page)
     page.click('#battleNav')
     page.wait_for_selector('#battle:visible')
     page.evaluate("""() => {

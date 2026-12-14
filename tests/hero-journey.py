@@ -1,6 +1,6 @@
 """Check navigation, profile-derived levels, every motion and real combat in isolated saves."""
 from pathlib import Path
-from entry import enter_game
+from entry import enter_game, skip_prologue
 from smoke import local_page,launch,sync_playwright
 with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwright() as pw:
  browser=launch(pw)
@@ -13,6 +13,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   a.click('#newGame')
   a.click('[data-job="2"]')
   a.click('#deploy')
+  skip_prologue(a)
   a.click('#battleNav')
   assert not a.locator('a[href*="watch"],video').count()
   assert a.locator('#dock button').count()==4

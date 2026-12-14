@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 380">
+  <title>空白词典：扉页上留着浅浅的笔痕</title>
+  <defs>
+    <radialGradient id="sky" cy=".54" r=".65">
+      <stop stop-color="#c9ffeb"/><stop offset=".19" stop-color="#89dbd4"/><stop offset=".44" stop-color="#366e90"/><stop offset=".7" stop-color="#2a3463"/><stop offset="1" stop-color="#131737"/>
+    </radialGradient>
+    <linearGradient id="paper" x2="1" y2=".24">
+      <stop stop-color="#eedcab"/><stop offset=".28" stop-color="#fff8db"/><stop offset=".57" stop-color="#fffeed"/><stop offset=".87" stop-color="#f0d9a8"/><stop offset="1" stop-color="#c38f6e"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".13" y2="1">
+      <stop stop-color="#fffad6"/><stop offset=".5" stop-color="#ffd498"/><stop offset="1" stop-color="#b56e58"/>
+    </linearGradient>
+    <g id="page">
+      <path fill="#1c254b" stroke="#ffcc79" stroke-width="4" d="M-146-79Q-74-111 0-59V103Q-73 54-180 98Z"/>
+      <path fill="#6a3a51" stroke="#d49272" stroke-width="1.5" d="M-148-70Q-72-107 0-53V87Q-86 50-172 89Z"/>
+      <path d="M-134-89Q-70-121 0-61V95Q-54 48-165 82Z" fill="url(#edge)" stroke="#ffe698" stroke-width="2"/>
+      <path d="M-164 77Q-64 43-2 90M-163 69Q-64 34-2 86M-158 62Q-60 31-4 83" fill="none" stroke="#964856" stroke-width="1.3"/>
+      <path d="M-131-91Q-61-130 0-67V79Q-75 23-163 56Z" fill="url(#paper)" stroke="#fff5c3" stroke-width="2"/>
+      <path d="M-123-83Q-56-115-8-64V60Q-67 18-150 43Z" fill="none" stroke="#c8a679" stroke-width="1"/>
+      <path d="M-136 31L-142 35L-135 13L-133 25L-119 27Z" fill="#e5c283"/>
+    </g>
+    <path id="star" d="M0-13Q1-1 8 0Q1 1 0 13Q-1 1-8 0Q-1-1 0-13" fill="#fff5b7"/>
+    <path id="leaf" d="M0 0Q11-15 28-12L34 17Q15 12-6 32Z" fill="url(#paper)" stroke="#fff9d9"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H540V380H0Z"/>
+  <g stroke="#a1f2ea" fill="none">
+    <circle cx="270" cy="189" r="157" opacity=".5"/>
+    <circle cx="270" cy="189" r="165" stroke-dasharray="1 6" stroke-width="2"/>
+    <circle cx="270" cy="189" r="138" opacity=".6"/>
+    <path d="M270 23L391 309L116 136L424 136L149 309Z" opacity=".52"/>
+    <ellipse cx="270" cy="194" rx="245" ry="87" transform="rotate(-15 270 194)" opacity=".5"/>
+    <ellipse cx="270" cy="194" rx="245" ry="87" transform="rotate(15 270 194)" opacity=".62"/>
+  </g>
+  <path d="M177 125L108 49L216 133L207 40L260 136L273 7L286 124L397 42L338 125L484 84L357 171L64 199L99 122L48 87Z" fill="#b7ffef" opacity=".19"/>
+  <use href="#star" x="270" y="30"/>
+  <use href="#leaf" transform="translate(68 87) rotate(-14) scale(.8)"/>
+  <use href="#leaf" transform="translate(440 53) rotate(32) scale(.95)"/>
+  <use href="#leaf" transform="translate(127 69) rotate(-29) scale(.52)"/>
+  <use href="#leaf" transform="translate(469 271) rotate(-20) scale(.62)"/>
+  <ellipse cx="270" cy="304" rx="152" ry="26" fill="#101432" opacity=".3"/>
+  <g transform="translate(270 196) rotate(-4)">
+    <path d="M-22 21H22V101Q0 127-22 101Z" fill="#1d254d" stroke="#fab268" stroke-width="3"/>
+    <use href="#page"/>
+    <use href="#page" transform="scale(-1 1)"/>
+    <path d="M-5 78L0 82L6 78L4 100L0 104L-5 99Z" fill="#ffcc7a"/>
+    <path d="M58 61Q73 85 74 126L92 109L111 120Q104 74 91 57Z" fill="#c44c52" stroke="#ffcc87" stroke-width="1.4"/>
+    <path d="M65 62L80 110L91 101L102 108L86 60" fill="none" stroke="#ffb46e"/>
+    <path d="M83 72L92 83L89 96L80 85Z" fill="#ffda8d"/>
+    <g stroke="#bb9766" fill="none" stroke-linecap="round" opacity=".45">
+      <path d="M41-25Q58-52 83-29M63-23L54-12M74-20L82-30M83-21L101-23" stroke-width="1.5"/>
+      <path d="M39-25Q60-55 82-32M66-24L55-12M77-20L81-29M86-21L103-26" stroke="#fff"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#fff5b7" opacity=".87">
+    <path d="M23 228Q61 337 287 254T512 117M21 247Q70 324 246 273" opacity=".68"/>
+    <path d="M119 299Q159 331 265 316M325 301Q392 289 442 234"/>
+  </g>
+  <path d="M19 143L69 170L89 74L165 51L189 38L244 94L301 51L358 19L412 70L481 59L505 140L452 219L495 278L422 310L384 282L320 326L241 340L160 302L112 314L75 266L53 211Z" fill="none" stroke="#d1fff3" stroke-width="2.6" stroke-dasharray="1 16" stroke-linecap="round"/>
+  <use href="#star" x="48" y="148"/><use href="#star" x="181" y="71"/><use href="#star" x="450" y="174"/>
+  <use href="#star" x="205" y="277"/><use href="#star" x="86" y="305"/><use href="#star" x="374" y="271"/>
+</svg>
