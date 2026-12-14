@@ -136,7 +136,7 @@
   function assess(tokens, dict) {
     if (!Array.isArray(tokens) || tokens.length < 2 || tokens.length > limit) return bad('请用 2 到 15 个词组成一句话。');
     const t=Array.from(tokens,(w,i)=>normalize(i===tokens.length-1 && typeof w==='string' ? w.trim().replace(/[.。]$/,'') : w));
-    if (t.some(w=>!w || !(free.has(w) || dict.has(w)))) return bad('只可使用本次携带的词卡和辅助词。');
+    if (t.some(w=>!w || !(free.has(w) || dict.has(w)))) return bad('只可使用本层抽到的词卡和辅助词。');
     // Every possible pack has a playable low-power incantation, even a deck
     // of articles or Japanese nouns. Quotation is explicit and never treated
     // as a free English noun or as a second clause.

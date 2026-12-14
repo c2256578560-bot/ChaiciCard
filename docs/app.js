@@ -302,23 +302,13 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
 }
 battleUI = window.ChaiciBattle.mount({
   root: $('battle'),
-  getFirstKeys: () => draw.length ? draw.map(entry => entry.key) : (profile.lastReceipt || []),
   getLevels: () => profile.towerLevels || {},
   getElementLevels: () => readProfile().towerElementLevels || {},
-  getRecallWeights: () => {
-    const history=readProfile().history, now=Date.now(), recall=window.ChaiciRecallWeights;
-    return Object.fromEntries([...collection].map(key=>[key,recall.weight(key,{history,now})]));
-  },
   getItems: () => profile.towerItems || {},
   loadRun: readTowerRun,
   saveRun: saveTowerRun,
   goMarket: () => { $('marketNav').click(); window.ChaiciTowerMarket?.focusForge?.(); },
-  goElementPack: id => openElementPack(id),
-  getEntries: () => {
-    const fresh = draw.filter(entry => collection.has(entry.key));
-    const keys = new Set(fresh.map(entry => entry.key));
-    return [...fresh, ...words.filter(entry => collection.has(entry.key) && !keys.has(entry.key))];
-  },
+  getEntries: () => words.filter(entry=>collection.has(entry.key)),
   goHome: () => {
     if (opening) return;
     draw = [];
@@ -336,6 +326,6 @@ $('albumNav').addEventListener('click', () => {
   renderAlbum();
   show('album');
 });
-$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 50 包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。元素包只出所选语种和元素，优先补错词；其余按复习间隔加权随机。';
+$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 5 个免费包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。元素包只出所选语种和元素，优先补错词；其余按复习间隔加权随机。';
 refreshCount();
 

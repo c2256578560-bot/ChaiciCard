@@ -57,7 +57,7 @@ def seed_legacy(pg, extra=0):
     verify = pg.evaluate('''() => collection.size===5 && learned.has('read') &&
       profile.history.books.wrong && profile.history.books.misses===2 &&
       profile.skin==='frost' && document.body.dataset.skin==='frost' && profile.owned.includes('frost') &&
-      profile.newGoal===7 && profile.reviewGoal===6 && remaining()===47''')
+      profile.newGoal===7 && profile.reviewGoal===6 && remaining()===2''')
     ok(verify and pg.evaluate('balance()') == 15 + extra, 'legacy skin, inventory, spelling, goals, quota and gold preserved')
 
 
@@ -181,7 +181,7 @@ def fresh(ui):
         b.innerText.includes(c.label) && b.innerText.includes(ChaiciTowerCombos.posLabel(e));
     })''')
     s = state(p)
-    ok(aligned and set(s['elements']) == {c.get('element') or c['kind'] for c in s['hand']} and len(s['elements'])<=3,
+    ok(aligned and set(s['elements']) == {c.get('element') or c['kind'] for c in s['hand']} and len(s['elements'])<=7,
        'starter loadout, word, illustration, part of speech, element and trait agree')
     ui.answer(hand[0], correct=False, reload=True)
     ok(p.evaluate('''k=>{
@@ -228,7 +228,7 @@ def fresh(ui):
             ok('books' in p.locator('.ta-dialog').inner_text(), 'album shows read + books pairing')
             ui.click('.ta-close')
             ui.click('#albumReset')
-    ok(session(p)['remaining'] == 49 and state(p)['stats']['wrong'] == 1,
+    ok(session(p)['remaining'] == 4 and state(p)['stats']['wrong'] == 1,
        "navigation preserves the active battle and free stock")
     ui.click('#marketNav')
     ok(p.locator('#tmShiny').is_disabled(), 'insufficient gold blocks purchase')
@@ -249,7 +249,7 @@ def shop(ui):
     p.locator('#tmQuantity').select_option('10')
     for n in range(10, 51, 10):
         buy(ui, '#tmShiny', f'paidToday()==={n}')
-    ok(p.evaluate("shinyStock()===50 && balance()===765 && remaining()===47"), '50 paid packs, correct balance')
+    ok(p.evaluate("shinyStock()===50 && balance()===765 && remaining()===2"), '50 paid packs, correct balance')
     p.reload()
     ui.click('#marketNav')
     ok(p.locator('#tmShiny').is_disabled() and p.locator('#buyExtra').is_disabled(),
@@ -265,14 +265,14 @@ def shop(ui):
     p.wait_for_function("!$('tmShiny').disabled && !$('buyExtra').disabled && paidToday()===0")
     buy(ui, '#buyExtra', 'paidToday()===1 && extras()===1')
     buy(ui, '#tmShiny', 'paidToday()===2 && shinyStock()===51')
-    ok(p.evaluate("balance()===725 && remaining()===50 && today().shinyBought===1 && today().extraBought===1"),
+    ok(p.evaluate("balance()===725 && remaining()===5 && today().shinyBought===1 && today().extraBought===1"),
        'local midnight resets shared daily cap without discarding stock')
     ui.click('#tmOpen')
     p.wait_for_function("$('pack').dataset.kind==='shiny'")
     ui.snap('shiny')
     ui.open_pack(shiny=True)
     p.reload()
-    ok(p.evaluate('shinyStock()===50 && paidToday()===2 && remaining()===50 && extras()===1'),
+    ok(p.evaluate('shinyStock()===50 && paidToday()===2 && remaining()===5 && extras()===1'),
        'new-day inventory and both quotas persist')
 
 
@@ -357,6 +357,9 @@ def game(ui):
             ui.click('#marketNav')
             buy(ui, '#tmBuy-guard', 'profile.towerItems?.guard===1')
             ui.click('#tmBack')
+            ui.click(action('bag'))
+            ui.click(action('equip','guard'))
+            ui.click('.ccq-loadout .ccq-reset')
             ui.click(action('useItem', 'guard'))
             p.reload()
             post = state(p)
@@ -385,7 +388,7 @@ def game(ui):
     ok(int(p.locator('#awards [data-award=wins]').get_attribute('data-rank'))>0, 'win medal lit after refresh')
     ui.click('#battleNav')
     ok(state(p)['phase'] == 'complete' and p.evaluate('balance()') == s['balance'] == 15 + s['stats']['coins'] - 20
-       and session(p)['remaining'] == 47, 'no duplicate clear reward or lost inventory on reload')
+       and session(p)['remaining'] == 2, 'no duplicate clear reward or lost inventory on reload')
 
 
 def skills(ui):
@@ -400,43 +403,29 @@ def skills(ui):
     expected = p.evaluate('''() => Object.fromEntries([...collection]
                         .map(k=>[k,ChaiciBattleCore.elementOf(byKey.get(k))]))''')
     ok(expected==roles, 'existing fixture words retain their expected elements', expected)
-    ok(state(p) is None and p.locator(action('toggle')).count()==len(set(roles.values()))
-       and p.locator('.ccq-element').count()==7,
-       'multiple loadouts: no run written before choosing elements')
-    ui.click(action('clear'))
-    selected = ['haste','link','strike']
-    for i, kind in enumerate(selected):
-        if ui.touch:
-            ui.click(action('toggle', kind))
-        else:
-            p.locator(action('toggle',kind)).press('Space')
-        assert p.locator(action('toggle',kind)).get_attribute('aria-pressed')=='true'
-        assert p.locator(action('start')).is_disabled() == (i<2)
-    ok(p.locator(action('toggle','boost')).is_disabled() and
-       not p.locator('#battle [data-first], #battle input[type=search], #battle .ccq-deckEntry').count(),
-       'maximum three classes, no exact-word or opening-hand controls')
-    ui.snap('selection')
-    ui.click(action('start'))
-    s = state(p)
-    eligible = {k for k in roles if roles[k] in selected}
-    ok(set(s['elements'])==set(selected) and set(s['keys'])==eligible=={c['key'] for c in s['hand']},
-       'only words in the three chosen elements are eligible')
-    ui.click(action('deck'))
-    ui.click(action('clear'))
-    ui.click(action('toggle','boost'))
-    ui.click(action('cancel'))
-    ok(state(p)==s and p.locator(action('play')).count()==5, 'cancel preserves run and loadout')
+    s=state(p)
+    selected=set(roles.values())
+    eligible=set(roles)
+    ok(set(s['keys'])==eligible and set(s['elements'])==selected and len(s['hand'])==5,
+       'all owned words included across six elements')
+    ui.click(action('bag'))
+    ui.snap('satchel')
+    ui.click('.ccq-loadout .ccq-reset')
+    ok(state(p)==s,'opening inventory cannot reroll')
     ui.click('#marketNav')
     buy(ui, '#tmBuy-potion', 'profile.towerItems?.potion===1')
     buy(ui, '#tmBuy-spark', 'profile.towerItems?.spark===1')
     ui.click('#tmBack')
+    ui.click(action('bag'))
+    ui.click(action('equip','spark'))
+    ui.click(action('equip','potion'))
+    ui.click('.ccq-loadout .ccq-reset')
     ok(p.locator(action('useItem','potion')).is_disabled(), 'potion blocked at full health')
     ui.click(action('useItem','spark'))
     assert state(p)['player']['energy'] == 4
-    after = ui.answer('quickly')
-    ok(after['player']['energy']==4, 'adverb refunded its energy cost')
-    after = ui.answer('and')
-    ok(after['player']['block']>0, 'conjunction gained protection')
+    first=state(p)['hand'][0]
+    after=ui.answer(first['key'])
+    ok(after['player']['energy']==3+first['refund'],'random card applies its energy cost and refund')
     ui.click(action('endTurn'))
     if state(p)['player']['hp'] == state(p)['player']['maxHp']:
         ui.click(action('endTurn'))
@@ -486,7 +475,7 @@ def migration(ui):
       const p=JSON.parse(localStorage.getItem(clubKey));
       return p.towerElementsMigrated && p.towerWordUpgradeRefund===40 && p.towerSpend===10 &&
         p.towerGold===68 && balance()===68 && p.towerItems.guard===1 &&
-        remaining()===12 && paidToday()===34;
+        remaining()===0 && paidToday()===34;
     }'''), 'exact +1 and +2 refunds, no refund of guard purchase or reset of either quota')
     ui.snap('migrated')
     ui.click('#marketNav')
@@ -502,8 +491,9 @@ def migration(ui):
     s=state(p)
     ok(s['last']['correct'] and run['enemy']['hp']-s['enemy']['hp']==13,
        'pending legacy answer keeps its original damage')
-    ui.click(action('deck'))
-    ui.click(action('start'))
+    while state(p)['phase']=='turn':
+        ui.click(action('endTurn'))
+    ui.click(action('replay'))
     p.reload()
     s=state(p)
     ok(set(s['elements'])=={'boost','guard','strike'} and
@@ -530,7 +520,7 @@ def rotation(ui):
     ui.click('[data-tm-element="strike"]')
     buy(ui,'#tmLevel','balance()===0 && profile.towerElementLevels.strike===1')
     ui.click('#tmElementPack')
-    ok(p.locator('#elementPackSelect').input_value()=='strike' and session(p)['remaining']==50,
+    ok(p.locator('#elementPackSelect').input_value()=='strike' and session(p)['remaining']==5,
        'forge shortcut selects a matching pack without opening it')
     ui.snap('targeted')
     if ui.touch:
@@ -540,16 +530,15 @@ def rotation(ui):
     p.wait_for_function("!opening && draw.length===5 && !$('reader').hidden")
     cards=session(p)
     gained=set(cards['draw'])-set(previous)
-    ok(len(gained)>=4 and cards['balance']==2*len(gained) and cards['remaining']==49 and
+    ok(len(gained)>=4 and cards['balance']==2*len(gained) and cards['remaining']==4 and
        p.evaluate("draw.every(e=>e.deck==='cet4' && ChaiciBattleCore.elementOf(e)==='strike')"),
        'all five words match the selected element; only new words earn gold')
     if ui.touch:
         p.locator('#battleFromReader').scroll_into_view_if_needed()
         p.wait_for_timeout(330)
     ui.click('#battleFromReader')
-    ok(p.locator(action('toggle','strike')).get_attribute('aria-pressed')=='true' and
-       set(state(p)['keys'])==set(previous), 'new pack proposes categories without replacing the live floor')
-    ui.click(action('cancel'))
+    ok(not p.locator(action('toggle')).count() and set(state(p)['keys'])==set(previous),
+       'new pack cannot replace a live floor')
     for _ in range(12):
         s=state(p)
         if s['phase']=='victory':
@@ -564,10 +553,10 @@ def rotation(ui):
     ui.click(action('advance',0))
     p.reload()
     s=state(p)
-    ok(s['stage']==2 and s['elements']==start['elements'] and set(s['keys'])==set(previous)|gained
+    ok(s['stage']==2 and set(s['elements'])==set(start['elements']) and set(s['keys'])==set(previous)|gained
        and p.evaluate('''()=>Object.values(readProfile().towerRun._cards)
            .every(({card})=>card.level===((card.element||card.kind)==='strike'?1:0))''') and
-       s['balance']==cards['balance']+10 and session(p)['remaining']==49,
+       s['balance']==cards['balance']+10 and session(p)['remaining']==4,
        'next floor admits newly collected verbs at +1, old nouns stay +0; one clear reward')
 
 

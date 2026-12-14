@@ -1,5 +1,5 @@
 /* 拆词 · 词境远征. Pure, serializable state. The caller supplies collected cards only.
-   start(owned, {tower:true, elements, elementLevels, weights, seed}) equips elements.
+   start(owned, {tower:true, randomPool:true, elementLevels, seed}) samples all owned cards.
    advance(run, reward, route, {entries:owned, elementLevels, weights}) refreshes a floor.
    One state = one run, including the RNG, draw/discard piles and pending question.
    No access to DOM, localStorage, currency or the spelling-review system. */
@@ -247,7 +247,9 @@
   function towerIntent(enemy, turn) {
     const foe = towerFoes[enemy.id];
     const moves = enemy.enraged ? foe.fury : foe.moves;
-    const [damage, block, counter] = moves[(turn-1) % moves.length];
+    const [raw, baseBlock, counter] = moves[(turn-1) % moves.length];
+    const damage = raw ? raw+(enemy.force||0) : 0;
+    const block = baseBlock ? baseBlock+(enemy.armor||0) : 0;
     const prefix = enemy.enraged ? '狂暴 · ' : '';
     let label = damage ? '攻击 ' + damage : '';
     if (block) label += (damage ? ' · ' : '') + '护盾 +' + block;
@@ -256,9 +258,18 @@
       counter:counter || '', label:prefix + label};
   }
 
-  function routeOptions(stage) {
+  // Lock threat per floor. Forecast and actual hit share the same intent.
+  function threat(foe,run) {
+    if(!run?.randomPool)return {hp:foe.hp};
+    const scale=run.threat||0;
+    const base=foe.boss?1.23:foe.elite?1.25:foe.id==='slime'?1.14:1.18;
+    return {hp:Math.round(foe.hp*(base+scale*.135)),
+      force:1+Math.floor(scale*.55)+(foe.boss?3:foe.elite?2:0),
+      armor:1+Math.floor(scale*.65)};
+  }
+  function routeOptions(stage,run) {
     return (tower[stage] || []).map(f => ({
-      id:f.id, name:f.name, description:f.description, hp:f.hp, coins:f.coins,
+      id:f.id, name:f.name, description:f.description, hp:threat(f,run).hp, coins:f.coins,
       elite:!!f.elite, boss:!!f.boss
     }));
   }
@@ -275,6 +286,10 @@
     while (hand.length < 5) {
       if (!s._draw.length) {
         s._draw = shuffle(s, s._discard);
+        if(s.randomPool && hand.length){
+          const used=new Set(hand.map(c=>c.key));
+          s._draw=[...s._draw.filter(k=>used.has(k)),...s._draw.filter(k=>!used.has(k))];
+        }
         s._discard = [];
       }
       const key = s._draw.pop();
@@ -287,11 +302,14 @@
 
   function enterStage(s, preferred = [], routeId) {
     const foe = s.tower ? towerFoes[routeId || 'slime'] : foes[s.stage - 1];
+    if(s.randomPool)s.spentSlots=[];
     s.phase = 'turn';
     s.turn = 1;
     s.player = {...s.player, block:0, energy:s.player.maxEnergy};
     s.enemy = {id:foe.id, name:foe.name, hp:foe.hp, maxHp:foe.hp, block:0};
     if (s.tower) {
+      const stats=threat(foe,s);
+      Object.assign(s.enemy,stats,{maxHp:stats.hp});
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + (foe.rest || 0));
       Object.assign(s.enemy, {coins:foe.coins, elite:!!foe.elite, boss:!!foe.boss,
         enraged:false, tip:foe.tip});
@@ -371,10 +389,11 @@
       if (e && typeof e.key === 'string' && e.key.trim() && typeof e.word === 'string' && e.word.trim() &&
           typeof e.meaning === 'string' && e.meaning.trim() && !valid.has(e.key)) valid.set(e.key, e);
     }
-    const equipped = options.tower && own(options,'elements');
+    const randomPool=options.tower && options.randomPool===true;
+    const equipped = randomPool || (options.tower && own(options,'elements'));
     const legacy=!(equipped && options.reactionRules!==false);
     const element=legacy?baseElementOf:elementOf;
-    const keys = equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
+    const keys = randomPool ? shuffle(rng,[...valid.keys()]).slice(0,15) : equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
     if (keys.length < 5) throw new RangeError('先收集至少 5 张不同的词卡。');
     const pool = Object.fromEntries(keys.map(k => {
       const e = valid.get(k);
@@ -401,10 +420,27 @@
         return {key,word,ipa,deck,meaning,tier};
       }),
       _cards:pool, _meanings:meanings,
-      ...(equipped ? {elements:options.elements.slice()} : {})
+      ...(randomPool ? {randomPool:true,elements:[...new Set(keys.map(k=>element(valid.get(k))))]} :
+        equipped ? {elements:options.elements.slice()} : {})
     };
   }
 
+  const supplyIds=['potion','guard','spark'];
+  function beltFor(ids) {
+    const first=supplyIds.includes(ids?.[0])?ids[0]:null;
+    return [first,supplyIds.includes(ids?.[1])&&ids[1]!==first?ids[1]:null];
+  }
+  function equip(s,slot,id,stock){
+    if(!s?.tower||s.phase!=='turn'||![0,1].includes(slot)||s.spentSlots?.includes(slot))return s;
+    const belt=beltFor(s.belt);
+    if(id!==null && (!supplyIds.includes(id)||!Number.isInteger(stock)||stock<1||belt.includes(id)))return s;
+    belt[slot]=id;
+    return {...s,belt,spentSlots:s.spentSlots||[]};
+  }
+  function difficulty(entries,options){
+    const mean=entries.reduce((n,e)=>n+levelOf(options.elementLevels,elementOf(e)),0)/Math.max(entries.length,1);
+    return Math.min(6,mean+capped(options.heroPower,3)*.45);
+  }
   function start(entries, options = {}) {
     const seed = options.seed ?? Math.floor(Math.random()*4294967296);
     const rng = {_seed:hash(seed)};
@@ -414,6 +450,7 @@
       stage:1, stages:options.tower ? tower.length : foes.length, tower:!!options.tower,
       routeHistory:[], correctKeys:[],
       ...deck,
+      ...(deck.randomPool?{threat:difficulty(entries,options),belt:beltFor(options.belt)}:{}),
       ...(deck.elements&&options.reactionRules!==false?{reactionRules:1}:{}),
       player:{hp:36,maxHp:36,energy:3,maxEnergy:3,block:0},
       stats:{correct:0,wrong:0,kills:0,coins:0,combos:0,ultimates:0,...(deck.elements&&options.reactionRules!==false?{reactions:0}:{})},
@@ -518,7 +555,7 @@
       next.phase = next.stage === next.stages ? 'complete' : 'victory';
       if (next.phase === 'victory') {
         next.rewards = rewards.map(r => ({...r}));
-        if (next.tower) next.routes = routeOptions(next.stage);
+        if (next.tower) next.routes = routeOptions(next.stage,next);
       }
       next.feedback += next.phase === 'complete' ? '三关告捷！词境远征完成。' : '已击败' + e.name + '，选择一枚书签继续。';
     } else if (e.boss) {
@@ -574,6 +611,8 @@
   // The caller owns the inventory. Consume precisely one item iff next !== s.
   function useItem(s, id, stock=1) {
     if (!s.tower || s.phase !== 'turn' || !Number.isInteger(stock) || stock < 1) return s;
+    const slot=s.belt?.indexOf(id)??-1;
+    if((s.randomPool||s.belt) && (slot<0||s.spentSlots?.includes(slot)))return s;
     const player = {...s.player};
     let message;
     if (id === 'potion' && player.hp < player.maxHp) {
@@ -587,7 +626,7 @@
       player.energy++;
       message = '本回合能量 +1';
     } else return s;
-    return {...s,player,feedback:message+'。',lastAnswer:null,lastCombo:null,...(s.reactionRules?{lastReaction:null}:{}),lastUltimate:null};
+    return {...s,...(s.belt?{spentSlots:[...(s.spentSlots||[]),slot]}:{}),player,feedback:message+'。',lastAnswer:null,lastCombo:null,...(s.reactionRules?{lastReaction:null}:{}),lastUltimate:null};
   }
 
   function endTurn(s) {
@@ -625,6 +664,11 @@
       const maxHp = s.player.maxHp + 5;
       next.player = {...s.player,maxHp,hp:Math.min(maxHp,s.player.hp+15)};
     }
+    if((s.randomPool||options.randomPool) && options.entries){
+      const deck=makePool(options.entries,{tower:true,randomPool:true,elementLevels:options.elementLevels},next);
+      return enterStage({...next,...deck,reactionRules:1,belt:beltFor(s.belt),
+        threat:s.threat??difficulty(options.entries,options)},deck.entries.map(e=>e.key),routeId);
+    }
     if (s.elements && options.entries) {
       const elementLevels = options.elementLevels ||
         Object.fromEntries(Object.values(s._cards).map(({card})=>[card.element||card.kind,card.level]));
@@ -634,6 +678,6 @@
     return enterStage(next,[],routeId);
   }
 
-  return Object.freeze({start,play,answer,endTurn,advance,preview,syncLevels,castUltimate,useItem,
+  return Object.freeze({start,play,answer,endTurn,advance,preview,syncLevels,castUltimate,useItem,equip,
     elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast});
 });

@@ -47,7 +47,8 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   assert a.locator('.ccq-field .heroRig[data-path][data-element]').count()==1
   assert a.locator('.ccq-field .spellFX').count()==1
   assert not a.locator('.ccq-top [data-battle-action=deck]').count()
-  assert a.locator('.ccq-play [data-battle-action=deck]').count()==1
+  assert not a.locator('.ccq-play [data-battle-action=deck]').count()
+  assert a.locator('.ccq-satchel button').count()==2
   assert not errors,errors
   print('PASS',w,'3 jobs, 42 previews, growth, persistence, navigation, combat')
   a.close()

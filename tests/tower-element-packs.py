@@ -29,14 +29,15 @@ with local_page(root/'docs') as url, sync_playwright() as p:
     pg.locator('#nextCard').wait_for()
     pg.wait_for_function('!opening')
     st=pg.evaluate('''()=>({keys:draw.map(e=>e.key),review:currentReceipt.reviewPicks.size,free:remaining(),wrong:draw.every(e=>profile.history[e.key].wrong)})''')
-    ok(len(set(st['keys']))==5 and set(st['keys']).issubset(seed) and st['review']==5 and st['free']==49 and st['wrong'],'ordinary element pack prioritizes not-yet-due mistakes, no duplicate or automatic clearance')
+    ok(len(set(st['keys']))==5 and set(st['keys']).issubset(seed) and st['review']==5 and st['free']==4 and st['wrong'],'ordinary element pack prioritizes not-yet-due mistakes, no duplicate or automatic clearance')
     ok('错词优先' in pg.locator('#activeWord .card-top').inner_text(),'receipt labels weak words')
     pg.locator('#nextCard').click()
     pg.locator('#battleFromReader').click()
     pg.locator('#homeNav').click()
     if pg.locator('#home').is_hidden():
-        pg.locator('#battleNav').click()
-        pg.locator('#battle [data-battle-action="pack"]').first.click()
+        for _ in range(4):
+            if pg.locator('#nextCard').is_visible(): pg.locator('#nextCard').click()
+        pg.locator('#again').click()
     pg.locator('#elementPackSelect').select_option('strike')
     pg.locator('#shinyToggle').click()
     pg.locator('#pack').press('Enter')
@@ -44,6 +45,6 @@ with local_page(root/'docs') as url, sync_playwright() as p:
     pg.wait_for_function('!opening')
     s=pg.evaluate('''()=>({keys:draw.map(e=>e.key),review:currentReceipt.reviewPicks.size,free:remaining(),shine:shinyStock(),
       high:draw.some(e=>['SR','SSR'].includes(e.tier.id)),same:draw.every(e=>ChaiciBattleCore.elementOf(e)==='strike'&&e.deck==='cet4')})''')
-    ok(len(set(s['keys']))==5 and s['review']==4 and s['free']==49 and s['shine']==0 and s['high'] and s['same'],'elemental shiny keeps its guarantee while prioritizing all remaining slots')
+    ok(len(set(s['keys']))==5 and s['review']==4 and s['free']==4 and s['shine']==0 and s['high'] and s['same'],'elemental shiny keeps its guarantee while prioritizing all remaining slots')
     ok(not fail,'no runtime exceptions',fail)
     b.close()

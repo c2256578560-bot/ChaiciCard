@@ -76,7 +76,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         pg.goto(url);pg.wait_for_load_state('load');pg.wait_for_timeout(125)
         ok(not errors,'page startup',errors)
         s=session(pg)
-        ok(s['size']==0 and s['used']==0 and s['remaining']==50,'clean browser: 50 packs, 0 cards')
+        ok(s['size']==0 and s['used']==0 and s['remaining']==5,'clean browser: 5 packs, 0 cards')
         ok(s['words']>=1310,'word library loaded',s['words'])
         width(pg,'home');take('home')
         if baseline: print(' Baseline standalone opener present:',bool(s['controls']),flush=True)
@@ -101,7 +101,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         pg.wait_for_function('!opening && draw.length===5 && !document.getElementById("reader").hidden')
         pg.wait_for_timeout(150)
         s=session(pg)
-        ok(s['used']==1 and s['remaining']==49 and s['balance']==10,'consume exactly one, +10 coins',s['used'])
+        ok(s['used']==1 and s['remaining']==4 and s['balance']==10,'consume exactly one, +10 coins',s['used'])
         ok(s['size']==5 and len(set(s['draw']))==5 and set(s['keys'])==set(s['saved'])==set(s['last'])==set(s['draw']),'five drawn words saved exactly')
         width(pg,'reader');take('reader')
         for i in range(5):
@@ -137,7 +137,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         width(pg,'market')
         pg.reload();pg.wait_for_load_state('load')
         news=session(pg)
-        ok(news['size']==5 and news['remaining']==49 and news['used']==1 and set(news['saved'])==set(s['saved']),'refresh retains progress')
+        ok(news['size']==5 and news['remaining']==4 and news['used']==1 and set(news['saved'])==set(s['saved']),'refresh retains progress')
         if not baseline:
             battle(pg,s['keys'],take)
             ok(session(pg)['used']==1,'battle does not consume packs')

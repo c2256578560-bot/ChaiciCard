@@ -66,8 +66,8 @@
     <div class="ta-selects">
       <select id="albumDeck" aria-label="按语种筛选"><option value="">全部语种</option></select>
       <select id="albumPos" aria-label="按词性筛选，含兼类"><option value="">全部词性</option></select>
-      <select id="albumKind" aria-label="按元素筛选"><option value="">全部元素</option></select>
       <select id="albumPath" aria-label="按战斗类型筛选"><option value="">全部类型</option></select>
+      <select id="albumKind" aria-label="按元素筛选"><option value="">全部元素</option></select>
     </div>`;
   heading.after(tools);
   tools.append($('learningFilters'),$('filters'));
@@ -211,12 +211,12 @@
       options.push({other,bonus,reaction,reverse,onFloor,score:reverse?b:f,text:data.searchText+' '+normalize([bonus.label,reaction?.label].filter(Boolean).join(' '))});
     }
     options.sort((a,b)=>b.score-a.score);
-    const intro=el('p','',options.length?'只装备元素，单词自动轮换。同回合按箭头连续答对，可叠加元素反应和词语联招。':'暂时没有搭档，试试同元素的卡包。');
+    const intro=el('p','',options.length?'每层随机发牌。同回合按箭头连续答对，可叠加元素反应和词语联招。':'暂时没有搭档，试试同元素的卡包。');
     const grid=el('div','ta-options');
     dialog.replaceChildren(heading,identity,intro);
     if(run?.phase && !['complete','defeat'].includes(run.phase) && !run.reactionRules)intro.append(' 进行中的旧远征要等下一局才启用元素反应。');
     if (!options.length || collection.size<5) {
-      if (options.length) intro.append(' 集齐 5 张词卡后可搭配元素。');
+      if (options.length) intro.append(' 集齐 5 张词卡后可进塔战斗。');
       dialog.append(makeButton('去拆'+elements.get(source.kind).name+'元素包',()=>{dialog.close();openElementPack(source.kind);},'ta-draft'));
     }
 
@@ -238,10 +238,10 @@
       row.append(art,info);
       if (collection.size>=5) {
         const suggestedElements=[...new Set([source.kind,kind])];
-        const action=makeButton('搭配元素',()=>{
-          dialog.close();show('battle',{suggestedElements});
+        const action=makeButton('前往单词塔',()=>{
+          dialog.close();show('battle');
         },'ta-draft');
-        action.setAttribute('aria-label','搭配元素 · '+suggestedElements.map(id=>elementNames.get(id)).join('、')+' · '+other.word);
+        action.setAttribute('aria-label','前往单词塔 · '+suggestedElements.map(id=>elementNames.get(id)).join('、')+' · '+other.word);
         row.append(action);
       }
       return row;

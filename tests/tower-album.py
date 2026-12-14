@@ -95,14 +95,9 @@ def run(browser,url,w):
     assert 'read → books' in row.inner_text() and '搭配共鸣' in row.inner_text()
     row.locator('.ta-draft').click()
     assert pg.is_visible('#battle')
-    assert '推荐元素' in pg.inner_text('#battle')
-    selected=pg.locator('#battle [data-battle-action=toggle][aria-pressed=true]').evaluate_all('bs=>bs.map(b=>b.dataset.element)')
-    assert set(selected)=={'strike','guard'},selected
-    assert not pg.locator('#battle [data-first]').count()
-    pg.click('#battle [data-battle-action=start]')
+    assert not pg.locator('#battle [data-battle-action=toggle]').count()
     run=pg.evaluate('readProfile().towerRun')
-    assert run['phase']=='turn' and set(run['elements'])==set(selected)
-    assert all(c['element'] in selected for c in run['hand'])
+    assert run['randomPool'] and len(run['entries'])==9 and len(run['hand'])==5
     pg.evaluate('''() => localStorage.setItem(storageKey,JSON.stringify(words.map(w=>w.key)))''')
     pg.reload()
     pg.click('#homeNav')
@@ -128,10 +123,6 @@ def run(browser,url,w):
     assert pg.locator('.ta-row').first.get_attribute('data-partner')==later
     pg.fill('.ta-lookup','learn')
     pg.click('.ta-row[data-partner=learn] .ta-draft')
-    assert '推荐元素' in pg.inner_text('#battle')
-    assert pg.locator('#battle [data-battle-action=toggle][aria-pressed=true]').count()==1
-    assert pg.evaluate('readProfile().towerRun')==run
-    pg.click('#battle [data-battle-action=cancel]')
     assert pg.evaluate('readProfile().towerRun')==run
     pg.click('#homeNav')
     pg.click('#albumNav')

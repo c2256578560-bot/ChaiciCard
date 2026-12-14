@@ -27,7 +27,7 @@
   $('jobBody').innerHTML=`
    <div class="jobTabs">${Heroes.jobs.map(([name],id)=>`<button data-class="${id}" aria-pressed="${id===selected}">${name}<small>Lv.${Heroes.stats(id).level}</small></button>`).join('')}</div>
    <div class="demo"><div class="demoStar">✧</div><span>${j[1]}</span></div>
-   <div class="try"><select aria-label="战斗类型" id="showPath">${options(ChaiciBattleCore.paths,path)}</select><select aria-label="元素" id="showElement">${options(ChaiciBattleCore.elements,element)}</select><button id="tryAction">试招</button></div>
+   <div class="try"><select aria-label="战斗类型" id="showPath">${options(ChaiciBattleCore.paths,path)}</select><select aria-label="元素" id="showElement">${options(ChaiciBattleCore.elements,element)}</select><button id="tryAction">试招</button><button id="demoSpell">奥义</button></div>
    <h3>${st.name}　Lv.${st.level}</h3>
    <p>${j[2]}</p>
    ${st.tasks.map(([n,step,unit])=>`<div class="meter"><progress value="${n}" max="${step*st.level}"></progress><span>${st.level===10?'已满级':n+' / '+step*st.level+ ' '+unit}</span></div>`).join('')}
@@ -37,11 +37,17 @@
   const demo=dialog.querySelector('.demo');Heroes.place(demo,selected);
   dialog.querySelectorAll('[data-class]').forEach(b=>b.onclick=()=>{selected=+b.dataset.class;render()});
   function test(){
+   demo.querySelector('.nova')?.remove();
    path=$('showPath').value;element=$('showElement').value;
    demo.querySelectorAll('.spellFX').forEach(n=>n.remove());
    demo.querySelectorAll('.heroRig, .heroRig *').forEach(n=>n.getAnimations().filter(a=>!a.animationName).forEach(a=>a.cancel()));
    Heroes.perform(demo,{path,element},'hit');
   }
+  $('demoSpell').onclick=()=>{
+   demo.querySelector('.spellFX')?.remove();
+   window.spellShow(demo,'I read books and I learn English.',selected);
+   tearSound.battle('spell');
+  };
   $('showPath').onchange=$('showElement').onchange=$('tryAction').onclick=test;
   $('chooseJob').onclick=()=>{
    if(!on){
