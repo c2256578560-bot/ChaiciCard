@@ -73,27 +73,8 @@ const poses={
  vanguard:['none','rotate(-19deg)','rotate(16deg) translateX(24%)','rotate(-5deg)','none'],
  swift:['none','translate(-13%,-5%)','translate(95%,-32%) rotate(12deg)','translate(139%,3%)','none']
 };
-const seals=[
- // Folded pages, staff spark, and shield crest: identity cues, not bonus mechanics.
- 'M12 9Q8 6 3 7v10q5-1 9 2 4-3 9-2V7q-5-1-9 2v10M6 10l3 1m-3 2 3 1m6-3 3-1m-3 4 3-1',
- 'm5 21 9-11m2-8 1.6 3.4L21 7l-3.4 1.6L16 12l-1.6-3.4L11 7l3.4-1.6L16 2ZM7 5v4m-2-2h4',
- 'M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6l-8-3Zm0 4v8m-3-4h6'
-];
 function place(field,id=active){
  field.insertAdjacentHTML('beforeend','<div class="heroRig">'+model(id)+'</div>');
- if(!field.classList.contains('ccq-field'))return; // The existing rig still drives the skill rehearsal.
- const rig=field.lastElementChild;
- rig.dataset.job=id;
- rig.insertAdjacentHTML('beforeend',`<div class="heroPortrait" hidden aria-hidden="true">
-  <div class="heroPortrait-art"><img alt="" draggable="false" width="1024" height="1536"></div>
-  <span class="heroPortrait-seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"><path d="${seals[id]}"/></svg></span>
-  <span class="heroPortrait-sigil"></span>
- </div>`);
- const art=rig.querySelector('img');
- const ready=()=>{if(art.naturalWidth)rig.classList.add('heroRig-featured')};
- art.addEventListener('load',ready,{once:true});
- art.src=`art/job${id}.webp`;
- if(art.complete)ready();
 }
 function perform(field,card,action){
  if(!field||!action)return;
