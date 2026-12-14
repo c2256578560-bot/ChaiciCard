@@ -44,6 +44,32 @@ function toast(message){
   $('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),2000);
 }
+function starButton(entry){
+  const button=document.createElement('button');
+  button.type='button';button.className='word-star';button.dataset.starKey=entry.key;
+  function paint(b,on){
+    b.textContent=on?'★ 已标星':'☆ 标星';
+    b.setAttribute('aria-pressed',String(on));
+    b.setAttribute('aria-label','标星 · '+entry.word);
+    b.title=on?'取消标星':'标星后提高抽卡复习和战斗权重';
+  }
+  paint(button,!!profile.history[entry.key]?.starred);
+  button.onclick=event=>{
+    event.stopPropagation();
+    const fresh=readProfile(), h=fresh.history[entry.key] ||= {};
+    const on=!h.starred;
+    if(on)h.starred=true;else delete h.starred;
+    try{localStorage.setItem(clubKey,JSON.stringify(fresh));}
+    catch{toast('标星未保存，请检查浏览器存储');return;}
+    profile=fresh;
+    for(const b of document.querySelectorAll('[data-star-key]')){
+      if(b.dataset.starKey===entry.key)paint(b,on);
+    }
+    if(!on && $('albumSort')?.value==='stars' && !$('album').hidden)renderAlbum();
+    toast(on?'已标星 · 抽卡复习和战斗权重提高':'已取消标星');
+  };
+  return button;
+}
 function recordMiss(entry){
   const h=profile.history[entry.key] ||= {};
   if(!quizMissed){h.misses=(h.misses||0)+1;window.ChaiciRecallWeights.record(h,false);}
@@ -137,8 +163,8 @@ function applyPack(){
   document.querySelector('.pack-foot span').textContent=pack.note;
   $('pack').dataset.deck=profile.deck;
   document.querySelector('.intro .kicker').textContent=pack.title+'词汇收藏';
-  document.querySelector('.intro p').textContent=profile.deck==='cet6'?'六级词库共 '+pack.rows.length+' 词，每包 5 张，按单词长度分档。':'撕开一包，翻出 5 个四级单词。考频越高，卡阶越高。';
-  document.querySelectorAll('.tiers span').forEach((span,i)=>span.textContent=pack.labels ? pack.labels[i] : tiers[i].label);
+  document.querySelector('.intro p').textContent='每包 5 词，优先核心难点。标星可提高复习和战斗出现率。';
+  document.querySelectorAll('.tiers span').forEach((span,i)=>span.textContent=tiers[i].label);
   if (typeof window.updateQuota === 'function' && window.ChaiciTowerMarket) window.updateQuota();
 }
 function selectDeck(id){
@@ -189,5 +215,5 @@ window.addEventListener('storage',e=>{
   if(!$('awards').hidden)renderAwards();
   if(!$('album').hidden)renderAlbum();
 });
-$('rules').textContent+=' 六级按字母数分档，SSR ≥12、SR 10–11、R 7–9、N ≤6，卡阶不代表考频。';
+
 applyPack();save();

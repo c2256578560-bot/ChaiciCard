@@ -2,6 +2,10 @@ Source: https://github.com/KyleBing/english-vocabulary
 full_line_tsv/sentence/正序/六级.txt
 Merged duplicate headwords, selected glosses, phrases and examples.
 
+The English study bands in decks.js also use membership in the same repository’s
+1 初中-乱序.txt, 2 高中-乱序.txt, 3 四级-乱序.txt and 5 考研-乱序.txt, with custom overrides.
+These bands are game estimates, not official exam levels.
+
 BSD 3-Clause License
 
 Copyright (c) 2022-2026, KyleBing

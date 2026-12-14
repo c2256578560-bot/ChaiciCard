@@ -74,7 +74,7 @@
   const results = el('div','ta-results');
   results.innerHTML=`<span id="albumResultCount" role="status"></span>
     <select id="albumSort" aria-label="图鉴排序">
-      <option value="">图鉴顺序</option><option value="recent">最近收集</option>
+      <option value="">图鉴顺序</option><option value="stars">★ 只看标星</option><option value="recent">最近收集</option>
       <option value="level">元素强化</option><option value="mistake">错词优先</option>
       <option value="word">字母排序</option><option value="kind">元素归类</option>
       <option value="pos">词性归类</option>
@@ -138,6 +138,7 @@
     syncOptions();
     const query=normalize(search.value).split(/\s+/).filter(Boolean);
     const subset=list.filter(entry=>{
+      if(sort.value==='stars' && !profile.history[entry.key]?.starred)return false;
       if (deck.value && entry.deck!==deck.value) return false;
       const data=meta(entry);
       return (!pos.value || data.tags.includes(pos.value)) && (!kind.value || data.kind===kind.value) && (!path.value || data.role===path.value) &&
@@ -313,7 +314,7 @@
     emptyAction.hidden=!!list.length;
     if (!total) {
       const preview=el('div','ta-sample');
-      preview.append(el('p','', '首包组合示例 · 尚未收集'));
+      preview.append(el('p','', '联招组合示例 · 尚未收集'));
       const pair=el('div','ta-sample-cards');
       for (const key of ['read','learn']) {
         const card=el('div','ta-sample-card');
@@ -353,7 +354,7 @@
       practice.textContent=learned.has(entry.key)?'再练':'复习';
       const pair=makeButton('看联招',()=>partners(entry),'ta-pair-open');
       pair.setAttribute('aria-label','看联招 · '+entry.word);
-      actions.append(practice,pair);
+      actions.append(practice,pair,starButton(entry));
       card.append(actions);
     });
   }

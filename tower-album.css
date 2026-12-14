@@ -247,3 +247,16 @@
 #album .ta-dialog [data-kind=frost]{--ta-role:#225e81;--ta-tint:#e7f6ff}
 #album .ta-pair .ta-reaction{font-weight:800;color:#6b3585;background:#f1e8fa;padding:2px 5px;border-radius:5px;width:fit-content}
 @media(max-width:520px){#album .ta-selects{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Shared control on the large card, collection and question prompt. */
+.card .card-top .word-star,#albumCards .ta-actions .word-star,#battle .ccq-eyebrow .word-star {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  min-height:40px;min-width:76px;margin:0 0 0 auto;padding:5px 9px;border-radius:12px;
+  background:#fffcf3;color:#60421e;border:1px solid #c7ad7e;font:650 13px/1.15 system-ui;
+  letter-spacing:normal;white-space:nowrap;cursor:pointer;
+}
+.card .card-top .word-star[aria-pressed=true],#albumCards .ta-actions .word-star[aria-pressed=true],
+#battle .ccq-eyebrow .word-star[aria-pressed=true]{background:#ffe297;border-color:#b88636;color:#523008}
+#albumCards .ta-actions .word-star{grid-column:1/-1;width:100%;margin:0}
+#battle .ccq-prompt .ccq-eyebrow,.expanded-word.card .card-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+@media(pointer:coarse){.card .card-top .word-star,#albumCards .ta-actions .word-star,#battle .ccq-eyebrow .word-star{min-height:44px}}

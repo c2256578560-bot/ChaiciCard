@@ -316,6 +316,7 @@
       hand.push(handCard(s,key));
     }
     s.hand = hand;
+    if(s.randomPool)s.dealtKeys=hand.map(c=>c.key);
     s.drawCount = s._draw.length;
     s.discardCount = s._discard.length;
   }
@@ -406,6 +407,16 @@
     return keys;
   }
 
+  // Seeded sampling without replacement. The ordering matters for the first
+  // hand as much as pool membership does for large collections.
+  function weightedOrder(rng,keys,weights,previous=new Set()) {
+    if(!weights)return shuffle(rng,keys);
+    return keys.map(key=>{
+      const w=own(weights,key)&&Number.isFinite(weights[key])&&weights[key]>0?weights[key]:1;
+      const cool=previous.has(key)?.05:1;
+      return {key,score:-Math.log1p(-random(rng))/(w*cool)};
+    }).sort((a,b)=>a.score-b.score).map(row=>row.key);
+  }
   function makePool(entries, options, rng) {
     const valid = new Map();
     for (const e of entries || []) {
@@ -416,15 +427,21 @@
     const equipped = randomPool || (options.tower && own(options,'elements'));
     const legacy=!(equipped && options.reactionRules!==false);
     const element=legacy?baseElementOf:elementOf;
-    const lesson=[];
-    if(randomPool && options.tutorial) {
-      for(const word of ['read','books','learn','english']){
-        const entry=[...valid.values()].find(e=>e.word.toLowerCase()===word && (!e.deck||e.deck==='en'||e.deck==='cet4'||e.deck==='cet6'));
-        if(entry)lesson.push(entry.key);
+    function floorKeys(){
+      const ordered=weightedOrder(rng,[...valid.keys()],options.weights);
+      if(!options.weights)return ordered.slice(0,15);
+      const used=new Set(), unique=[], repeats=[];
+      for(const k of ordered){
+        const e=valid.get(k);
+        const id=['cet4','cet6'].includes(e.deck)?'en:'+e.word.toLowerCase():k;
+        if(used.has(id))repeats.push(k);
+        else {unique.push(k);used.add(id);}
+        if(unique.length===15)break;
       }
+      return unique.concat(repeats).slice(0,Math.min(15,Math.max(5,unique.length)));
     }
-    const randomKeys=()=>shuffle(rng,[...valid.keys()].filter(k=>!lesson.includes(k)));
-    const keys = randomPool ? lesson.concat(randomKeys()).slice(0,15) : equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
+    const keys = randomPool ? floorKeys()
+      : equipped ? elementSample(valid,options.elements,options.weights,rng,element) : [...valid.keys()];
     if(randomPool) {
       const seen=new Set(keys.map(k=>gloss(valid.get(k).meaning)));
       // Highly synonymous collections must not become stuck on a later floor.
@@ -742,7 +759,7 @@
     return {...s,...(s.belt?{spentSlots:[...(s.spentSlots||[]),slot]}:{}),player,feedback:message+'。',lastAnswer:null,lastCombo:null,...(s.reactionRules?{lastReaction:null}:{}),lastUltimate:null};
   }
 
-  function endTurn(s) {
+  function endTurn(s,options={}) {
     if (s.phase !== 'turn') return s;
     const move = s.enemy.intent;
     const {loss:lost,incoming} = forecast(s);
@@ -769,6 +786,13 @@
       intent:s.tower ? towerIntent(s.enemy,next.turn) : intent(s.stage,next.turn)};
     next._draw = s._draw.slice();
     next._discard = [...s._discard,...s.hand.map(c => c.key)];
+    if(s.randomPool && options.weights){
+      // Reconsider this floor only, so a small collection can rotate its cards.
+      // _discard contains played cards too. Track the complete previous hand.
+      const last=new Set(s.dealtKeys||[...s.hand.map(c=>c.key),...s._discard]);
+      next._draw=weightedOrder(next,Object.keys(s._cards),options.weights,last).reverse();
+      next._discard=[];
+    }
     drawHand(next);
     return next;
   }
@@ -804,7 +828,7 @@
       return next;
     }
     if(!options.entries)return s;
-    const deck=makePool(options.entries,{tower:true,randomPool:true,elementLevels:options.elementLevels},next);
+    const deck=makePool(options.entries,{tower:true,randomPool:true,weights:options.weights,elementLevels:options.elementLevels},next);
     const result=enterStage({...next,...deck},deck.entries.map(e=>e.key),dest.monsterId);
     if(s.nextShield)result.player={...result.player,block:s.nextShield};
     result.nextShield=0;
@@ -825,7 +849,7 @@
       next.player = {...s.player,maxHp,hp:Math.min(maxHp,s.player.hp+15)};
     }
     if((s.randomPool||options.randomPool) && options.entries){
-      const deck=makePool(options.entries,{tower:true,randomPool:true,elementLevels:options.elementLevels},next);
+      const deck=makePool(options.entries,{tower:true,randomPool:true,weights:options.weights,elementLevels:options.elementLevels},next);
       return enterStage({...next,...deck,reactionRules:1,belt:beltFor(s.belt),
         threat:s.threat??difficulty(options.entries,options)},deck.entries.map(e=>e.key),routeId);
     }

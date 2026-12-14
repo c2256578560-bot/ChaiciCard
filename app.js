@@ -1,17 +1,15 @@
 const tiers = [
-  { id: 'SSR', label: '超高频', end: 100, chance: 12 },
-  { id: 'SR', label: '高频', end: 350, chance: 23 },
-  { id: 'R', label: '常考', end: 750, chance: 35 },
-  { id: 'N', label: '拓展', end: 1250, chance: 30 },
+  {id:'SSR',label:'核心难点'}, {id:'SR',label:'进阶'},
+  {id:'R',label:'常用'}, {id:'N',label:'基础'}
 ];
+const englishTier = word => tiers[studyBands.get(word.toLowerCase()) ?? 2];
 const words = wordData.map(([word, ipa, meaning, frequency, rank]) => ({
-  key:word, deck:'cet4', word, ipa, meaning, frequency, rank, tier: tiers.find(tier => rank <= tier.end),
+  key:word, deck:'cet4', word, ipa, meaning, frequency, rank, tier: englishTier(word),
 }));
 decks.cet6.rows.forEach(([word,ipa,meaning,phrase,example,translation],index) => {
   const n=word.replace(/-/g,'').length;
-  const level=n>=12?0:n>=10?1:n>=7?2:3;
   words.push({key:'cet6/'+word.toLowerCase(),deck:'cet6',word,ipa,meaning,rank:index+1,
-    tier:{...tiers[level],label:decks.cet6.labels[level]},
+    tier:englishTier(word),
     study:[phrase?'常用搭配':'拼写提示',phrase || (n+' 个字母 · 首字母 '+word[0]),example,translation]});
 });
 const $ = id => document.getElementById(id);
@@ -82,7 +80,7 @@ function buildCard(entry, review = true) {
   meaning.textContent = entry.meaning;
   const rank = document.createElement('p');
   rank.className = 'rank';
-  rank.textContent = entry.deck !== 'cet4' ? decks[entry.deck].title+' · '+entry.tier.label : `考频第 ${entry.rank} 位${entry.frequency ? ` · ${entry.frequency}/31 套` : ''}`;
+  rank.textContent = decks[entry.deck].title+' · '+entry.tier.label;
   const art = document.createElement('div');
   art.className = 'specimen';
   art.append(wordArt.create(entry));
@@ -293,6 +291,13 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     if(next.phase!=='stop'&&next.enemy?.elite)add('elite',1);
     if(next.phase==='complete')add('wins',1);
   }
+  if(next?.phase==='turn' && (!previous || next.turn!==previous.turn || next.stage!==previous.stage || previous.phase==='stop')) {
+    const now=Date.now();
+    for(const card of next.hand||[]) if(collection.has(card.key)){
+      const h=fresh.history[card.key] ||= {};
+      h.lastDeal=now;
+    }
+  }
   if(previous?.phase==='question' && next?.lastAnswer) {
     const {key,correct}=next.lastAnswer;
     if(collection.has(key)) {
@@ -332,6 +337,11 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
 }
 battleUI = window.ChaiciBattle.mount({
   root: $('battle'),
+  starButton:entry=>starButton(entry),
+  getWeights: entries => {
+    const {history}=readProfile(),now=Date.now();
+    return Object.fromEntries(entries.map(e=>[e.key,window.ChaiciRecallWeights.priority(e,history,now)]));
+  },
   getLevels: () => profile.towerLevels || {},
   getElementLevels: () => readProfile().towerElementLevels || {},
   getItems: () => profile.towerItems || {},
@@ -360,6 +370,6 @@ $('albumNav').addEventListener('click', () => {
   renderAlbum();
   show('album');
 });
-$('rules').textContent = '用 2021–2025 年 31 套四级真题的跨卷出现排名（按原始词形统计）分档。SSR 为第 1–100 位，SR 为 101–350 位，R 为 351–750 位，N 为 751–1250 位。每日共享 5 个免费包，优先抽当天未见的新词。每包穿插 1–2 个到期词，错词优先。新词不足时用旧词补齐，词库用尽后优先轮换出现次数较少的词。同包不重复。各档基础抽取权重为 12、23、35、30，随可选词调整。元素包只出所选词库和元素，优先补错词；其余按复习间隔加权随机。';
+$('rules').textContent = '四、六级词卡按学习难度和阅读价值分档。SSR 核心难点、SR 进阶、R 常用、N 基础。标星后个人权重至少提高 12 倍，不改变稀有度。抽卡优先新词，也会复习标星和错词。战斗从收藏中加权抽取，刚出现或已掌握的词降权。每包 5 张不重复，每日共享 5 个免费包。';
 refreshCount();
 

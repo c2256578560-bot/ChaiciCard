@@ -3,6 +3,7 @@ let currentReceipt;
 function fullCard(entry,practice=true){
   const card=buildCard(entry,practice);
   card.classList.add('expanded-word');
+  card.querySelector('.card-top').append(starButton(entry));
   const [kind,info,example,translation]=entry.study || notes[entry.key] || notes[entry.word.toLowerCase()];
   const content=document.createElement('div');
   content.className='word-content';
