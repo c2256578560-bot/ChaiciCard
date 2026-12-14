@@ -36,6 +36,46 @@ def swipe(page, strip, delta):
     cdp.detach()
 
 
+def check_portrait_hand(page):
+    measure(page, True, True)
+    info = page.evaluate("""()=>{
+        const hand=document.querySelector('.ccq-hand'), pane=document.querySelector('.ccq-workbench');
+        const bounds=hand.getBoundingClientRect(), clip=pane.getBoundingClientRect();
+        const cards=[...hand.querySelectorAll('.ccq-word')], box=cards.map(c=>c.getBoundingClientRect());
+        const hits=box.filter((b,i)=>b.top>=clip.top-.5 && b.bottom<=clip.bottom+.5 &&
+            cards[i].contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))).length;
+        return {ordered:box.every((r,i)=>i===0 || r.top>=box[i-1].bottom-.5),
+          fit:box.every(r=>r.left>=bounds.left-.5 && r.right<=bounds.right+.5 && r.width>=bounds.width-14),
+          clips:cards.some(c=>c.scrollWidth>c.clientWidth+1) || hand.scrollWidth>hand.clientWidth+1,
+          hits, total:cards.length};
+    }""")
+    assert info['ordered'] and info['fit'] and not info['clips'] and info['hits'] >= 1,info
+    arena=page.locator('.ccq-arena').bounding_box()
+    end=act(page,'endTurn').bounding_box()
+    workbench=page.locator('.ccq-workbench')
+    before=workbench.evaluate('el=>el.scrollTop')
+    rect=workbench.bounding_box()
+    if workbench.evaluate('el=>el.scrollHeight-el.clientHeight') > 24:
+        cdp=page.context.new_cdp_session(page)
+        x=rect['x']+rect['width']*.53
+        y=rect['y']+rect['height']*.81
+        distance=rect['height']*.59
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+        for i in range(1,11):
+            cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x,'y':y-distance*i/10,'id':1}]})
+            page.wait_for_timeout(18)
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        cdp.detach()
+        page.wait_for_function("(before)=>document.querySelector('.ccq-workbench').scrollTop>before+8", arg=before)
+    last=page.locator('.ccq-hand .ccq-word').last
+    last.scroll_into_view_if_needed()
+    assert last.evaluate("el=>{const r=el.getBoundingClientRect(),v=el.closest('.ccq-workbench').getBoundingClientRect();return r.top>=v.top-1 && r.bottom<=v.bottom+1 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}")
+    assert page.locator('.ccq-arena').bounding_box()==arena and act(page,'endTurn').bounding_box()==end
+    assert page.evaluate('scrollY')==0
+    workbench.evaluate('el=>{el.scrollTop=0;}')
+    print('VERTICAL HAND',info,flush=True)
+
+
 def measure(page, turn=False, term=False):
     rects = page.evaluate("""({turn,term})=>{
       const measures = ['.ccq-arena .ccq-field','.ccq-arena .heroRig .avatar','.ccq-arena .ccq-foe'];
@@ -97,7 +137,11 @@ def play(browser,url,w,h):
     act(page,'play','read').wait_for()
     run=lambda:page.evaluate(RUN)
     snap=lambda label: SHOTS and page.screenshot(path=str(Path(SHOTS)/f'{w}-{label}.png'))
-    if phone:
+    if phone and h > w:
+        snapshot=run()
+        check_portrait_hand(page)
+        assert run()==snapshot
+    elif phone:
         before=measure(page,True,True)
         strip=page.locator('.ccq-hand')
         hand=run()['hand'][:]
@@ -129,7 +173,7 @@ def play(browser,url,w,h):
         if phone: measure(page)
         press(act(page,'answer',q['options'].index(question['_cards'][key]['meaning'])))
         assert run()['lastAnswer']['correct']
-        if phone: measure(page,True,w!=667)
+        if phone: measure(page,True)
 
     choose_answer('read')
     assert page.locator('.ccq-arena').get_attribute('data-action')=='hit'
@@ -137,7 +181,7 @@ def play(browser,url,w,h):
     snap('hit')
     press(act(page,'signature'))
     assert run()['signatureUsed']
-    if phone: measure(page,True,w!=667)
+    if phone: measure(page,True)
     choose_answer('books')
     assert run()['ultimateReady']
     press(act(page,'ultimate'))
@@ -150,7 +194,7 @@ def play(browser,url,w,h):
     saved_before_cancel=run()
     press(act(page,'cancel'))
     assert run()==saved_before_cancel
-    if phone: measure(page,True,w!=667)
+    if phone: measure(page,True)
     press(act(page,'ultimate'))
     if phone: sentence_visibility(page)
     for word in ('I','read','books'):
@@ -160,7 +204,7 @@ def play(browser,url,w,h):
     snap('sentence')
     press(act(page,'cast'))
     assert run()['ultimateUsed'] and page.locator('.ccq-arena').get_attribute('data-action')=='spell'
-    if phone: measure(page,True,w!=667)
+    if phone: measure(page,True)
     assert page.locator('.ccq-arena .ccq-field .nova,.ccq-arena .ccq-field .ccq-damage').count()>0
     prev=run()['turn']
     press(act(page,'endTurn'))
@@ -175,7 +219,7 @@ def play(browser,url,w,h):
     assert run()==saved
     if phone:measure(page,True)
     assert not errors,errors
-    print('PASS',w,h,'initial hand, horizontal swipe, answers, signature, ultimate, enemy motion, save',flush=True)
+    print('PASS',w,h,'initial hand, swipe, answers, signature, ultimate, enemy motion, save',flush=True)
     page.close()
 
 

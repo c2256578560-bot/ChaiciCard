@@ -1,24 +1,41 @@
 /* Portrait combat: player's HUD above the scene; enemy stats over its lane. */
 @media(max-width:820px) and (orientation:portrait){
   #battle.ccq[data-combat]:not([data-combat=sentence]){
-    --sprite-height:clamp(87px,17dvh,168px);
+    --sprite-height:clamp(81px,15dvh,140px);
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-scene{
     display:flex;flex-direction:column;isolation:isolate;
     border-radius:13px;
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-player{
-    order:-1;padding:4px 8px 5px;z-index:auto;
-    background:linear-gradient(110deg,#fffbf3,#f3eefc);
+    order:-1;padding:3px 8px 4px;z-index:auto;
+    color:#eeeafa;background:linear-gradient(105deg,#202439,#242244);
+    border-bottom:1px solid #7771ae45;
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-player .ccq-identity{
     display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;
   }
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-player .ccq-name,
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-player .ccq-value{color:#f3ebff}
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-player .ccq-life{height:3px;background:#4a4564}
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-top{
+    border:1px solid #d9d1dd;border-radius:9px;background:#f5f0f6;
+    padding-inline:3px;
+  }
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-top .ccq-tool{
+    box-shadow:none;background:transparent;border-color:transparent;
+    border-radius:6px;padding-block:2px;
+  }
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-top .ccq-tool:focus-visible{
+    outline:2px solid #684fc5;outline-offset:-3px;
+  }
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-intel[data-risk=safe]{color:#b8eedb}
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-intel[data-risk=lethal]{color:#ffb4c4}
   #battle[data-combat]:not([data-combat=sentence]) .ccq-player .ccq-name{
     white-space:nowrap;font-size:13px;letter-spacing:0;
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-player .ccq-name::before{
-    width:21px;height:21px;font-size:12px;
+    width:19px;height:19px;font-size:11px;color:var(--lesson-ink,#6546ab);
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-player .tsBar .tsTip{inset:100% 4px auto;z-index:9}
   #battle[data-combat]:not([data-combat=sentence]) .ccq-player:has(.tsTip:not([hidden])){z-index:5}
@@ -52,11 +69,13 @@
   #battle[data-combat]:not([data-combat=sentence]) .ccq-enemy .tsBadge{
     min-height:44px;min-width:44px;flex:none;font-size:11px;pointer-events:auto;
   }
+  #battle[data-combat]:not([data-combat=sentence]) .ccq-enemy:has(.tsTip:not([hidden])){z-index:4}
   #battle[data-combat]:not([data-combat=sentence]) .ccq-enemy .tsBar .tsTip{
     width:calc(200% - 15px);left:auto;right:5px;
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-intel{
-    margin:0;padding:2px 8px 4px;line-height:1.25;background:#fffaf1;
+    margin:0;padding:2px 8px 4px;line-height:1.25;background:#191827;
+    color:#f0dce0;
   }
   #battle[data-combat]:not([data-combat=sentence]) .ccq-field .heroRig{height:87%;bottom:5%}
   #battle[data-combat]:not([data-combat=sentence]) .ccq-field .ccq-foe{height:82%;bottom:10%}
