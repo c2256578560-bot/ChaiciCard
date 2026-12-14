@@ -137,7 +137,7 @@ class UI:
         assert s["phase"] == "question" and s['question']['key'] == key, s
         if s['elements']:
             card = next(c for c in s['hand'] if c['key'] == key)
-            assert p.locator('.ccq-castInfo').get_attribute('data-element') == card['kind']
+            assert p.locator('.ccq-castInfo').get_attribute('data-element') == (card.get('element') or card['kind'])
             trait = p.locator('.ccq-prompt .ccq-trait').inner_text()
             assert card['trait']['name'] in trait and card['trait']['effect'] in trait, trait
         if reload:
@@ -172,13 +172,13 @@ def fresh(ui):
     ui.snap('starter')
     aligned = p.locator(action('play')).evaluate_all('''buttons => buttons.every(b=>{
       const k=b.dataset.value, e=byKey.get(k), c=ChaiciBattleCore.preview(e);
-      return b.dataset.kind===c.kind && b.dataset.element===c.kind &&
+      return b.dataset.kind===c.kind && b.dataset.element===c.element && b.dataset.path===c.path &&
         b.querySelector('.ccq-trait')?.innerText.includes(c.trait.name) &&
         b.querySelector('.ccq-tile [data-word]')?.dataset.word===k &&
         b.innerText.includes(c.label) && b.innerText.includes(ChaiciTowerCombos.posLabel(e));
     })''')
     s = state(p)
-    ok(aligned and set(s['elements']) == {c['kind'] for c in s['hand']} and len(s['elements'])<=3,
+    ok(aligned and set(s['elements']) == {c.get('element') or c['kind'] for c in s['hand']} and len(s['elements'])<=3,
        'starter loadout, word, illustration, part of speech, element and trait agree')
     ui.answer(hand[0], correct=False, reload=True)
     ok(p.evaluate('''k=>{
@@ -211,7 +211,8 @@ def fresh(ui):
               const k=b.querySelector('.specimen [data-word]')?.dataset.word;
               const e=byKey.get(k), c=ChaiciBattleCore.preview(e);
               const label=b.querySelector('.word-skill');
-              return label?.dataset.kind===c.kind && label.innerText.includes(c.label);
+              const path=ChaiciBattleCore.paths.find(x=>x.id===c.path);
+              return label?.dataset.kind===c.element && path && label.innerText.includes(path.name);
             })''')
             ok(album, 'gallery pairs every starter illustration with its combat skill')
             p.locator('#albumSort').select_option('recent')
@@ -301,7 +302,7 @@ def game(ui):
        'legacy collection enters tower with the three corresponding elements')
     old_damage = next(c['damage'] for c in s['hand'] if c['key'] == 'good')
     ui.click('#marketNav')
-    ok(not p.locator('#tmEquip').count() and p.locator('[data-tm-element]').count()==6,
+    ok(not p.locator('#tmEquip').count() and p.locator('[data-tm-element]').count()==7,
        'forge selects an element, not a word')
     ui.click('[data-tm-element="boost"]')
     buy(ui, '#tmLevel', 'balance()===5 && profile.towerElementLevels?.boost===1')
@@ -395,8 +396,9 @@ def skills(ui):
     p.reload()
     expected = p.evaluate('''() => Object.fromEntries([...collection]
                         .map(k=>[k,ChaiciBattleCore.elementOf(byKey.get(k))]))''')
-    ok(expected==roles, 'six parts of speech map to six skill classes', expected)
-    ok(state(p) is None and p.locator(action('toggle')).count()==6,
+    ok(expected==roles, 'existing fixture words retain their expected elements', expected)
+    ok(state(p) is None and p.locator(action('toggle')).count()==len(set(roles.values()))
+       and p.locator('.ccq-element').count()==7,
        'multiple loadouts: no run written before choosing elements')
     ui.click(action('clear'))
     selected = ['haste','link','strike']
@@ -502,7 +504,7 @@ def migration(ui):
     p.reload()
     s=state(p)
     ok(set(s['elements'])=={'boost','guard','strike'} and
-       all(c['level']==int(c['kind']=='boost') and c.get('trait') for c in s['hand']) and
+       all(c['level']==int((c.get('element') or c['kind'])=='boost') and c.get('trait') for c in s['hand']) and
        p.evaluate("balance()===58 && profile.towerItems.guard===1 && paidToday()===34"),
        'after restart, only category upgrades apply; inventory and spend remain intact')
 
@@ -561,7 +563,7 @@ def rotation(ui):
     s=state(p)
     ok(s['stage']==2 and s['elements']==start['elements'] and set(s['keys'])==set(previous)|gained
        and p.evaluate('''()=>Object.values(readProfile().towerRun._cards)
-           .every(({card})=>card.level===(card.kind==='strike'?1:0))''') and
+           .every(({card})=>card.level===((card.element||card.kind)==='strike'?1:0))''') and
        s['balance']==cards['balance']+10 and session(p)['remaining']==49,
        'next floor admits newly collected verbs at +1, old nouns stay +0; one clear reward')
 

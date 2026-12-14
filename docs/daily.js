@@ -93,7 +93,7 @@ function updateQuota() {
     : (shinySelected?'炫卡包':'普通包')+'已用完，横向拖动封条或按回车键前往商店');
   $('shinyToggle').setAttribute('aria-pressed',String(shinySelected));
   $('shinyToggle').textContent = shinySelected ? '炫包 · 切回普通' : '炫卡包 ('+shinyStock()+')';
-  pack.querySelector('.pack-title').textContent=element?element.name+(shinySelected?'元素炫包':'元素卡包'):shinySelected?'星潮炫卡包':'拆词Card';
+  pack.querySelector('.pack-title').textContent=element?element.name+(shinySelected?'元素炫包':'元素卡包'):shinySelected?'星潮炫卡包':'词界回响';
   if(shinySelected) pack.querySelector('.pack-foot span').textContent='保底一张 SR 或 SSR';
   else if(element) pack.querySelector('.pack-foot span').textContent='同元素错词优先';
   else pack.querySelector('.pack-foot span').textContent=decks[$('deckSelect').value]?.note||'真题词汇收藏包';

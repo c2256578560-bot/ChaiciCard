@@ -80,7 +80,7 @@ test('stable spelling traits count exactly once on a correct answer, never on a 
     const c=core.preview(e), max=core.preview(e,5), t=core.traitOf(e);
     assert.deepEqual(t,c.trait);
     assert.deepEqual(t,max.trait);
-    assert.equal(c.kind,core.elementOf(e));
+    assert.equal(c.element,core.elementOf(e));
     assert.equal(t.damage+t.block+t.heal,1);
     assert.equal(max.damage,c.damage+10);
   }
@@ -88,9 +88,9 @@ test('stable spelling traits count exactly once on a correct answer, never on a 
   const missed=play(fresh,'books',false);
   assert.equal(missed.player.block,0);
   assert.equal(missed.player.hp,fresh.player.hp);
-  assert.equal(play(fresh,'books').player.hp,fresh.player.hp+1);
-  assert.equal(play(fresh,'read').player.block,1);
-  assert.equal(play(fresh,'learn').enemy.hp,fresh.enemy.hp-13);
+  assert.equal(play(fresh,'books').player.hp,Math.min(fresh.player.maxHp,fresh.player.hp+core.preview(pack[1]).heal));
+  assert.equal(play(fresh,'read').player.block,core.preview(pack[0]).block);
+  assert.equal(play(fresh,'learn').enemy.hp,fresh.enemy.hp-core.preview(pack[2]).damage);
 });
 
 test('element upgrades travel to every word, hand and reserve, surviving a pending question and a fresh floor',()=>{
@@ -144,8 +144,9 @@ test('all starter routes clear after reloading every answer; both charge interru
 
 test('risk and guards use present shields only; overkill is capped and pointless items cannot be spent',()=>{
   const s=start(), partial=play(s,'read'), safe=core.useItem(partial,'guard');
-  assert.equal(core.forecast(partial).loss,5);
-  assert.equal(core.forecast(partial).absorbed,1);
+  const shield=core.preview(pack[0]).block;
+  assert.equal(core.forecast(partial).loss,s.enemy.intent.damage-shield);
+  assert.equal(core.forecast(partial).absorbed,shield);
   assert.equal(core.forecast(safe).guardUseful,false);
   assert.equal(core.useItem(safe,'guard'),safe);
   assert.equal(turn(safe).player.hp,36);

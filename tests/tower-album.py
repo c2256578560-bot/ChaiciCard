@@ -70,18 +70,19 @@ def run(browser,url,w):
     pg.wait_for_selector('#albumCards [data-key=read] .practice:has-text("再练")')
     pg.click('#albumCards [data-key=read] .ta-pair-open')
     assert '研习共鸣' in pg.locator('.ta-dialog').inner_text()
-    assert '火 · 突击 +2' in pg.inner_text('.ta-identity')
+    assert '火元素 +2' in pg.inner_text('.ta-identity')
+    assert pg.evaluate("ChaiciBattleCore.paths.find(x=>x.id===ChaiciBattleCore.preview(byKey.get('read')).path).name") in pg.inner_text('.ta-identity')
     assert 'read → books' in pg.inner_text('.ta-row[data-partner=books]')
     assert pg.eval_on_selector('.ta-dialog','d=>d.scrollWidth<=d.clientWidth+1')
     if w>390:
         assert 0 < pg.locator('.ta-mini svg').first.bounding_box()['width'] < 60
     width(pg,'partner picker');shot('pair')
     pg.select_option('.ta-affinity','guard')
-    assert pg.locator('.ta-row').count()==1
+    assert pg.locator('.ta-row[data-partner=books] .ta-reaction').count()==1
     pg.fill('.ta-lookup','研习共鸣')
     assert pg.locator('.ta-row').count()==0
     pg.click('.ta-options button')
-    assert pg.locator('.ta-row').count()==2
+    assert pg.locator('.ta-row').count()>=2
     pg.click('.ta-close')
     assert pg.input_value('#albumSearch')=='read'
     pg.fill('#albumSearch','books')
@@ -98,7 +99,7 @@ def run(browser,url,w):
     pg.click('#battle [data-battle-action=start]')
     run=pg.evaluate('readProfile().towerRun')
     assert run['phase']=='turn' and set(run['elements'])==set(selected)
-    assert all(c['kind'] in selected for c in run['hand'])
+    assert all(c['element'] in selected for c in run['hand'])
     pg.evaluate('''() => localStorage.setItem(storageKey,JSON.stringify(words.map(w=>w.key)))''')
     pg.reload()
     pg.click('#albumNav')

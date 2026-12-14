@@ -59,7 +59,7 @@
   tools.innerHTML=`<div class="ta-searchbar">
     <label class="ta-search">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
-      <input id="albumSearch" type="search" aria-label="搜索单词、释义、读音、主题、元素或特性" placeholder="搜单词、释义、元素或特性" autocomplete="off" spellcheck="false">
+      <input id="albumSearch" type="search" aria-label="搜索单词、释义、读音、主题、元素、战斗类型或特性" placeholder="搜单词、元素、战斗类型或特性" autocomplete="off" spellcheck="false">
     </label>
     <button type="button" id="albumReset">重置</button>
     </div>
@@ -67,6 +67,7 @@
       <select id="albumDeck" aria-label="按语种筛选"><option value="">全部语种</option></select>
       <select id="albumPos" aria-label="按词性筛选，含兼类"><option value="">全部词性</option></select>
       <select id="albumKind" aria-label="按元素筛选"><option value="">全部元素</option></select>
+      <select id="albumPath" aria-label="按战斗类型筛选"><option value="">全部类型</option></select>
     </div>`;
   heading.after(tools);
   tools.append($('learningFilters'),$('filters'));
@@ -83,16 +84,17 @@
   const emptyAction = el('div','ta-empty');
   $('empty').after(emptyAction);
 
-  const [search,deck,pos,kind,sort] = ['albumSearch','albumDeck','albumPos','albumKind','albumSort'].map($);
-  const selectors = [deck,pos,kind,sort];
+  const [search,deck,pos,kind,path,sort] = ['albumSearch','albumDeck','albumPos','albumKind','albumPath','albumSort'].map($);
+  const selectors = [deck,pos,kind,path,sort];
   for (const [id,data] of Object.entries(decks)) deck.add(new Option(data.title,id));
   const tagNames = new Map();
   const elements = new Map(core.elements.map(item=>[item.id,item]));
   const elementNames = new Map(core.elements.map(item=>[item.id,item.name+'系']));
+  const pathNames = new Map((core.paths||[]).map(item=>[item.id,item.name]));
   const level = id=>Math.min(5,Math.max(0,Math.floor(Number(profile.towerElementLevels?.[id])||0)));
   function elementLabel(id) {
-    const {name,label}=elements.get(id);
-    return name+' · '+label+(level(id)?' +'+level(id):'');
+    const {name}=elements.get(id);
+    return name+'元素'+(level(id)?' +'+level(id):'');
   }
   const normalize = text => String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const metadata = new Map();
@@ -102,17 +104,18 @@
     if (metadata.has(entry.key)) return metadata.get(entry.key);
     const tags = combos.tags(entry);
     const kind = core.elementOf(entry);
-    const trait = core.traitOf(entry);
+    const trait = core.traitOf(entry), preview=core.preview(entry);
+    const role=preview.path||'';
     const names = tags.map(tag => combos.posLabel({pos:tag}));
     const searchText = [entry.word,entry.ipa,entry.meaning,entry.tier.id,decks[entry.deck].title,
-      elements.get(kind).label,elementNames.get(kind),elements.get(kind).name+'元素',trait.name,trait.effect,
+      elements.get(kind).label,elementNames.get(kind),elements.get(kind).name+'元素',pathNames.get(role),trait.name,trait.effect,
       ...names,...combos.topics(entry)].map(normalize).join(' ');
-    const result = {tags,kind,trait,searchText};
+    const result = {tags,kind,trait,role,preview,searchText};
     metadata.set(entry.key,result);
     return result;
   }
   function syncOptions() {
-    const posCounts = new Map(), kindCounts = new Map();
+    const posCounts = new Map(), kindCounts = new Map(), pathCounts = new Map();
     for (const key of collection) {
       const entry=byKey.get(key);
       if (!entry) continue;
@@ -122,8 +125,9 @@
         posCounts.set(tag,(posCounts.get(tag)||0)+1);
       }
       kindCounts.set(data.kind,(kindCounts.get(data.kind)||0)+1);
+      pathCounts.set(data.role,(pathCounts.get(data.role)||0)+1);
     }
-    for (const [control,names,counts] of [[pos,tagNames,posCounts],[kind,elementNames,kindCounts]]) {
+    for (const [control,names,counts] of [[pos,tagNames,posCounts],[kind,elementNames,kindCounts],[path,pathNames,pathCounts]]) {
       const chosen=control.value;
       control.options.length=1;
       for (const [code,label] of names) if (counts.has(code)) control.add(new Option(label+' · '+counts.get(code),code));
@@ -136,7 +140,7 @@
     const subset=list.filter(entry=>{
       if (deck.value && entry.deck!==deck.value) return false;
       const data=meta(entry);
-      return (!pos.value || data.tags.includes(pos.value)) && (!kind.value || data.kind===kind.value) &&
+      return (!pos.value || data.tags.includes(pos.value)) && (!kind.value || data.kind===kind.value) && (!path.value || data.role===path.value) &&
         query.every(term=>data.searchText.includes(term));
     });
     const wrong = entry=>Number(!!profile.history?.[entry.key]?.wrong);
@@ -183,7 +187,7 @@
     const source=meta(entry);
     const identity=el('div','ta-identity');
     identity.dataset.kind=source.kind;
-    identity.append(el('strong','',elementLabel(source.kind)),el('span','',source.trait.name+' · '+source.trait.effect));
+    identity.append(el('strong','',[elementLabel(source.kind),pathNames.get(source.role)].filter(Boolean).join(' · ')),el('span','',source.trait.name+' · '+source.trait.effect));
     const options=[], counts=new Map();
     const run=profile.towerRun;
     const floor=new Set(run?.elements && ['turn','question'].includes(run.phase) && Array.isArray(run.entries)
@@ -195,37 +199,42 @@
       if (key===entry.key) continue;
       const other=byKey.get(key);
       if (!other) continue;
-      const forward=combos.evaluate(entry,other), backward=combos.evaluate(other,entry);
-      if (!forward.label && !backward.label) continue;
-      const reverse=score(backward)>score(forward) ||
-        (score(backward)===score(forward) && backward.resonance==='搭配共鸣');
-      const bonus=reverse?backward:forward;
       const data=meta(other);
+      const forward=combos.evaluate(entry,other), backward=combos.evaluate(other,entry);
+      const rForward=core.reactionFor?.(source.preview,data.preview), rBackward=core.reactionFor?.(data.preview,source.preview);
+      if (!forward.label && !backward.label && !rForward && !rBackward) continue;
+      const f=score(forward)+(rForward?score(rForward)+7:0), b=score(backward)+(rBackward?score(rBackward)+7:0);
+      const reverse=b>f || (b===f && backward.resonance==='搭配共鸣' && forward.resonance!=='搭配共鸣');
+      const bonus=reverse?backward:forward, reaction=reverse?rBackward:rForward;
       counts.set(data.kind,(counts.get(data.kind)||0)+1);
       const onFloor=floor.has(entry.key) && floor.has(key);
-      options.push({other,bonus,reverse,onFloor,score:score(bonus),text:data.searchText+' '+normalize(bonus.label)});
+      options.push({other,bonus,reaction,reverse,onFloor,score:reverse?b:f,text:data.searchText+' '+normalize([bonus.label,reaction?.label].filter(Boolean).join(' '))});
     }
     options.sort((a,b)=>b.score-a.score);
-    const intro=el('p','',options.length?'只装备元素，单词自动轮换。同回合按箭头连续答对，触发额外效果。':'暂时没有搭档，试试同元素的卡包。');
+    const intro=el('p','',options.length?'只装备元素，单词自动轮换。同回合按箭头连续答对，可叠加元素反应和词语联招。':'暂时没有搭档，试试同元素的卡包。');
     const grid=el('div','ta-options');
     dialog.replaceChildren(heading,identity,intro);
+    if(run?.phase && !['complete','defeat'].includes(run.phase) && !run.reactionRules)intro.append(' 进行中的旧远征要等下一局才启用元素反应。');
     if (!options.length || collection.size<5) {
       if (options.length) intro.append(' 集齐 5 张词卡后可搭配元素。');
       dialog.append(makeButton('去拆'+elements.get(source.kind).name+'元素包',()=>{dialog.close();openElementPack(source.kind);},'ta-draft'));
     }
 
-    function rowFor({other,bonus,reverse}) {
+    function rowFor({other,bonus,reaction,reverse}) {
       const row=el('article','ta-row');
       row.dataset.partner=other.key;
-      const {kind,trait}=meta(other);
+      const {kind,trait,role}=meta(other);
       row.dataset.kind=kind;
       const art=el('div','ta-mini');
       art.append(wordArt.create(other));
       const info=el('div','ta-pair');
       const sequence=reverse?[other,entry]:[entry,other];
-      info.append(el('strong','',sequence.map(e=>e.word).join(' → ')),el('span','',bonus.label));
-      const effects=[bonus.damage && '伤害 +'+bonus.damage,bonus.block && '护盾 +'+bonus.block,bonus.heal && '回复 +'+bonus.heal].filter(Boolean);
-      info.append(el('b','',effects.join(' · ')),el('small','',elementLabel(kind)+' · '+trait.name));
+      info.append(el('strong','',sequence.map(e=>e.word).join(' → ')));
+      if(reaction)info.append(el('span','ta-reaction',reaction.label+' · 元素反应'));
+      if(bonus.label)info.append(el('span','',bonus.label));
+      const effects=[['damage','伤害'],['block','护盾'],['heal','回复']]
+        .map(([key,label])=>{const value=(bonus[key]||0)+(reaction?.[key]||0);return value?label+' +'+value:'';}).filter(Boolean);
+      info.append(el('b','',effects.join(' · ')),el('small','',[elementLabel(kind),pathNames.get(role),trait.name].filter(Boolean).join(' · ')));
       row.append(art,info);
       if (collection.size>=5) {
         const suggestedElements=[...new Set([source.kind,kind])];
@@ -242,11 +251,12 @@
       const tools=el('div','ta-find');
       const input=el('input','ta-lookup');
       input.type='search';input.autocomplete='off';input.spellcheck=false;
-      input.placeholder='搜词、特性或共鸣';
+      input.placeholder='搜词、反应或共鸣';
       input.setAttribute('aria-label','搜索已收集的搭档、特性或联招');
       const picker=el('select','ta-affinity');
       picker.setAttribute('aria-label','按搭档元素或本层词池筛选');
-      picker.add(new Option('全部元素',''));
+      picker.add(new Option('全部搭档',''));
+      if(options.some(x=>x.reaction))picker.add(new Option('只看元素反应','reactions'));
       const here=options.filter(item=>item.onFloor).length;
       if (here) picker.add(new Option('本层 · '+here,'floor'));
       for (const [id,name] of elementNames) if (counts.has(id)) picker.add(new Option(name+' · '+counts.get(id),id));
@@ -276,8 +286,8 @@
         const query=normalize(input.value);
         const terms=query.split(/\s+/).filter(Boolean);
         const group=picker.value;
-        matches=options.filter(({other,onFloor,text})=>
-          (!group || (group==='floor'?onFloor:meta(other).kind===group)) && terms.every(term=>text.includes(term)));
+        matches=options.filter(({other,onFloor,reaction,text})=>
+          (!group || (group==='floor'?onFloor:group==='reactions'?!!reaction:meta(other).kind===group)) && terms.every(term=>text.includes(term)));
         if (query) matches.sort((a,b)=>Number(normalize(b.other.word)===query)-Number(normalize(a.other.word)===query));
         page=0;paint();
       }

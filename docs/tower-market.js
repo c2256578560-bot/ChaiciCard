@@ -242,7 +242,7 @@
       if (!group) continue;
       group.entry ||= entry;
       group.total++;
-      if (!legacyRun && team.has(key)) group.inParty++;
+      if (!legacyRun && team.has(key) && (run._cards?.[key]?.card?.element||run._cards?.[key]?.card?.kind)===id) group.inParty++;
     }
     el('tmContinue').hidden = !team.size;
     el('tmForgeBody').hidden = !groups.some(g => g.total);
@@ -283,7 +283,7 @@
     const {id, name, label, entry, total, inParty, level} = group;
     const maxed = level === MAX_LEVEL;
     el('tmDetail').dataset.tmElementPreview = id;
-    el('tmElement').textContent = name + '系 · ' + label;
+    el('tmElement').textContent = name + '元素';
     el('tmImpact').textContent = '已收藏 ' + total + ' 张' + (legacyRun ? ' · 旧远征结束后生效' :
       inParty ? ' · 本层 ' + inParty + ' 张立即生效' : ' · 未出战');
     const pack = el('tmElementPack');
@@ -309,7 +309,7 @@
     el('tmRank').textContent = '+' + level + (maxed ? ' 满级' : ' → +' + (level + 1));
     const core = battleCore();
     const current = core.preview(entry, level), next = core.preview(entry, Math.min(MAX_LEVEL, level + 1));
-    el('tmGloss').textContent = ['示例', entry.tier.id, current.trait?.name].filter(Boolean).join(' · ');
+    el('tmGloss').textContent = ['示例', entry.tier.id, core.paths?.find(p=>p.id===current.path)?.name, current.trait?.name].filter(Boolean).join(' · ');
     for (const [field, title] of stats) {
       if (!current[field]) continue;
       const cell = document.createElement('span'), number = document.createElement('b');

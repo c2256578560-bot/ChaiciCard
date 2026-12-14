@@ -6,7 +6,7 @@ const core = require('../docs/battle-core.js');
 const byKey = new Map([
   ['read','v','阅读'], ['learn','v','学习'], ['books','n','书籍'], ['time','n','时间'],
   ['good','adj','好的'], ['often','adv','经常'], ['the','art','这'], ['to','prep','向'],
-  ['run','v','跑步']
+  ['weather','n','天气'], ['run','v','跑步']
 ].map(([key, primary, gloss]) => [key,{
   key, word:key, primary, deck:'cet4', tier:{id:'N'}, meaning:primary + '.' + gloss
 }]));
@@ -42,7 +42,7 @@ test('forge: one purchase levels every word of the chosen element, even future d
   assert.equal(market.packRemaining(next.days[date]),0);
 });
 
-test('forge: six independent +5 caps, unchanged prices and stale quote protection', () => {
+test('forge: seven independent +5 caps, unchanged prices and stale quote protection', () => {
   let p=initial();
   for (const {id} of core.elements) {
     for (let level=0;level<5;level++) {
@@ -56,7 +56,7 @@ test('forge: six independent +5 caps, unchanged prices and stale quote protectio
     }
     assert.equal(buy(p,quote(id,5)).ok,false);
   }
-  assert.equal(p.towerSpend,25+6*150);
+  assert.equal(p.towerSpend,25+core.elements.length*150);
   assert.equal(p.towerLevels.read,2);
 });
 

@@ -60,3 +60,5 @@ body .home .open-actions{flex-flow:row wrap;gap:8px 12px}
 .word-skill[data-kind=haste]{background:#e1f0e7;color:#2d5f4c}
 .word-skill[data-kind=drain]{background:#e4eefc;color:#2e5277}
 .word-skill[data-kind=link]{background:#eee7fa;color:#634382}
+#pack[data-element=frost]{--element-ink:#2b5e88;--element-foil:#9de8ff}
+.word-skill[data-kind=frost]{background:#e8f6ff;color:#225e81}

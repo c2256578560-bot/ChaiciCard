@@ -161,7 +161,7 @@ test('permanent rank boosts preserve temporary bookmarks, pending questions and 
   assert.equal(lookup(upgraded,'good').damage,lookup(s,'good').damage+6);
   assert.equal(lookup(upgraded,'read').damage,lookup(s,'read').damage+2);
   assert.equal(lookup(upgraded,'bad').level,5);
-  assert.equal(lookup(upgraded,'bad').damage,core.preview(pack[1],5).damage+2);
+  assert.equal(lookup(upgraded,'bad').damage,core.preview(pack[1],5,{legacy:true}).damage+2);
   assert.equal(lookup(s,'good').level,0);
   const pending=core.play(s,'read');
   const restored=core.syncLevels(reload(pending),levels);
@@ -211,7 +211,7 @@ test('all 1,310 real cards have a stable POS class and match the shop preview, e
     const group=all.slice(i,i+5);
     const s=core.start(group,{tower:true});
     for(const entry of group) {
-      const card=core.preview(entry);
+      const card=core.preview(entry,0,{legacy:true});
       assert.equal(card.kind,lookup[card.primary]);
       assert.equal(card.primary,combos.classify(entry));
       assert.deepEqual(s._cards[entry.key].card,card);
