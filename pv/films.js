@@ -36,6 +36,11 @@ window.LexoriaCinema = {
       id: 'intro', category: 'intro', serial: 'PROLOGUE', title: '游戏序章', english: 'Prologue',
       kind: '开场短片', published: '2026-12-14', seconds: 15,
       hook: '文字有尽，回响无终。',
+      voice: {
+        mp4: 'media/intro-voice-a.mp4',
+        tracks: {zh:'media/intro-voice-a.zh.vtt', en:'media/intro-voice-a.en.vtt'},
+        credit: 'A 版 · 空灵女声 · AI 合成旁白（Kokoro 中文音色）',
+      },
       desc: '从金色文字诞生，到你在废墟中睁开双眼。重温进入游戏前的十五秒。'
     }
   ]
