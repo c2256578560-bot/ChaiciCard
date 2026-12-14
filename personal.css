@@ -1,12 +1,6 @@
 /* Personal tab and the title menu's read-only awards preview. */
 body.titleTrophies :is(#dock,#branches,.aw-go),body[data-view=personal] #branches{display:none!important}
 body.titleTrophies{padding-bottom:0}
-#dock button{width:25%}
-[data-view=personal]{background:radial-gradient(ellipse at 25% 10%,#e9e3ff 0,transparent 57%),#f7f5f0}
-body[data-view=personal] header{background:#151630;color:#fff6e6;border-color:transparent}
-body[data-view=personal] .brand,body[data-view=personal] #wallet{color:#ffdfa4}
-body[data-view=personal] .brand>span{background:#ffda94;color:#271e46}
-body[data-view=personal] .sound-toggle{color:#eee6ff;border-color:#675882}
 #personal{max-width:920px;padding:14px 14px 18px;margin:auto;color:#2c2346;line-height:1.5}
 #personal :is(button,h1,h2,p){letter-spacing:0;margin:0}
 #personal button{min-height:42px;border:0;padding:6px 15px;border-radius:13px;background:#f0ecff;color:#45318a;font:700 14px/1.4 system-ui;transition:background .15s}
