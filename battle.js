@@ -246,7 +246,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       guide.append(matrix,list);
       return guide;
     }
-    const owned=()=>[...byKey.values()];
+    const owned=()=>[...byKey.values()].filter(e=>!e.phrase||document.getElementById('mixPhrases')?.checked);
     const page=()=>state?.stage||1;
     const sampling=()=>({randomPool:true,weights:getWeights(owned()),elementLevels:getElementLevels(),heroPower:window.Heroes.stats().power});
     const pos=e=>combos?.posLabel(e)||'';
@@ -399,6 +399,19 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const attackLabel=debuffed&&e.intent.damage ? e.intent.label.replace(/(攻击|蓄力) \d+/,(_,tag)=>tag+' '+Math.max(0,e.intent.damage-2))+' · 虚弱' : e.intent.label;
       const intent=node('div','intent', e.hp<=0?'已击败 · +'+(e.coins||0)+' 金币':'意图 · '+attackLabel);
       intent.dataset.kind=e.intent.kind;
+      const gap=global.Gaps?.get(state);
+      if(gap && !mode){
+        const btn=control('break','断句 · 1 能量','interrupt',()=>{
+          const before=state;
+          global.openGap(gap,'断句 · '+attackLabel+' · 消耗 1 能量',i=>{
+            if(state!==before)return false;
+            move('interrupt',i);
+            return state!==before && state.breakResult?.slot===gap.slot;
+          });
+        });
+        btn.disabled=state.player.energy<1;
+        intent.append(btn);
+      }
       const landscape=scenery(e.zone==null?stage:Math.min(e.zone+1,3),e.id,e.enraged);
       if(flavor==='hit' && state.previous) {
         const burst=node('span','burst');burst.dataset.kind=state.previous.kind;
@@ -442,6 +455,7 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
     function playCard(card) {
       const entry=byKey.get(card.key)||card;
       const b=control('word',null,'play',()=>move('play',card.key),card.key);
+      if(entry.phrase)b.dataset.phrase='true';
       b.dataset.kind=card.kind;
       const head=node('span','wordtop');
       const lv=card.level||0;
@@ -735,8 +749,9 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       const notes=node('div','questionNotes');
       const card=state.hand.find(c=>c.key===q.key);
       const preview=state.previous&&combos?.evaluate(state.previous,byKey.get(q.key));
-      prompt.append(node('p','eyebrow','选择正确释义　·　能量 −'+(card?.cost||0)),node('h2','query',q.word));
-      if(starButton && byKey.has(q.key))prompt.querySelector('.ccq-eyebrow').append(starButton(byKey.get(q.key)));
+      prompt.append(node('p','eyebrow',(q.gap?'选搭配 · '+q.hint:'选择正确释义')+' · 能量 −'+(card?.cost||0)),node('h2','query',q.word));
+      if(q.gap)prompt.querySelector('.ccq-query').dataset.gap='true';
+      if(!q.gap && starButton && byKey.has(q.key))prompt.querySelector('.ccq-eyebrow').append(starButton(byKey.get(q.key)));
       if(card) {
         const summary=node('div','castInfo',[pos(card),card.label,SCORE(card)].filter(Boolean).join(' · '));
         summary.dataset.kind=card.kind;
@@ -1073,13 +1088,13 @@ ${variant&&global.TowerBestiary?.byId(variant)&&variant!=='slime'?global.TowerBe
       }
       const retired=!!(saved?.tower&&!saved.spire);
       state=retired?null:validRun(saved)?core.syncLevels(saved,saved.elements?getElementLevels():getLevels()):null;
-      if(retired && byKey.size>=5){
+      if(retired && owned().length>=5){
         start(saved.belt||readProfile().towerBelt);
         if(state?.spire)fail('旧三场已下线，从新版第 1 层出发。原词卡、道具、金币和学习进度均保留。');
         return;
       }
       if(!Array.isArray(state?.routes)||!state.routes.some(r=>r.id===routeId))routeId='';
-      if(!state && byKey.size>=5){start();return}
+      if(!state && owned().length>=5){start();return}
       render();
     }
     return Object.freeze({show,redraw:render});

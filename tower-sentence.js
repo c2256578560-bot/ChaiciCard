@@ -46,14 +46,15 @@
     const entries = Array.isArray(options?.entries) ? options.entries : [];
     const owned = new Map();
     for (const e of entries) {
-      const w = normalize(e?.word);
+      const phrase=globalThis.PhraseMap?.get(e?.key);
+      const w = phrase?.word || normalize(e?.word);
       if (!w || owned.has(w)) continue;
       const en = !e.deck || e.deck === 'cet4' || e.deck === 'cet6' || e.deck === 'en';
       const gloss = String(e.meaning || e.definition || '').replace(/[（(][^）)]*[）)]/g,'');
       const tags = new Set((gloss.match(/\b(?:n|adj|adv|vi|vt|v)\./g) || []).map(p=>p.slice(0,-1)));
       if (Array.isArray(e.pos)) e.pos.forEach(x=>tags.add(x));
       else if (typeof e.pos === 'string') tags.add(e.pos.replace(/\.$/,''));
-      owned.set(w, {word:w, key:e.key, en, tags});
+      owned.set(w, {word:w, key:e.key, en, tags, phrase});
     }
     return owned;
   }
@@ -135,6 +136,14 @@
 
   function assess(tokens, dict) {
     if (!Array.isArray(tokens) || tokens.length < 2 || tokens.length > limit) return bad('请用 2 到 15 个词组成一句话。');
+    const phrases=tokens.map(w=>dict.get(w)?.phrase).filter(Boolean);
+    if(phrases.length){
+      const p=phrases[0], [start,end]=p.parts;
+      const expected=[start,p.word,end].filter(Boolean);
+      if(phrases.length!==1 || expected.length!==tokens.length || expected.some((v,i)=>v!==tokens[i]))
+        return bad('把整张词组放在配套的句首和句尾之间，只用一次。');
+      return {ok:true,damage:8+expected.length+2,label:'搭配奥义',sentence:p.study[2],reason:''};
+    }
     const t=Array.from(tokens,(w,i)=>normalize(i===tokens.length-1 && typeof w==='string' ? w.trim().replace(/[.。]$/,'') : w));
     if (t.some(w=>!w || !(free.has(w) || dict.has(w)))) return bad('只可使用本层抽到的词卡和辅助词。');
     // Every possible pack has a playable low-power incantation, even a deck
@@ -199,6 +208,12 @@
     const words = [...dict.keys()].map(w=>display(w));
     const result={available:!!words.length,words,helpers:helpers.filter(w=>!words.includes(w)),examples:[]};
     if (!words.length) return result;
+    for(const {phrase:p} of dict.values())if(p){
+      const [start,end]=p.parts;
+      const tokens=[start,p.word,end].filter(Boolean);
+      for(const part of [start,end])if(part && !result.helpers.includes(part) && !words.includes(part))result.helpers.push(part);
+      if(result.examples.length<2)result.examples.push({...assess(tokens,all),tokens});
+    }
     const candidates=[];
     function example(line) {
       const t=line.split(' ');
@@ -238,10 +253,12 @@
       const best=candidates.filter(c=>c.tokens.length>6).sort((a,b)=>b.damage-a.damage)[0];
       if (best) result.examples.push(best);
     }
-    example('i know the word '+words[0].toLowerCase());
+    const single=words.filter(w=>!w.includes(' '));
+    if(!single.length)return result;
+    example('i know the word '+single[0].toLowerCase());
     result.examples.push(candidates[candidates.length-1]);
-    if (result.examples.length<3 && words.length>=2) {
-      example('i know the word '+words[0].toLowerCase()+' and the word '+words[1].toLowerCase());
+    if (result.examples.length<3 && single.length>=2) {
+      example('i know the word '+single[0].toLowerCase()+' and the word '+single[1].toLowerCase());
       result.examples.push(candidates[candidates.length-1]);
     }
     return result;

@@ -10,10 +10,12 @@ let elementSelected = 'all';
 const elementPackCache = new Map();
 function getElementPacks() {return window.ChaiciBattleCore.elements || [];}
 function elementCandidates(deck,id){
-  if(id==='all')return words.filter(e=>e.deck===deck);
-  const key=deck+'/'+id;
+  const phrases=document.getElementById?.('packType')?.value==='phrase';
+  const eligible=e=>e.deck===deck && !!e.phrase===phrases;
+  if(id==='all')return words.filter(eligible);
+  const key=deck+'/'+id+'/'+phrases;
   if(!elementPackCache.has(key)&&window.ChaiciBattleCore.elementOf){
-    elementPackCache.set(key,words.filter(e=>e.deck===deck&&window.ChaiciBattleCore.elementOf(e)===id));
+    elementPackCache.set(key,words.filter(e=>eligible(e)&&window.ChaiciBattleCore.elementOf(e)===id));
   }
   return elementPackCache.get(key)||[];
 }
@@ -27,7 +29,7 @@ function openElementPack(id){
   if(opening||!getElementPacks().some(e=>e.id===id))return;
   shinySelected=false;
   let deck=$('deckSelect').value;
-  if(!qualifiesElementPack(deck,id,false))deck=Object.keys(decks).find(d=>qualifiesElementPack(d,id,false));
+  if(!qualifiesElementPack(deck,id,false))deck=null;
   if(!deck){toast('这个元素还没有够 5 张的词库');return;}
   if(deck!==profile.deck)selectDeck(deck);
   draw=[];
@@ -97,6 +99,7 @@ function updateQuota() {
   pack.querySelector('.pack-title').textContent=element?element.name+(shinySelected?'元素炫包':'元素卡包'):shinySelected?'星潮炫卡包':'词界回响';
   if(shinySelected) pack.querySelector('.pack-foot span').textContent='保底一张 SR 或 SSR';
   else if(element) pack.querySelector('.pack-foot span').textContent='同元素错词优先';
+  else if($('packType').value==='phrase')pack.querySelector('.pack-foot span').textContent='固定搭配 · 每包 5 张';
   else pack.querySelector('.pack-foot span').textContent=decks[$('deckSelect').value]?.note||'真题词汇收藏包';
   pack.querySelector('.foil-head .seal-copy').textContent = !matches ? '请换元素或包型' : !canOpen
     ? '去加购' : shinySelected ? '撕开炫卡包' : remaining() ? '横向撕开' : '撕开加购包';
@@ -136,6 +139,9 @@ function choosePack(deck,day,date,shiny=false,element='all') {
   }
   const high=e=>['SSR','SR'].includes(e.tier.id);
   const unseen=e=>!seen.has(e.key)&&!collection.has(e.key);
+  if(!collection.size && deck==='cet4' && !shiny && !left[0].phrase){
+    for(const key of ['read','books','learn','english'])take(left.filter(e=>e.key===key));
+  }
   if(shiny){
     const pool=left.filter(high);
     take(pool.some(unseen)?pool.filter(unseen):pool.some(e=>!recent.has(e.key))?pool.filter(e=>!recent.has(e.key)):pool);
@@ -144,13 +150,17 @@ function choosePack(deck,day,date,shiny=false,element='all') {
   // a mastered basic word into a pack just because it has a due date.
   const focus=available().filter(e=>{
     const h=history[e.key];
-    return collection.has(e.key) && (h?.starred || (h?.wrong&&!seen.has(e.key)&&e.tier.id!=='N'));
+    const due=h?.recall ? h.recall.due<=now : h?.due && h.due<=date;
+    return collection.has(e.key) && (h?.starred || h?.wrong || due);
   });
-  if(focus.length)take(focus);
+  if(focus.length && Math.random()<.58){
+    const stars=focus.filter(e=>history[e.key].starred);
+    take(stars.length && Math.random()<.36 ? stars : focus);
+  }
   while(chosen.length<5 && left.length){
     const eligible=available(), pool=eligible.length?eligible:left;
     const fresh=pool.filter(unseen);
-    const due=pool.filter(e=>collection.has(e.key)&&!seen.has(e.key)&&(history[e.key]?.due||'')<=date);
+    const due=pool.filter(e=>collection.has(e.key)&&!seen.has(e.key)&&history[e.key]?.due && history[e.key].due<=date);
     if(fresh.length && chosen.length===4 && !focus.length)
       take(fresh.concat(due));
     else take(fresh.length?fresh:due.length?due:pool);
@@ -217,6 +227,14 @@ try { persistWords(storageKey,collection,(profile.lastReceipt||[]).filter(isReti
 refreshCount();
 save();
 updateQuota();
+$('packType').onchange=()=>{elementSelected='all';updateQuota();};
+$('mixPhrases').checked=!!profile.mixPhrases;
+$('mixPhrases').onchange=e=>{
+  const fresh=readProfile();
+  fresh.mixPhrases=e.target.checked;
+  try{localStorage.setItem(clubKey,JSON.stringify(fresh));profile=fresh;}
+  catch{e.target.checked=!fresh.mixPhrases;toast('战斗设置保存失败');}
+};
 window.addEventListener('storage',updateQuota);
 window.addEventListener('focus',updateQuota);
 setInterval(updateQuota,30000);

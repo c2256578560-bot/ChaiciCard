@@ -1,0 +1,29 @@
+body #home .open-actions #shinyToggle{grid-column:auto}
+#home .mix-choice{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;color:#503e76;min-height:36px;font-weight:650;font-size:14px;cursor:pointer}
+#mixPhrases{width:18px;height:18px;accent-color:#7250ab}
+#home .open-actions .deck-picker select{min-height:40px}
+#battle[data-combat] .ccq-intent:has(.ccq-break){pointer-events:auto;z-index:4;max-width:98%}
+#battle .ccq-intent .ccq-break{margin-left:6px;min-height:34px;font-size:13px;font-weight:bold;color:#2e2052;background:#ffdb92;border:0;border-radius:8px;padding:4px 9px}
+#battle .ccq-break:disabled{opacity:.65}
+#battle .ccq-hand .ccq-word[data-phrase] .ccq-term,
+#battle .ccq-token,.phrase-card h2,.ts-entry .ts-summary h3,.phrase-card .word-content a{
+  white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;
+  max-width:100%;height:auto!important;max-height:none!important;display:block!important;-webkit-line-clamp:unset!important
+}
+#battle .ccq-hand .ccq-word[data-phrase]{height:auto!important;max-height:none!important}
+#battle[data-combat=question] .ccq-query:has(+ *){line-height:1.2}
+#battle[data-combat=question] .ccq-query[data-gap]{font-size:clamp(17px,5vw,25px)}
+.phrase-card .word-content a{margin:4px 0;color:inherit;font-size:12px;text-decoration:underline}
+.phrase-card.expanded-word .word-content{max-height:none;overflow:visible}
+.ts-gaps:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;background:#f1ecfc;border-radius:15px;color:#422d67}
+.ts-gaps b{flex-basis:100%}
+.ts-gaps button,.gap-dialog button{background:#ece6fb;border:1px solid #b599d4;border-radius:12px;color:#352750;font-weight:700;min-height:44px;padding:8px 12px}
+.gap-dialog{box-sizing:border-box;margin:auto;width:min(92vw,440px);max-height:92dvh;overflow:auto;border:1px solid #b6a2d7;border-radius:22px;padding:20px;background:#fffaf0;color:#332350;box-shadow:0 22px 80px #160e3888}
+.gap-dialog::backdrop{background:#120f2ec9}
+.gap-dialog small{display:block;color:#715294;margin-top:10px}
+.gap-dialog p{font-size:18px;line-height:1.45;margin:12px 0}
+.gap-dialog p[role]{font-size:15px}
+.gap-dialog div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gap-dialog div button{font-size:16px;overflow-wrap:anywhere}
+.gap-dialog .right{background:#c9f2df;border-color:#498d7e;color:#135947}
+.gap-dialog>button{width:100%;background:#382951;color:#fff}

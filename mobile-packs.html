@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><title>词界回响 · 390 × 844 回归</title>
+<style>body{display:flex;gap:24px;background:#eee9fc;color:#262142}pre{white-space:pre-wrap;max-width:44vw;font:16px/1.65 system-ui}iframe{flex:none;border:none}</style>
+<iframe width="390" height="844" title="竖屏测试"></iframe><pre>390 × 844 · 隔离存档
+</pre>
+<script>
+const frame=document.querySelector('iframe'),log=m=>document.querySelector('pre').textContent+=m+'\n';
+const sleep=n=>new Promise(r=>setTimeout(r,n));
+const root=new URL(location.pathname.includes('/tests/')?'../docs/':'./',location.href);
+const key='chaici-study-club-v1',collectionKey='cet4-packs-collection-v1';
+let d,w,html,store;
+const get=s=>d.querySelector(s),profile=()=>JSON.parse(store.get(key)),run=()=>profile().towerRun;
+const check=(x,t)=>{if(!x)throw Error(t);log('✓ '+t)};
+const action=n=>'[data-battle-action="'+n+'"]';
+function click(s){
+ const el=typeof s==='string'?get(s):s;
+ if(!el||el.disabled||!el.getClientRects().length)throw Error('不可点 '+(typeof s==='string'?s:el?.outerHTML.slice(0,100)));
+ el.click();
+}
+function select(s,v){
+ get(s).value=v;get(s).dispatchEvent(new w.Event('change',{bubbles:true}));
+}
+async function until(fn,name){
+ for(let i=0;i<300;i++){if(fn())return;await sleep(50)}
+ throw Error('超时 '+name+' '+d.body.innerText.slice(0,160));
+}
+function isolated(){
+ const memory=parent.fixture;
+ Object.defineProperty(window,'localStorage',{value:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,String(v)),removeItem:k=>memory.delete(k)}});
+ addEventListener('error',e=>{if(e.message)parent.report(e.message+' '+e.lineno)});
+}
+window.report=log;
+async function load(saved){
+ store=window.fixture=saved||new Map([['chaici-intro-pv-v1','1']]);
+ const ready=new Promise(resolve=>frame.onload=resolve);
+ frame.srcdoc=html.replace('<head>','<head><base href="'+root+'"><script>('+isolated+')()<\/script>');
+ await ready;
+ w=frame.contentWindow;d=w.document;
+ if(saved){click('#loadGame');click('#resume')}
+ else{click('#newGame');click('#deploy')}
+ await sleep(150);
+}
+async function pack(){
+ click('#pack');await until(()=>get('#activeWord .word-star')&&!d.body.classList.contains('dealing'),'开包');
+ return profile().lastReceipt;
+}
+function done(){for(let i=0;i<5;i++)click('#nextCard');click('#again')}
+function visible(s){
+ const el=get(s),r=el.getBoundingClientRect();
+ return r.top>=0 && r.bottom<=844 && r.right<=390 && r.width>0 && el.contains(d.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+}
+async function breakAttack(ok){
+ const before=run(),q=w.Gaps.get(before);
+ click(action('interrupt'));
+ check(visible('.gap-dialog strong')&&visible('.gap-dialog p')&&[...d.querySelectorAll('.gap-dialog div button')].every(e=>e.getBoundingClientRect().bottom<=844),'攻击、题干和四选项同屏');
+ click([...d.querySelectorAll('.gap-dialog div button')].find(b=>(b.textContent===q.answer)===ok));
+ check(run().player.energy===before.player.energy-1&&run().breakResult.correct===ok&&get('.gap-dialog').textContent.includes(q.why),'扣 1 能量并显示解析');
+ click('.gap-dialog>button');await sleep(100);
+}
+async function test(){
+ html=await (await fetch(new URL('index.html',root),{cache:'no-store'})).text();
+ await load();
+ check(!get('#mixPhrases').checked,'默认纯单词');
+ select('#deckSelect','cet6');select('#packType','phrase');
+ const six=await pack();
+ check(six.length===5&&six.every(k=>k.startsWith('phrase/cet6/')),'六级词组包');
+ click('#activeWord .word-star');
+ check(profile().history[six[0]].starred,'详情标星');
+ done();select('#deckSelect','cet4');
+ const four=await pack();check(four.length===5&&four.every(k=>k.startsWith('phrase/cet4/')),'四级词组包');
+ done();click('#mixPhrases');click('#albumNav');
+ check(get('[data-star-key="'+six[0]+'"][aria-pressed=true]')!==null,'图鉴同步');
+ click('#battleNav');await sleep(350);
+ get('.ccq-lessonSkip')?.click();
+ const initial=new Map(store);
+ const hand=get('.ccq-hand'),cards=[...hand.querySelectorAll('.ccq-word')];
+ check(cards.length===5&&new Set(cards.map(c=>c.offsetLeft)).size===2&&hand.scrollWidth<=hand.clientWidth+1,'两列手牌无横滑');
+ check(visible(action('endTurn')),'结束回合未遮挡');
+ const chosen=cards[0];click(chosen);
+ const q=run().question;
+ check(q.gap&&q.word.includes('___'),'词组新语境填空');
+ click(action('answer')+'[data-value="'+q.options.indexOf(w.PhraseMap.get(q.key).word)+'"]');
+ check(run().lastAnswer.correct,'词组出牌');
+ await sleep(200);
+ await breakAttack(true);
+ const hp=run().player.hp;click(action('endTurn'));
+ check(run().player.hp===hp,'打断后无伤');
+ await load(initial);
+ const loss=w.ChaiciBattleCore.forecast(run()).loss,old=run().player.hp;
+ await breakAttack(false);click(action('endTurn'));
+ check(old-run().player.hp===loss&&loss>0,'答错只扣预告伤害');
+ await sleep(600);click('#studyNav');await sleep(80);click('#wrongNav');
+ const id=Object.keys(profile().gapErrors)[0],row=w.Gaps.rows.find(r=>r.id===id);
+ click('.ts-gaps button');
+ check(get('.gap-dialog p').textContent===row.retry,'错题切换语境');
+ click([...d.querySelectorAll('.gap-dialog div button')].find(b=>b.textContent===row.answer));
+ click('.gap-dialog>button');
+ check(!profile().gapErrors[id],'复习正确移出错题');
+ const saved=JSON.stringify(run().hand);
+ await load(store);
+ check(JSON.stringify(run().hand)===saved&&profile().history[six[0]].starred&&get('#mixPhrases').checked,'重载续战手牌、标星、开关');
+}
+async function words(){
+ await load();
+ const basic=await pack();
+ check(basic.includes('read')&&basic.includes('books')&&basic.length===5,'首包教学词');
+ done();select('#elementPackSelect','strike');
+ const fire=await pack();check(fire.length===5&&fire.every(k=>!k.includes('/'))&&get('#activeWord').innerText.includes('火元素'),'原元素包');
+ done();click('#battleNav');await sleep(300);await breakAttack(true);
+ check(!run().enemy.intent.damage,'没买词组包也可打断');
+}
+async function legacy(){
+ const sample=await (await fetch('old-tower.json')).json();
+ const save={towerRun:sample,towerHeroId:1,towerGold:97,extraPacks:3,towerItems:{potion:2}};
+ await load(new Map([['chaici-intro-pv-v1','1'],[collectionKey,JSON.stringify(sample.entries.map(c=>c.key))],[key,JSON.stringify(save)]]));
+ check(get('.ccq-word')&&JSON.stringify(run().hand)===JSON.stringify(sample.hand)&&run().stage===sample.stage&&run().spire.seed===sample.spire.seed,'旧版手牌与爬塔进度');
+ click(action('endTurn'));
+ const p=profile();
+ check(p.towerGold===97&&p.towerHeroId===1&&p.extraPacks===3&&p.towerItems.potion===2&&run().turn===2,'旧档职业、金币、库存与续战');
+}
+(async()=>{for(const fn of [test,words,legacy])try{await fn()}catch(e){log('✗ '+e.stack)}log('结束')})();
+</script>

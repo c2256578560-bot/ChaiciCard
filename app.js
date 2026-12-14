@@ -12,6 +12,7 @@ decks.cet6.rows.forEach(([word,ipa,meaning,phrase,example,translation],index) =>
     tier:englishTier(word),
     study:[phrase?'常用搭配':'拼写提示',phrase || (n+' 个字母 · 首字母 '+word[0]),example,translation]});
 });
+for(const p of globalThis.PhraseBook||[])words.push({...p,tier:tiers[p.band]});
 const $ = id => document.getElementById(id);
 const storageKey = 'cet4-packs-collection-v1';
 const learnedKey = 'cet4-packs-learned-v1';
@@ -62,13 +63,14 @@ function show(name, options) {
 function buildCard(entry, review = true) {
   const card = document.createElement('article');
   card.className = `card ${entry.tier.id.toLowerCase()}`;
+  if(entry.phrase)card.classList.add('phrase-card');
   card.tabIndex = -1;
   const top = document.createElement('div');
   top.className = 'card-top';
   const badge = document.createElement('b');
   badge.textContent = entry.tier.id;
   const label = document.createElement('span');
-  label.textContent = entry.tier.label;
+  label.textContent = (entry.phrase?'词组 · ':'')+entry.tier.label;
   top.append(badge, label);
   const title = document.createElement('h2');
   title.lang = decks[entry.deck].voice;
@@ -169,7 +171,7 @@ function openQuiz(entry, opener) {
     if (/^(n|v|vt|vi|adj|adv|prep|conj|pron|art|num|aux|interj|det|int)$/i.test(text)) return text;
     return '_____';
   });
-  $('quizForm').querySelector('label').textContent = '根据释义，输入英文单词';
+  $('quizForm').querySelector('label').textContent = entry.phrase?'根据释义，拼写整组搭配':'根据释义，输入英文单词';
   $('quizAnswer').lang=decks[entry.deck].voice;
   $('quizAnswer').value = '';
   $('quizAnswer').disabled = false;
@@ -185,7 +187,7 @@ $('quizForm').addEventListener('submit', event => {
   event.preventDefault();
   if ($('quizAnswer').disabled) return;
   const answer = $('quizAnswer').value.trim().toLowerCase();
-  const correct = answer.normalize('NFC') === quizEntry.word.toLowerCase().normalize('NFC');
+  const correct = answer.replace(/\s+/g,' ').normalize('NFC') === quizEntry.word.toLowerCase().normalize('NFC');
   $('quizFeedback').textContent = correct ? '拼对了，已标记为「已学过」。' : '拼写还不对，再试一次。';
   $('quizFeedback').className = correct ? 'correct' : 'incorrect';
   if (!correct) {
@@ -265,6 +267,11 @@ function saveTowerRun(next,{coins=0,item=null}={}) {
     return false;
   }
   const previous=fresh.towerRun;
+  const result=next?.breakResult;
+  if(result && !result.correct && previous?.phase==='turn' &&
+    previous.breakResult?.slot!==result.slot){
+    (fresh.gapErrors ||= {})[result.id]=true;
+  }
   const journal=window.TowerLoreJournal;
   if(journal){
     const lore=journal.award(getTowerLore(fresh),previous,next);

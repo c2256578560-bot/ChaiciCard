@@ -132,9 +132,9 @@
   const frostGloss = /(?:冰雪|冰冷|冰冻|雪景|寒冷|严寒|寒冬|冷却|雪花|冰块|低温)/;
   // The CET6 list has only three function words of the water class.
   const water6 = new Set('marine irrigation hydraulic evaporate humidity drain absorb stream swamp saturate'.split(' '));
-  const elementOf = e => e?.deck==='cet6' && water6.has(String(e.word).toLowerCase()) ? 'drain' :
+  const elementOf = e => e?.phraseElement || globalThis.PhraseMap?.get(e?.key)?.phraseElement || (e?.deck==='cet6' && water6.has(String(e.word).toLowerCase()) ? 'drain' :
     frostWords.has(String(e?.word||'').toLowerCase()) || frostGloss.test(e?.meaning || e?.definition || '')
-    ? 'frost' : baseElementOf(e);
+    ? 'frost' : baseElementOf(e));
   const paths = Object.freeze([
     {id:'assault',name:'破阵',label:'伤害 +2'},
     {id:'guard',name:'守望',label:'伤害 −1，护盾 +3'},
@@ -349,6 +349,8 @@
     if(s.reactionRules)s.lastReaction=null;
     s.rewards = [];
     s.question = s.lastAnswer = null;
+    delete s.breakResult;
+    if(globalThis.Gaps)s.gapSeed=s._seed;
     const chosen = [...new Set(preferred)].filter(k => typeof k === 'string' && own(s._cards,k)).slice(0,s.elements ? 15 : 5);
     s._draw = shuffle(s, Object.keys(s._cards).filter(k => !chosen.includes(k))).concat(chosen.reverse());
     s._discard = [];
@@ -429,6 +431,10 @@
     const element=legacy?baseElementOf:elementOf;
     function floorKeys(){
       const ordered=weightedOrder(rng,[...valid.keys()],options.weights);
+      if(options.tutorial && options.randomPool){
+        const pair=['read','books'].filter(k=>valid.has(k));
+        ordered.splice(0,ordered.length,...pair,...ordered.filter(k=>!pair.includes(k)));
+      }
       if(!options.weights)return ordered.slice(0,15);
       const used=new Set(), unique=[], repeats=[];
       for(const k of ordered){
@@ -571,6 +577,16 @@
     }, Array.isArray(preferred) ? preferred : []);
   }
 
+  function interrupt(s,index){
+    const q=globalThis.Gaps?.get(s);
+    if(!q || s.player.energy<1 || !Number.isInteger(index) || !q.options[index])return s;
+    const correct=q.options[index]===q.answer;
+    const intent={...s.enemy.intent,kind:'interrupted',counter:'',damage:0,block:0,label:'断句已打断'};
+    return {...s,player:{...s.player,energy:s.player.energy-1},
+      enemy:correct?{...s.enemy,intent}:s.enemy,
+      breakResult:{slot:q.slot,id:q.id,correct},
+      feedback:(correct?'已打断':'照常结算预告攻击')+' · '+q.why};
+  }
   function play(s, key) {
     if (s.phase !== 'turn') return s;
     const card = s.hand.find(c => c.key === key);
@@ -578,6 +594,14 @@
     const next = {...s, phase:'question', lastAnswer:null, lastCombo:null, lastUltimate:null,...(s.reactionRules?{lastReaction:null}:{}), feedback:'选出与这张词卡相符的中文释义。'};
     // Reserve the cost before answering, so another play/end-turn cannot skip the test.
     next.player = {...s.player, energy:s.player.energy - card.cost};
+    const phrase=globalThis.PhraseMap?.get(key);
+    if(phrase){
+      const other=globalThis.PhraseBook.filter(e=>e.deck===phrase.deck && e.key!==key && e.meaning!==phrase.meaning);
+      const choices=shuffle(next,other).slice(0,3).map(e=>e.word);
+      next.question={key,word:phrase.gap,gap:true,hint:phrase.meaning,options:shuffle(next,[phrase.word,...choices])};
+      next.feedback='根据句意选择完整搭配。';
+      return next;
+    }
     const correct = s._cards[key].meaning;
     const aliases = correct.split(/[，、]/).map(t => t.trim()).filter(Boolean);
     // Avoid giving the same translation in two differently punctuated choices
@@ -597,8 +621,8 @@
     const card = s.hand.find(c => c.key === key);
     if (!card) return s;
     const meaning = s._cards[key].meaning;
-    const correct = options[index] === meaning;
-    const next = {...s,phase:'turn',question:null,lastAnswer:{key,word,meaning,correct},
+    const correct = options[index] === (s.question.gap?card.word:meaning);
+    const next = {...s,phase:'turn',question:null,lastAnswer:{key,word:card.word,meaning,correct},
       hand:s.hand.filter(c => c.key !== key),_discard:[...s._discard,key],
       discardCount:s.discardCount+1,stats:{...s.stats}};
     if (!correct) {
@@ -862,6 +886,6 @@
     return enterStage(next,[],routeId);
   }
 
-  return Object.freeze({start,play,answer,endTurn,advance,advanceSpire,preview,syncLevels,replaceRetired,castUltimate,useItem,equip,
+  return Object.freeze({start,play,interrupt,answer,endTurn,advance,advanceSpire,preview,syncLevels,replaceRetired,castUltimate,useItem,equip,
     elements,elementOf,paths,pathOf,reactions,reactionFor,traitOf,forecast,spireHp:(s,m)=>threat(m,s).hp});
 });
