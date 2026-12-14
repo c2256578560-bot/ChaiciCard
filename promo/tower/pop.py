@@ -31,10 +31,13 @@ for k in range(60):
   if k%4 in [0,1,3]:
    for j,m in enumerate([chord[2],chord[3],chord[1]] if k%4==3 else [chord[3-k%2]]):
     for delay,g in [(0,.15),(.375,.045)]:add(s+.125*j+delay,.55,g,'key',m+24)
-for s in [0,2.5,4,7,10.5,14,16,18,20,22,24,26]:
+for s in [0.85,2.5,4,7.8,10.5,14,16,17.65,19.4,21.4,23.1,24.55,26]:
  add(max(0,s-.26),.42,.16,'swish')
-for s in [4,7.5,12,15,18.5,21,26,27.5,29]:
+for s in [4.16,8.1,12,15,17.65,19.55,26,27.5,29]:
  for j,n in enumerate([81,85,88]):add(s+.076*j,.7,.14,'bell',n)
+for s in [4.88,5.6,6.32,7.04,7.76]:
+ add(s-.12,.23,.066,'swish')
+ add(s,.18,.07,'key',81)
 out[-22050:]*=np.linspace(1,0,22050)
 with wave.open(sys.argv[1],'wb') as f:
  f.setparams((1,2,R,0,'NONE',''));f.writeframes((np.tanh(out)*28600).astype('<i2').tobytes())

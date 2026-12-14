@@ -2,7 +2,7 @@
 
 拆包抽词卡，用自己的词卡组牌、答词打怪。保留原有图鉴、卡包和学习中心，首页直接进入单词塔。
 
-[开始玩](https://c2256578560-bot.github.io/ChaiciCard/) · [观看 30 秒竖屏实机宣传片](https://c2256578560-bot.github.io/ChaiciCard/watch/)
+[开始玩](https://c2256578560-bot.github.io/ChaiciCard/) · [观看 30 秒竖屏实机宣传片（60 帧）](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
 [<img src="docs/watch/cover.jpg" width="240" alt="单词塔宣传片封面">](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 

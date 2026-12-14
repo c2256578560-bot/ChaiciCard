@@ -28,7 +28,9 @@ def main(p):
         page.screenshot(path=OUT/(name+'.jpg'),quality=91)
     def play(word):
         action('play',word).click()
-        if word=='read' and not (OUT/'quiz.jpg').exists():take('quiz')
+        if word=='read' and not (OUT/'quiz.jpg').exists():
+            take('quiz')
+            (OUT/'answer.txt').write_text(str(state()['question']['options'].index(state()['_cards'][word]['meaning'])))
         s=state();q=s['question'];meaning=s['_cards'][word]['meaning']
         action('answer',q['options'].index(meaning)).click()
         return state()
@@ -66,22 +68,23 @@ def main(p):
     take('home')
     page.get_by_role('button',name='去撕卡包').click()
     top()
-    pack=page.locator('#pack .foil-head').first
-    b=pack.bounding_box();x=b['x']+b['width']*.13;y=b['y']+b['height']*.55
-    cdp=page.context.new_cdp_session(page)
-    def touch(ev,dx=0):
-        p=[] if ev=='touchEnd' else [{'x':x+dx,'y':y,'id':1}]
-        cdp.send('Input.dispatchTouchEvent',{'type':ev,'touchPoints':p})
-    take('tear-00')
-    touch('touchStart')
-    for i in range(1,7):
-        touch('touchMove',b['width']*.155*i)
-        page.screenshot(path=OUT/f'tear-{i:02}.jpg',quality=91)
-    touch('touchEnd')
-    for i in range(7,11):
-        page.wait_for_timeout(100)
-        page.screenshot(path=OUT/f'tear-{i:02}.jpg',quality=91)
+    # Sample the live peel and flight on a fixed 60 Hz timeline.
+    page.add_style_tag(content='.pack,.emblem,.foil-body:before{animation:none!important}')
+    page.evaluate("""()=>{const native=Element.prototype.animate;window.anims=[];
+    Element.prototype.animate=function(...args){let a=native.apply(this,args);
+    if(window.hold){a.pause();a.currentTime=0;anims.push(a)}return a};window.hold=true}""")
+    import math
+    for i in range(49):
+        page.evaluate("p=>{makeStrip();bend(p)}",.5-.5*math.cos(math.pi*i/48))
+        page.screenshot(path=OUT/f'peel-{i:03}.jpg',quality=95)
+    page.evaluate("()=>{openPack(true)}")
+    page.wait_for_function("anims.length>30")
+    for i in range(54):
+        page.evaluate("t=>anims.forEach(a=>a.currentTime=t)",1000*i/60)
+        page.screenshot(path=OUT/f'fly-{i:03}.jpg',quality=95)
+    page.evaluate("()=>{window.hold=false;anims.forEach(a=>a.play())}")
     page.wait_for_function("!opening && !document.getElementById('result').hidden",timeout=6500)
+    (OUT/'learn.txt').write_text(str(page.evaluate("draw.findIndex(e=>e.word.toLowerCase()==='learn')")))
     take('card-00','#activeWord')
     for i in range(1,5):
         button('nextCard').click();page.wait_for_timeout(370)
