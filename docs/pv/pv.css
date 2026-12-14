@@ -382,3 +382,9 @@ html.watching { overflow:hidden }
     max-height:calc(100dvh - 140px); grid-template-rows:minmax(0,1fr);
   }
 }
+
+.audioVersion{display:inline-flex;align-items:center;gap:6px}
+.audioVersion[hidden],#voiceCredit[hidden]{display:none}
+#cinema .tools{flex-wrap:wrap;row-gap:4px}
+#audioVersion{font:inherit;min-height:44px;padding:0 9px;border:1px solid var(--line);background:var(--base);color:inherit;border-radius:4px}
+#voiceCredit{margin:0 20px 14px;color:var(--muted);font-size:12px}

@@ -15,9 +15,9 @@
   <meta property="og:image" content="https://c2256578560-bot.github.io/ChaiciCard/pv/keyart.webp">
   <link rel="icon" href="../art/codex-tide.svg" type="image/svg+xml">
   <link rel="preload" href="title.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="pv.css?v=recall1">
-  <script defer src="films.js?v=recall1"></script>
-  <script defer src="pv.js?v=recall1"></script>
+  <link rel="stylesheet" href="pv.css?v=voicea1">
+  <script defer src="films.js?v=voicea1"></script>
+  <script defer src="pv.js?v=voicea1"></script>
 </head>
 <body>
   <a href="#archive" class="skip">跳到全部影片</a>
@@ -117,6 +117,10 @@
     </header>
     <div id="screen"></div>
     <div class="tools">
+      <span id="audioVersionWrap" class="audioVersion" hidden>
+        <label for="audioVersion">旁白</label>
+        <select id="audioVersion"><option value="score">无旁白</option><option value="voice">中文配音</option></select>
+      </span>
       <label for="language">字幕</label>
       <select id="language">
         <option value="zh">简体中文</option><option value="en" lang="en">English</option><option value="off">关闭</option>
@@ -128,7 +132,7 @@
     </div>
     <p id="playerMessage" role="status"></p>
     <div id="retryPanel" hidden><button id="retry" type="button">重新加载</button><a id="direct">直接打开 MP4 ↗</a></div>
-    <p id="screenDesc"></p>
+    <p id="screenDesc"></p><p id="voiceCredit" hidden></p>
   </dialog>
 </body>
 </html>

@@ -13,7 +13,7 @@
   const released = films.filter(f => f.published);
   const featured = released.slice().sort((a,b) => b.published.localeCompare(a.published))[0];
   const modal = $('cinema');
-  const language = $('language');
+  const language = $('language'), audioVersion = $('audioVersion');
   let active = null;
   let player = null;
   let opener = null;
@@ -125,11 +125,16 @@
     }
   }
 
-  function playFilm(film, autoplay) {
+  function playFilm(film, autoplay, startAt=0, variant='score') {
+    const voiced = variant==='voice' && film.voice?.mp4 ? film.voice : null;
+    if (audioVersion) { audioVersion.value=voiced?'voice':'score'; $('audioVersionWrap').hidden=!film.voice?.mp4; }
+    const credit=$('voiceCredit');
+    if(credit){credit.hidden=!voiced;credit.textContent=voiced?.credit||'中文旁白由 AI 合成。';}
+    const movie=voiced?.mp4||media(film,'mp4');
     releasePlayer();
     const video = document.createElement('video');
     player = video;
-    video.preload = 'none';
+    video.preload = startAt > 0 && !autoplay ? 'metadata' : 'none';
     video.controls = true;
     video.playsInline = true;
     video.setAttribute('aria-label', film.title + ' · ' + film.kind);
@@ -138,7 +143,7 @@
     message.textContent = '';
     $('retryPanel').hidden = true;
     $('expand').hidden = true;
-    $('direct').href = media(film, 'mp4');
+    $('direct').href = movie;
 
     for (const opt of language.options) opt.disabled = false;
     for (const [code,label] of [['zh','简体中文'],['en','English']]) {
@@ -146,7 +151,7 @@
       track.kind = 'subtitles';
       track.label = label;
       track.srclang = code;
-      track.src = media(film,code + '.vtt');
+      track.src = voiced?.tracks?.[code] || media(film,code + '.vtt');
       track.default = code === language.value;
       track.onerror = () => {
         if (player !== video || video.error) return;
@@ -162,6 +167,7 @@
 
     video.onloadedmetadata = () => {
       if (player !== video) return;
+      if(startAt>0) try { video.currentTime=Math.min(startAt,Math.max(0,video.duration-.04)); } catch {}
       applyLanguage(video);
       $('expand').hidden = !(video.requestFullscreen && document.fullscreenEnabled ||
         video.webkitEnterFullscreen || video.webkitRequestFullscreen);
@@ -175,6 +181,11 @@
     video.onerror = () => {
       if (player !== video) return;
       clearTimeout(loadingNotice);
+      if(voiced){
+        playFilm(film,autoplay||!video.paused,video.currentTime||startAt,'score');
+        message.textContent='配音版暂时无法加载，已切回无旁白版。';
+        return;
+      }
       message.textContent = '影片加载失败，请检查网络后重试，或直接打开视频。';
       $('retryPanel').hidden = false;
     };
@@ -194,7 +205,7 @@
       if ([delayMessage,tapMessage].includes(message.textContent)) message.textContent = '';
       $('retryPanel').hidden = true;
     };
-    video.src = media(film,'mp4');
+    video.src = movie;
     $('screen').replaceChildren(video);
     applyLanguage(video);
     if (autoplay) {
@@ -208,7 +219,11 @@
   }
 
   language.onchange = () => { if (player) applyLanguage(player); };
-  $('retry').onclick = () => { if (active) playFilm(active, true); };
+  if(audioVersion)audioVersion.onchange=()=>{
+    if(!active?.voice?.mp4 || !player)return;
+    playFilm(active,!player.paused,player.currentTime||0,audioVersion.value);
+  };
+  $('retry').onclick = () => { if (active) playFilm(active, true, player?.currentTime||0, audioVersion?.value); };
   $('expand').onclick = async () => {
     const video = player;
     if (!video) return;
