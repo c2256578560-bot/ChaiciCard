@@ -17,7 +17,7 @@ def run(browser, url, size):
     pg.goto(url)
     enter_game(pg)
     pg.evaluate("""()=>{
-      const keys=['books','learn','english','read','think','students','questions','ja/水'];
+      const keys=['books','learn','english','read','think','students','questions','cet6/abandonment'];
       localStorage.setItem(storageKey,JSON.stringify(keys));
       const p=readProfile();
       // The highest count is a spelling-only mistake. It must not slip into

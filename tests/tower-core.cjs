@@ -197,14 +197,14 @@ test('inventory: zero stock and unnecessary uses are no-ops, effects are turn-sc
   assert.equal(core.useItem(injured,'potion'),injured);
 });
 
-test('all 1,310 real cards have a stable POS class and match the shop preview, even in homogeneous decks',()=>{
+test('all 1,250 CET-4 cards have a stable POS class and match the shop preview, even in homogeneous decks',()=>{
   const decks=vm.runInNewContext(source('decks.js')+';decks');
   const all=[
     ...Array.from(rows,([word,ipa,meaning])=>({key:word,word,ipa,meaning,deck:'cet4'})),
     ...Object.entries(decks).flatMap(([deck,d])=>Array.from(d.rows||[],([word,ipa,meaning])=>({key:deck+'/'+word,word,ipa,meaning,deck})))
   ];
   const seen = new Set();
-  assert.equal(all.length,1310);
+  assert.equal(all.length,1250);
   const lookup={n:'guard',num:'guard',v:'strike',adj:'boost',adv:'haste',pron:'drain',aux:'drain',
     art:'drain',det:'drain',int:'drain',prep:'link',conj:'link',prefix:'link'};
   for(let i=0;i<all.length;i+=5) {

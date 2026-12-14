@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const S = require('../docs/tower-sentence.js');
 const load = name=>fs.readFileSync(path.join(__dirname,'../docs',name+'.js'),'utf8');
-const rows = vm.runInNewContext(['words','decks','app'].map(n=>load(n).split('const $ =')[0]).join('\n')+'\n;words');
+const rows = vm.runInNewContext(['words','decks','cet6','app'].map(n=>load(n).split('const $ =')[0]).join('\n')+'\n;words');
 const real = keys => ({ entries:keys.split(' ').map(k=>rows.find(e=>e.key===k)) });
 const fixture = real('read books learn english good happy student students study healthy english science quickly interesting study story book a an very about');
 const cast = (s,deck=fixture)=>S.evaluate(s.split(' '),deck);
@@ -46,7 +46,7 @@ test('private deck boundary and untrusted or malformed input',()=>{
   assert.equal(S.evaluate(['I','read'],{}).ok,false);
   assert.equal(S.bank().available,false);
   assert.equal(S.bank({entries:[{},null,{word:'<script>'}]}).available,false);
-  const d=real('ja/水 fr/chat es/agua');
+  const d={entries:[{key:'ja/水',word:'水',deck:'ja'},{key:'fr/chat',word:'chat',deck:'fr'},{key:'es/agua',word:'agua',deck:'es'}]};
   assert.ok(cast('I know the word 水',d).ok);
   assert.ok(cast('I know the word chat and the word agua',d).damage>cast('I know the word 水',d).damage);
   assert.equal(cast('I study the chat',d).ok,false);
@@ -55,7 +55,7 @@ test('private deck boundary and untrusted or malformed input',()=>{
 test('browser API: every available 5-card pack has playable hints composed exclusively of visible tokens',()=>{
   const ctx={}; vm.runInNewContext(load('tower-sentence'),ctx);
   const module=ctx.ChaiciTowerSentence;
-  assert.equal(rows.length,1310);
+  assert.equal(rows.length,5241);
   function check(entries) {
     const opts={entries,correctKeys:entries.slice(-2).map(e=>e.key)};
     const bank=module.bank(opts), available=new Set([...bank.words,...bank.helpers]);

@@ -3,20 +3,20 @@
 const path=require('node:path'),fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const dir=path.resolve(process.argv[2]??process.cwd(),'docs');
 const core=require(path.join(dir,'battle-core.js'));
-const src=['words.js','decks.js','notes.js','app.js'].map(name=>{
+const src=['words.js','decks.js','cet6.js','notes.js','app.js'].map(name=>{
   const s=fs.readFileSync(path.join(dir,name),'utf8');
   return name==='app.js'?s.split('const $ =')[0]:s;
 }).join('\n');
 const {words,notes}=vm.runInNewContext(src+'\n;({words,notes})');
-assert.equal(words.length,1310); assert.equal(new Set(words.map(w=>w.key)).size,words.length);
-assert.ok(words.every(e=>Array.isArray(notes[e.key]||notes[e.word.toLowerCase()])));
+assert.equal(words.length,5241); assert.equal(new Set(words.map(w=>w.key)).size,words.length);
+assert.ok(words.every(e=>Array.isArray(e.study||notes[e.key]||notes[e.word.toLowerCase()])));
 const s=core.start(words,{seed:42});
 const keys=Object.keys(s._cards), bad=keys.filter(k=>!/[一-龥]/.test(s._cards[k].meaning));
 console.log('All decks:',keys.length,'distinct glosses',s._meanings.length,'without Han chars',bad.length,bad.slice(0,10));
 let shown=0;
-for(const deck of ['cet4','ja','es','fr']){
+for(const deck of ['cet4','cet6']){
  const deckWords=words.filter(w=>w.deck===deck);
- for(let n=0;n<deckWords.length;n+=5){
+ for(let n=0;n+5<=deckWords.length;n+=5){
   const owned=deckWords.slice(n,n+5);
   const state=core.start(owned,{seed:n+1});
   assert.equal(state.hand.length,5);

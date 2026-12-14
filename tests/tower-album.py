@@ -34,7 +34,7 @@ def run(browser,url,w):
     assert pg.is_visible('#home') and pg.input_value('#elementPackSelect')=='strike'
     assert pg.evaluate("collection.size")==1
     pg.evaluate("""() => {
-        localStorage.setItem(storageKey, JSON.stringify(['read','learn','books','english','good','bad','ja/水','es/agua','fr/eau']));
+        localStorage.setItem(storageKey, JSON.stringify(['read','learn','books','english','good','bad','cet6/abandonment','cet6/abnormally','cet6/abolish']));
         localStorage.setItem(learnedKey, JSON.stringify(['learn']));
         profile.history.read={wrong:true,misses:1};
         profile.towerElementLevels={strike:2};save();
@@ -46,7 +46,7 @@ def run(browser,url,w):
     assert pg.locator('#albumCards article').count()==9
     width(pg,'9 cards');shot('owned')
     pg.select_option('#albumKind','guard')
-    assert pg.locator('#albumCards article').count()==5
+    assert pg.locator('#albumCards article').count()==pg.evaluate("""[...collection].filter(k=>ChaiciBattleCore.elementOf(byKey.get(k))==='guard').length""")
     pg.select_option('#albumPos','adj')
     assert pg.locator('#albumCards h2').all_text_contents()==['english']
     pg.click('#albumReset')
@@ -55,12 +55,13 @@ def run(browser,url,w):
     pg.fill('#albumSearch','nonsense_xyz')
     assert pg.is_visible('#empty') and pg.is_disabled('#albumPractice')
     pg.click('#album .ta-empty button')
-    pg.fill('#albumSearch','みず')
-    assert pg.locator('#albumCards h2').all_text_contents()==['水']
+    pg.fill('#albumSearch','abandonment')
+    assert pg.locator('#albumCards h2').all_text_contents()==['abandonment']
     pg.click('#albumReset')
     pg.click('#learningFilters [data-status=learned]')
     assert pg.locator('#albumCards h2').all_text_contents()==['learn']
     pg.click('#albumReset')
+    pg.select_option('#albumDeck','cet4')
     pg.select_option('#albumSort','level')
     assert set(pg.locator('#albumCards h2').all_text_contents()[:2])=={'read','learn'}
     pg.fill('#albumSearch','火元素')
@@ -133,11 +134,11 @@ def run(browser,url,w):
     pg.click('#albumNav')
     pg.click('#albumReset')
     pg.click('#albumNext')
-    assert '2 / 55' in pg.inner_text('#albumPage')
+    assert '2 / 219' in pg.inner_text('#albumPage')
     pg.click('#filters [data-filter=SSR]')
     assert '1 /' in pg.inner_text('#albumPage')
-    pg.select_option('#albumDeck','ja')
-    assert pg.locator('#albumCards .card').count()==5
+    pg.select_option('#albumDeck','cet6')
+    assert pg.locator('#albumCards .card').count()==24
     pg.click('#albumPractice')
     assert pg.is_visible('#quiz[open]')
     pg.click('#quizClose')

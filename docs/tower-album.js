@@ -64,7 +64,7 @@
     <button type="button" id="albumReset">重置</button>
     </div>
     <div class="ta-selects">
-      <select id="albumDeck" aria-label="按语种筛选"><option value="">全部语种</option></select>
+      <select id="albumDeck" aria-label="按词库筛选"><option value="">全部词库</option></select>
       <select id="albumPos" aria-label="按词性筛选，含兼类"><option value="">全部词性</option></select>
       <select id="albumPath" aria-label="按战斗类型筛选"><option value="">全部类型</option></select>
       <select id="albumKind" aria-label="按元素筛选"><option value="">全部元素</option></select>

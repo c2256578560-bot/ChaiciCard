@@ -79,7 +79,7 @@ def run_one(browser,url,size,touch,baseline,shots):
         ok(not errors,'page startup',errors)
         s=session(pg)
         ok(s['size']==0 and s['used']==0 and s['remaining']==5,'clean browser: 5 packs, 0 cards')
-        ok(s['words']>=1310,'word library loaded',s['words'])
+        ok(s['words']>=5241,'word library loaded',s['words'])
         width(pg,'home');take('home')
         if baseline: print(' Baseline standalone opener present:',bool(s['controls']),flush=True)
         else:

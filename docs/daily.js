@@ -18,6 +18,7 @@ function elementCandidates(deck,id){
   return elementPackCache.get(key)||[];
 }
 function qualifiesElementPack(deck,id,shiny=shinySelected){
+  if(!Object.hasOwn(decks,deck))return false;
   if(id==='all')return true;
   const list=elementCandidates(deck,id);
   return list.length>=5&&(!shiny||list.some(e=>['SR','SSR'].includes(e.tier.id)));
@@ -27,7 +28,7 @@ function openElementPack(id){
   shinySelected=false;
   let deck=$('deckSelect').value;
   if(!qualifiesElementPack(deck,id,false))deck=Object.keys(decks).find(d=>qualifiesElementPack(d,id,false));
-  if(!deck){toast('这个元素还没有够 5 张的语种卡池');return;}
+  if(!deck){toast('这个元素还没有够 5 张的词库');return;}
   if(deck!==profile.deck)selectDeck(deck);
   draw=[];
   elementSelected=id;
@@ -79,8 +80,8 @@ function updateQuota() {
   const hint=$('elementPackHint');
   hint.textContent=element ? matches
     ? element.name+'元素 · '+(wrong?wrong+' 个错词优先':'按复习间隔随机')+(shinySelected?' · 含 SR/SSR 保底':'')
-    : '此语种或包型没有足够的'+element.name+'元素词，请切换元素或包型。'
-    : '指定元素可优先抽到同元素、同语种的错词。';
+    : '此词库或包型没有足够的'+element.name+'元素词，请切换元素或包型。'
+    : '指定元素可优先抽到同元素、同词库的错词。';
   const summary = '今日免费 '+remaining()+' / '+freeLimit+' 包 · 普通库存 '+extras()+' · 炫包库存 '+shinyStock();
   $('quota').textContent = summary;
   $('stock').textContent = summary+' · 今日限购 '+paidToday()+'/'+paidLimit;
@@ -126,6 +127,7 @@ function weightedPick(candidates) {
 
 function choosePack(deck,day,date,shiny=false,element='all') {
   const candidates = elementCandidates(deck,element);
+  if(candidates.length<5)return [];
   if(element!=='all')return window.ChaiciRecallWeights.selectElement(candidates,{
     history:profile.history,exposures:day.exposures,lastPack:day.lastPack,owned:collection,shiny
   });
@@ -176,6 +178,7 @@ function choosePack(deck,day,date,shiny=false,element='all') {
 function reservePack() {
   const deck = $('deckSelect').value, shiny = shinySelected, element=elementSelected;
   return transactPack(()=>{
+    if(!qualifiesElementPack(deck,element,shiny))return null;
     if(shiny ? !shinyStock() : !remaining() && !extras()) return null;
     const day = today(), date = dayKey();
     const cards = choosePack(deck,day,date,shiny,element);
@@ -198,7 +201,7 @@ function reservePack() {
     profile.lastReceipt=day.lastPack;
     localStorage.setItem(clubKey,JSON.stringify(profile));
     for(const key of day.lastPack) collection.add(key);
-    localStorage.setItem(storageKey,JSON.stringify([...collection]));
+    persistWords(storageKey,collection);
     save();
     return {cards,fresh,shiny,element,reviewPicks};
   });
@@ -223,7 +226,7 @@ $('buyExtra').onclick=async()=>{
 };
 $('toMarket').onclick=()=>$('marketNav').click();
 for(const key of profile.lastReceipt || []) if(byKey.has(key)) collection.add(key);
-try { localStorage.setItem(storageKey,JSON.stringify([...collection])); } catch {}
+try { persistWords(storageKey,collection,(profile.lastReceipt||[]).filter(isRetiredWord)); } catch {}
 refreshCount();
 save();
 updateQuota();

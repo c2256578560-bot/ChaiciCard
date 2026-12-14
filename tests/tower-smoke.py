@@ -461,7 +461,7 @@ def skills(ui):
     ui.click('#albumNext')
     ui.click('#marketNav')
     ui.snap('full-market')
-    ok(p.evaluate('collection.size===1310'), 'full album opens and paginates; shop fits screen')
+    ok(p.evaluate('collection.size===5241'), 'full album opens and paginates; shop fits screen')
 
 
 def migration(ui):

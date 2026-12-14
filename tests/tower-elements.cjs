@@ -5,7 +5,7 @@ const fs = require('node:fs'), vm = require('node:vm'), path = require('node:pat
 const core = require('../docs/battle-core.js');
 const load = name => fs.readFileSync(path.join(__dirname,'../docs',name+'.js'),'utf8');
 const all = Array.from(vm.runInNewContext(
-  ['words','decks','app'].map(n=>load(n).split('const $ =')[0]).join('\n')+';words'));
+  ['words','decks','cet6','app'].map(n=>load(n).split('const $ =')[0]).join('\n')+';words'));
 const pack = ['read','books','learn','english','good'].map(key=>all.find(e=>e.key===key));
 const ids = ['strike','guard','boost'];
 const start = (owned=pack,opts={}) => core.start(owned,{tower:true,elements:ids,seed:177,...opts});

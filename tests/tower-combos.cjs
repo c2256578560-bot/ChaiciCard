@@ -15,8 +15,8 @@ const cards = [
 const byKey = new Map(cards.map(c=>[c.key,c]));
 const pair = (a,b) => combo.evaluate(byKey.get(a),byKey.get(b));
 
-test('all 1,310 cards have a POS; pron. is not n.; aliases and alternative POS work', () => {
-  assert.equal(cards.length,1310);
+test('all 1,250 CET-4 cards have a POS; pron. is not n.; aliases and alternative POS work', () => {
+  assert.equal(cards.length,1250);
   for (const card of cards) assert.ok(combo.posLabel(card),card.key);
   assert.deepEqual(combo.tags(byKey.get('you')),['pron']);
   assert.deepEqual(combo.tags(byKey.get('english')),['n','adj']);
@@ -40,6 +40,11 @@ test('starter hand demonstrates play order, joint moves and resonance', () => {
 });
 
 test('foreign nouns match curated themes and translations, not accidental spellings', () => {
+  for(const [deck,word] of [['ja','電車'],['es','estación'],['fr','livre'],['ja','水'],
+    ['fr','eau'],['es','pan'],['fr','pain'],['es','billete'],['ja','切符']]){
+    const key=deck+'/'+word;
+    byKey.set(key,{key,deck,word});
+  }
   assert.equal(pair('ja/電車','es/estación').resonance,'出行共鸣');
   assert.equal(pair('fr/livre','book').resonance,'同义共鸣');
   assert.equal(pair('ja/水','fr/eau').heal,1);

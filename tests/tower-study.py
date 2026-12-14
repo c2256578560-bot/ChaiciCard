@@ -20,7 +20,7 @@ def run(b,url,size):
     pg.locator('#tsStart').click()
     assert pg.locator('#home').is_visible()
     pg.evaluate("""()=>{
-      const keys=['read','books','english','ja/水','fr/étoile','es/agua','learn','think','questions','students'];
+      const keys=['read','books','english','cet6/abandonment','cet6/abnormally','cet6/abolish','learn','think','questions','students'];
       localStorage.setItem(storageKey,JSON.stringify(keys));
       localStorage.setItem(learnedKey,JSON.stringify(['read']));
       const p=readProfile(); p.days[dayKey()]={fresh:keys.slice(0,3),correct:['read']};
@@ -40,14 +40,14 @@ def run(b,url,size):
     pg.locator('#tsNext').click()
     assert pg.locator('#mistakeList article').count()==3
     pg.locator('#tsPrev').click()
-    pg.locator('#tsFind').fill('etoile')
-    assert pg.locator('#mistakeList h3').inner_text()=='étoile'
+    pg.locator('#tsFind').fill('abnormally')
+    assert pg.locator('#mistakeList h3').inner_text()=='abnormally'
     assert pg.evaluate('document.activeElement.id')=='tsFind'
     pg.locator('#tsReset').click()
-    pg.locator('#tsLanguage').select_option('ja')
-    assert pg.locator('#mistakeList h3').inner_text()=='水'
+    pg.locator('#tsLanguage').select_option('cet6')
+    assert set(pg.locator('#mistakeList h3').all_text_contents())=={'abandonment','abnormally','abolish'}
     pg.locator('#tsSource').select_option('battle')
-    assert pg.locator('#tsBatch').is_disabled()
+    assert pg.locator('#mistakeList h3').all_text_contents()==['abnormally']
     pg.locator('#tsReset').click()
     pg.locator('#tsSource').select_option('spelling')
     assert pg.locator('#mistakeList article').count()==5
@@ -64,20 +64,20 @@ def run(b,url,size):
     assert not pg.evaluate('profile.history.read.wrong')
     assert pg.locator('#tsSource').input_value()=='battle'
     pg.locator('#tsReset').click()
-    pg.locator('#tsFind').fill('水')
-    pg.locator('[data-retry="ja/水"]').click()
+    pg.locator('#tsFind').fill('abandonment')
+    pg.locator('[data-retry="cet6/abandonment"]').click()
     pg.locator('#quizAnswer').fill('wrong')
     pg.locator('#quizCheck').click()
-    pg.locator('#quizAnswer').fill('みず')
+    pg.locator('#quizAnswer').fill('ABANDONMENT')
     pg.locator('#quizCheck').click()
     pg.locator('#quizClose').click()
-    pg.wait_for_function('document.activeElement.dataset.retry==="ja/水"')
-    assert pg.evaluate("profile.history['ja/水'].wrong")
-    pg.locator('[data-retry="ja/水"]').click()
-    pg.locator('#quizAnswer').fill('水')
+    pg.wait_for_function('document.activeElement.dataset.retry==="cet6/abandonment"')
+    assert pg.evaluate("profile.history['cet6/abandonment'].wrong")
+    pg.locator('[data-retry="cet6/abandonment"]').click()
+    pg.locator('#quizAnswer').fill('abandonment')
     pg.locator('#quizCheck').click()
     pg.locator('#quizClose').click()
-    pg.wait_for_function("profile.history['ja/水'].wrong===false")
+    pg.wait_for_function("profile.history['cet6/abandonment'].wrong===false")
     pg.locator('#study [data-mode=learning]').click()
     pg.locator('#study [data-mode=learned]').click()
     assert pg.locator('#mistakeList article').count()==2
@@ -93,7 +93,7 @@ def run(b,url,size):
     pg.locator('#studyNav').click()
     assert pg.locator('#newGoal').input_value()=='7'
     assert pg.locator('#reviewGoal').input_value()=='8'
-    assert pg.evaluate('profile.history.read.wrong===false && profile.history["ja/水"].wrong===false')
+    assert pg.evaluate('profile.history.read.wrong===false && profile.history["cet6/abandonment"].wrong===false')
     assert not errors,errors
     ctx.close()
     print(' PASS notebook',size,flush=True)

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const core=require('../docs/battle-core.js');
 const load=name=>fs.readFileSync(path.join(__dirname,'../docs',name+'.js'),'utf8');
-const all=Array.from(vm.runInNewContext(['words','decks','app'].map(n=>load(n).split('const $ =')[0]).join('\n')+';words'));
+const all=Array.from(vm.runInNewContext(['words','decks','cet6','app'].map(n=>load(n).split('const $ =')[0]).join('\n')+';words'));
 const byKey=new Map(all.map(e=>[e.key,e]));
 const owned=(keys)=>keys.map(k=>byKey.get(k));
 const main=owned(['read','books','learn','weather','climate']);
