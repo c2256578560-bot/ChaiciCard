@@ -202,3 +202,9 @@ body.quiet *,body.quiet *:before,body.quiet *:after{animation-duration:.001ms!im
 @media(prefers-reduced-motion:reduce){#titleScreen.front *{animation:none!important}}
 body.quiet #titleScreen.front *{animation:none!important}
 body:has(#introPV[open]) .echo-scene *{animation-play-state:paused}
+
+/* Keep the optional fifth menu item reachable in narrow mobile webviews. */
+.echo-links{flex-wrap:wrap;row-gap:4px}
+@media(max-width:340px){
+ #titleScreen.front #titleBody .echo-links :is(a,button){min-width:44px;padding-inline:3px}
+}

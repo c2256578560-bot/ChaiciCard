@@ -7,7 +7,7 @@ from smoke import launch, local_page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1] / "docs"
 DIALOG = "#towerLoreJournal"
-SPOILER = "而你，也不是第一次登上这座塔。"
+SPOILER = "桌上那碗汤还冒着热气。"
 PUBLIC = ["萤露林", "潮音港", "余烬城", "霜镜峰", "星穹馆"]
 SECRET = ["第一枚字", "大遗忘", "失名者", "旧影", "最后的回响"]
 

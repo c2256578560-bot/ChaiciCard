@@ -45,6 +45,10 @@ body:has(#towerLoreJournal[open]) {overflow:hidden}
   display:inline-flex;flex:none;width:20px;height:20px;
 }
 .tlj-icon svg {width:100%;height:100%}
+#towerLoreJournal button[data-lore-codex] {
+  display:flex;width:calc(100% - 2 * clamp(13px,4vw,21px));margin:10px auto 0;
+  border-color:#e6c5804d;color:var(--tlj-gold);background:#302b45;
+}
 #towerLoreJournal [data-lore-page] {
   margin:14px clamp(13px,4vw,21px) 20px;
   padding:0;min-height:min(265px,43svh);border-radius:12px;

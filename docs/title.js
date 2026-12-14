@@ -51,6 +51,7 @@
    <nav aria-label="主菜单" class="echo-links">
     <button id="loadGame">${symbol('load')}读取存档</button>
     <button id="prefs">${symbol('prefs')}设置</button>
+    <button id="titleCodex" type="button" data-lore-codex="poem" aria-haspopup="dialog">${symbol('load')}塔中典籍</button>
     <button id="trophies">${symbol('trophies')}成就</button>
     <a class="title-guide" href="./guide/">${symbol('guide')}官网与攻略</a>
    </nav>`,'front');

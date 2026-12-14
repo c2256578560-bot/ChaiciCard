@@ -90,7 +90,7 @@ def journal(p, opener, expected):
     dialog.locator('[data-lore-stage="40"]').tap()
     text = dialog.locator('[data-lore-page]').inner_text()
     assert ('尚未解锁' in text) == (40 not in expected)
-    assert ('不是第一次' in text) == (40 in expected)
+    assert ('桌上那碗汤还冒着热气。' in text) == (40 in expected)
     dialog.locator('[data-lore-close]').tap()
     dialog.wait_for(state='hidden')
     assert raw(p) == before

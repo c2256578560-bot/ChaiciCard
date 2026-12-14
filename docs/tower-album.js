@@ -19,7 +19,7 @@
     return button;
   };
   const heading = root.querySelector('.section-heading');
-  heading.querySelector('.kicker').textContent='TIDE ARCHIVE   /   藏书室';
+  heading.querySelector('.kicker').textContent='《万物词典》 · 原初圣语';
   const milestone = el('div','ta-mark');
   heading.append(milestone);
   const atlas = el('div','ta-atlas');
@@ -313,6 +313,7 @@
     $('albumPractice').onclick=e=>startReview(visible,e.currentTarget);
     emptyAction.hidden=!!list.length;
     if (!total) {
+      $('empty').textContent='拆开第一包词卡，找回失落的言印。';
       const preview=el('div','ta-sample');
       preview.append(el('p','', '联招组合示例 · 尚未收集'));
       const pair=el('div','ta-sample-cards');
