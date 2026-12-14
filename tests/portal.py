@@ -52,6 +52,7 @@ with local_page(ROOT/'docs') as url,sync_playwright() as pw:
         page.wait_for_function("document.querySelector('#share-status').innerText.includes('复制')")
         assert page.locator('#share-status').is_visible()
         page.click('.hero a[href*="open=load"]')
+        skip_prologue(page)
         assert '暂无存档' in page.inner_text('#titleBody')
         page.go_back()
         page.click('.hero a[href*="open=new"]')

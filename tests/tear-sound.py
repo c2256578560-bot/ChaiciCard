@@ -3,6 +3,7 @@ Run with --preview /tmp/sfx.wav to export a listenable collage of synthesized cl
 """
 import argparse
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch,local_page,sync_playwright
 from math import log10
 from struct import pack
@@ -34,6 +35,7 @@ def browser_qa(page,url):
     page.on('pageerror',lambda err:errors.append(str(err)))
     page.add_init_script(CORE)
     page.goto(url)
+    skip_prologue(page)
     assert page.evaluate("sfxTrace.contexts===0 && sfxTrace.starts===0"), "Auto-playing at startup"
     page.evaluate("""() => {
       const b=document.createElement('button');

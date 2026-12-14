@@ -10,6 +10,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url,sync_playwrig
   errors=[]
   a.on('pageerror',lambda e:errors.append(str(e)))
   a.goto(url)
+  skip_prologue(a)
   a.click('#newGame')
   a.click('[data-job="2"]')
   a.click('#deploy')

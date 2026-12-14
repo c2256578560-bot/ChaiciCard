@@ -41,3 +41,94 @@ body.quiet *,body.quiet *:before,body.quiet *:after{animation-duration:.001ms!im
 @media(prefers-reduced-motion:reduce){#titleScreen *{transition:none!important}}
 
 #titleBody .title-guide{display:inline-block;color:#eecca0;text-decoration:underline;text-underline-offset:.25em;margin-top:.72rem;font-size:.82rem;padding:.4rem .1rem}#titleBody .title-guide:focus-visible{outline:2px solid #eed3a4;outline-offset:.25rem}
+
+/* The film is a top-layer dialog over the already rendered title / deep link.
+   Scale to fit (not cover): names and the last line stay visible on phones. */
+#titleBody #replayIntro{color:#ffe8b5;border-color:#ecc77d9e}
+#titleBody #introNotice{color:#ffdaa4}
+#introPV{
+ position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;overflow:hidden;isolation:isolate;
+ color:#fff3db;background:#050711;font:500 14px/1.3 system-ui,sans-serif;
+}
+#introPV[open]{display:grid;place-items:center}
+#introPV::backdrop{background:transparent}
+#introPV.ip-end{transition:opacity .25s ease-out;opacity:0}
+#introPV .ip-frame{
+ position:relative;width:min(100%,177.77778vh);width:min(100%,177.77778dvh);
+ aspect-ratio:16/9;background:#050711;pointer-events:none;
+}
+#introPV video{display:block;width:100%;height:100%;object-fit:contain}
+#introPV .ip-time{position:absolute;bottom:0;left:0;width:100%;height:2px;background:#e4d4a530}
+#introPV .ip-time i{display:block;height:100%;background:#ffe3ac;transform:scaleX(0);transform-origin:left;transition:transform .24s linear}
+#introPV .ip-label{display:none}
+#introPV .ip-sub{
+ position:absolute;bottom:6%;left:5%;width:90%;text-align:center;
+ font:600 clamp(15px,2.15vw,32px)/1.45 'Songti SC','Noto Serif CJK SC',serif;
+ letter-spacing:.1em;color:white;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 14px #000;
+}
+#introPV .ip-sub:lang(en){font-family:Georgia,serif;letter-spacing:.02em}
+#introPV .ip-controls{
+ position:absolute;inset:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) auto max(14px,env(safe-area-inset-left));
+ display:flex;gap:8px;align-items:center
+}
+#introPV button{
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ padding:0 16px;min-height:44px;min-width:64px;
+ font:600 14px system-ui,sans-serif;color:#fff2d6;
+ background:#090b19c9;border:1px solid #ebcc8d77;border-radius:999px;
+ touch-action:manipulation;white-space:nowrap;cursor:pointer
+}
+#introPV button:focus-visible{outline:2px solid #f9e6b8;outline-offset:3px}
+#introPV button:active{background:#554128}
+#introPV [data-pv-sound]{color:#302338;background:#f7dca1;border-color:#fff2bd}
+#introPV [data-pv-sound][aria-pressed=true]{color:#ffedc7;background:#090b19c9;border-color:#ebcc8d77}
+#introPV svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#introPV [aria-pressed=false] path:nth-child(2),#introPV [aria-pressed=true] path:last-child{display:none}
+#introPV [data-pv-skip]{margin-left:auto}
+#introPV [data-pv-skip] span{font:20px Georgia;transform:translateY(-1px)}
+#introPV [data-pv-play],#introPV .ip-state{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ padding:12px 22px;border:1px solid #ffe9b0ab;border-radius:32px;background:#101126e8;color:#ffeac2;
+}
+@media(max-aspect-ratio:4/3){
+ #introPV::before{
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(#080c22bf,#08091788,#080b20ef),url('./pv/media/intro.jpg') center/cover;
+  filter:blur(26px);opacity:.7
+ }
+ #introPV .ip-label{
+  display:block;position:absolute;bottom:calc(100% + 17px);width:100%;
+  text-align:center;letter-spacing:.28em;font:12px/1.4 Georgia,serif;color:#f2d7a6;
+ }
+ #introPV .ip-sub{top:calc(100% + 18px);bottom:auto;font-size:clamp(16px,4.6vw,24px)}
+}
+@media(max-width:450px){
+ #introPV .ip-controls{left:10px;right:10px;gap:6px}
+ #introPV button{padding:0 11px;font-size:13px}
+}
+@media(max-width:350px){
+ #introPV button{padding:0 8px}
+ #introPV .ip-sub:lang(en){font-size:15px}
+}
+@media(max-height:430px){
+ #introPV .ip-controls{top:max(7px,env(safe-area-inset-top))}
+ #introPV button{padding:0 10px;font-size:13px}
+ #introPV .ip-label{display:none}
+}
+
+/* The cut back to the title must not split 词界回响 across two lines, or
+   push the load/settings buttons below the fold in landscape on phones. */
+@media(min-aspect-ratio:1/1) and (max-width:800px){
+ #titleScreen.front #titleBody{width:52%;padding-inline:3vw}
+ #titleScreen.front #titleBody h1{font-size:min(9vw,64px);white-space:nowrap}
+ #titleScreen.front #titleBody .roman{font-size:min(2.5vw,13px);letter-spacing:.22em}
+}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ #titleScreen.front #titleBody{padding-block:8px;gap:clamp(4px,1.4vh,7px)}
+ #titleScreen.front #titleBody h1{font-size:min(9vw,13vh,60px)}
+ #titleScreen.front #titleBody .sigil{font-size:11px}
+ #titleScreen.front #titleBody .roman{margin-bottom:4px}
+ #titleScreen.front #titleBody button{min-height:44px;font-size:15px;padding:6px 4px}
+ #titleScreen.front #titleBody .title-guide{margin-top:0;padding:5px 0}
+}

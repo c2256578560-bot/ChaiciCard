@@ -2,6 +2,7 @@
 CHROMIUM_BIN=/path/to/chromium python tests/tower-lore-journal.py
 """
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1] / "docs"
@@ -21,6 +22,7 @@ def check(browser, base, w, h, reduce):
     p.on("pageerror",lambda err: errors.append(str(err)))
     p.set_default_timeout(5000)
     p.goto(base)
+    skip_prologue(p)
     if not p.evaluate("!!window.TowerLoreJournal"):
         p.add_script_tag(url=base+"tower-lore-journal.js")
         p.add_style_tag(url=base+"tower-lore-journal.css")

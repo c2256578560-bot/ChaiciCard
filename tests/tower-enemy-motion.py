@@ -11,6 +11,7 @@ FORECAST = 'ChaiciBattleCore.forecast(readProfile().towerRun)'
 
 def open_first_fight(p,url):
     p.goto(url)
+    skip_prologue(p)
     p.click('#newGame')
     p.click('#deploy')
     skip_prologue(p)

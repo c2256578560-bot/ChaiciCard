@@ -13,6 +13,7 @@ with local_page(Path(__file__).resolve().parents[1]/'docs') as url, sync_playwri
         click = page.click
         js = page.evaluate
         page.goto(url)
+        skip_prologue(page)
         assert page.locator('#newGame').is_visible()
         assert not page.locator('#dock').is_visible()
         click('#loadGame')

@@ -19,7 +19,7 @@ def check(browser, url, hero, title):
     p.tap('#newGame')
     p.tap(f'[data-job="{hero}"]')
     p.tap('#deploy')
-    p.tap('#lorePrologue [data-lore-skip]')
+    assert not p.locator('#lorePrologue').count()
     p.locator('#pack').press('Enter')
     p.wait_for_function("!opening && draw.length===5 && !$('reader').hidden")
     p.tap('#battleFromReader')

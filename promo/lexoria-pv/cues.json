@@ -1,0 +1,46 @@
+{
+  "intro": [
+    {"start":0.18, "end":2.8, "zh":"文字赋予世界意义，", "en":"Words gave the world meaning.", "shot":"0–3s. 一枚金色字形从虚空中写出；穿过笔画，英文字母结成星群，世界弧线升起。"},
+    {"start":3, "end":5.95, "zh":"遗忘却让万物归于虚无。", "en":"Oblivion took it all away.", "shot":"3–6s. 贴着云层俯冲穿越词源都城，七色光轨与词卡盘旋；末拍暗线穿过天幕。"},
+    {"start":6.05, "end":8.65, "zh":"当文明即将熄灭，", "en":"As civilization flickered out,", "shot":"6–9s. 墨裂迅速蔓延，拆散字形；城市坍塌，仰角见黑塔刺破天空。"},
+    {"start":8.88, "end":11.56, "zh":"回响者应运而生。", "en":"the Echo-bearers arose.", "shot":"9–12s. 书页、法杖、盾面做连续遮幅转场，三位回响者召唤词卡，元素相撞，奥义爆发。"},
+    {"start":11.88, "end":14.62, "zh":"以词为刃，重写命运。", "en":"Wield words as blades. Rewrite fate.", "shot":"12–15s. 爆光转废墟晨光；苏醒、金尘汇成《词界回响》徽标和「文字有尽，回响无终。」停至主菜单。"}
+  ],
+  "world": [
+    {"start":0,"end":7,"zh":"时间还没有名字的时候，虚空里，亮起了第一枚文字。","en":"Before time had a name, the first letter shone in the void.","shot":"黑场里一点金墨先落，镜头贴近笔锋，写完第一枚文字。"},
+    {"start":7,"end":15,"zh":"火焰有了温度，海洋有了边界，星辰从此沿着自己的轨迹运行。","en":"Fire took on warmth. The sea found its shores. The stars traced their paths.","shot":"火星转星辰，星河落成海面反光，拉远见被光勾出的海岸。"},
+    {"start":15,"end":23,"zh":"文字汇成词源。人们借它架起桥梁，让一座座城，在词界拔地而起。","en":"Letters flowed into the Wordsource. With its power, people built bridges and cities across Lexoria.","shot":"将星轨压成桥拱；由低向高穿过桥面与云层，塔尖自墨线里生长。"},
+    {"start":23,"end":31,"zh":"七种元素在指尖流转。人们把一生最珍贵的记忆，封进小小的卡牌。","en":"Seven elements danced at their fingertips. They sealed their dearest memories in tiny cards.","shot":"旋轨掠过七色微光，镜头落入一张卡面；卡上是完好的城市与街道。"},
+    {"start":31,"end":39,"zh":"直到那天，天空裂开了。一条街的名字从路牌上消失，接着，整条街也消失了。","en":"Then the sky split. A name vanished from a street sign. A moment later, the street was gone.","shot":"断音半拍。天缝反射在牌面；笔画逐一脱落，楼宇与街景被墨吃空。"},
+    {"start":39,"end":47,"zh":"后来，人们称它为大遗忘。失去意义的文字扭曲成怪物，蚀词者。","en":"They called it the Great Forgetting. Stripped of meaning, words twisted into monsters: the Word-Eaters.","shot":"在负空间里跟随漂浮残字；笔画反向折叠，拉成长影与怪物的轮廓。"},
+    {"start":47,"end":55,"zh":"无尽之塔从废墟里升起。那里藏着失落的文字，还是遗忘的源头？","en":"The Endless Tower rose from the ruins. Did it hold the lost words, or the source of the Forgetting?","shot":"由碎石滑至黑塔基座，极低角度上摇，云流向下倒卷，塔顶沉入天缝。"},
+    {"start":55,"end":63,"zh":"有人仍能听见文字的声音。他们唤醒卡牌，世人称他们为回响者。","en":"A few could still hear the words. They awakened the cards and came to be called Echo-bearers.","shot":"词卡翻转引出三人轮廓，共用同一组七色光，不将职业和元素绑定。"},
+    {"start":63,"end":71,"zh":"塔内，森林的尽头传来潮声。推开港口的门，却走进了余烬中的城。","en":"Inside, waves broke at the forest’s edge. A door in the harbor opened onto a city of embers.","shot":"林间萤火匹配海港灯火，越过港口的门，灰烬将水面占满。"},
+    {"start":71,"end":79,"zh":"有个怪物，在倒下前做了一个敬礼的动作。它曾经，守护过谁？","en":"One monster saluted before it fell. Who had it once sworn to protect?","shot":"怪物的墨影一瞬间叠出守卫姿态；轮廓解体，不交代具体身份。"},
+    {"start":79,"end":87,"zh":"你在废墟中醒来，记不起自己的名字。怀里，只有一本空白的词典。","en":"You wake among the ruins with no memory of your name. In your arms, a blank dictionary.","shot":"由暗至明，主观镜头对焦废墟，金灰从袖口滑落；空白书页翻过。"},
+    {"start":87,"end":94,"zh":"如果世界终将遗忘一切，你还愿意记住什么？","en":"If the world is destined to forget everything, what will you choose to remember?","shot":"压去鼓点，镜头停在字典上。让一小点萤光擦过纸面，从斜光看出凹痕。"},
+    {"start":94,"end":100,"zh":"扉页上，为什么会有你熟悉的笔迹？","en":"Why does the handwriting on the first page look so familiar?","shot":"留出开头第一笔的形状；不写全，不指明笔迹归属，切黑再落片名。"}
+  ],
+  "gameplay": [
+    {"start":0,"end":6,"zh":"如果下一张牌，是你昨天背错的词呢？","en":"What if the next card is the word you missed yesterday?","shot":"实机手牌掠过，放大一张待选的词卡。","fact":"错词可能再次遇见，非保证复现；不可造假某次系统强制发牌。"},
+    {"start":6,"end":13,"zh":"先选一位回响者。无论选谁，七种元素都能用。","en":"Choose your Echo-bearer. All three can wield all seven elements.","shot":"职业选择页平移切过三名角色，确认其中一位。","fact":"三职业，局内不能切换。火、岩、光、风、水、雷、冰由词卡决定，不由职业决定。"},
+    {"start":13,"end":20,"zh":"沿着封条撕开卡包。五张词卡，加入你的收藏。","en":"Tear along the seal. Five word cards join your collection.","shot":"从封条拖动动作切到五卡展开，给 read 和 books 留下辨认时间。","fact":"每包五张，不许称五张均为未拥有的新卡。首个英语混合普通包含教学词。"},
+    {"start":20,"end":27,"zh":"每场战斗从收藏里抽牌。选对词义，技能才会生效。","en":"Each battle draws from your collection. Pick the right meaning to activate a card.","shot":"进战，真实词义选项与作答结果同镜，保留怪物受击和数值变化。","fact":"每战最多 15 张不同词，起手 5 张；教学战优先教学词。"},
+    {"start":27,"end":34,"zh":"同一回合，连续答对火与岩。熔铸，既能进攻，又能加盾。","en":"Get Fire and Rock right in succession in one turn. Forge deals damage and grants a shield.","shot":"连续答对 read → books；对焦熔铸提示、伤害和护盾变化。","fact":"火 + 岩 = 熔铸，基础反应伤害 +2、护盾 +4，另计语义共鸣和其他加成，不混称。"},
+    {"start":34,"end":41,"zh":"答对两张牌，再用英文组出完整的句子，释放奥义。","en":"Get two cards right, then build a valid English sentence to unleash your Ultimate.","shot":"用实机组出 I read books. 等有效句，触发奥义，保留实际动画。","fact":"当场答对两张后可用，每场一次，限本场可用词与辅助词、有效句型；非任意作文。"},
+    {"start":41,"end":48,"zh":"两个道具栏位。带上药水，还是给自己多备一层盾？","en":"Two item slots. Pack a potion, or bring an extra shield?","shot":"个人界面两格装备，切换到战斗中使用已装备道具。","fact":"两个栏位可装备两种不同道具，成功使用才消耗库存；单格每层最多用一次。"},
+    {"start":48,"end":56,"zh":"前面是精英战，岔路上有营地和行商。下一步，你怎么选？","en":"An elite lies ahead. Other paths offer camps and merchants. Which way will you go?","shot":"地图展示多个真实路线和不同楼层的补给、精英节点。","fact":"不暗示每次分支同时出现全部节点；路线随新远征变化。"},
+    {"start":56,"end":64,"zh":"五片区域，四十层塔。看清首领的下一招，再决定出哪张牌。","en":"Five regions. Forty floors. Read the boss’s next move before playing your card.","shot":"保留真实首领标志和攻击预告，接出牌、攻防动作。","fact":"每区八层，每区第八层首领战。无尽之塔是故事名称，不是无限生成楼层。"},
+    {"start":64,"end":70,"zh":"回到错词本，看看那个词。这一次，你记住了吗？","en":"Find that word in your review list. Do you remember it now?","shot":"错词本回扣开头的词，末镜品牌和立即游玩。","fact":"战斗错答进入学习 → 错词本，独立拼对一次移出，同设备同浏览器保存。"}
+  ],
+  "cast": [
+    {"start":0,"end":4,"zh":"三个人，三种记住世界的方式。","en":"Three people. Three ways to remember the world.","shot":"三联画切入眼神，书、杖、盾依次出现。"},
+    {"start":4,"end":10,"zh":"博识者在残缺的星图里，寻找失落的名字。","en":"The Scholar searches a torn star chart for lost names.","shot":"紫色书页横切，星图缺口映入镜片。"},
+    {"start":10,"end":17,"zh":"群星标记。下一张答对的词卡，打出更高伤害。","en":"Star Mark. Your next correct card deals extra damage.","shot":"星图连线聚成标记，下一击带出残星。","fact":"群星标记：下一张答对词卡伤害 +4。"},
+    {"start":17,"end":23,"zh":"速记法师总说，哪怕只剩一秒，也来得及。","en":"The Chronomage always says, “One second is enough.”","shot":"翠色法杖抵住时间刻线，快速变焦到眼睛。"},
+    {"start":23,"end":30,"zh":"流时回拨。取回一点能量，把这一回合再延长一步。","en":"Rewind. Recover one energy for another play this turn.","shot":"轨迹倒流一格，留下一枚发光能量印记。","fact":"本回合回 1 点能量，上限封顶，不是回溯重做一整回合。"},
+    {"start":30,"end":36,"zh":"圣词誓者最后一个离开废墟。只留下两个字：别怕。","en":"The Wordwarden was the last to leave the ruins. Her parting words: “Fear not.”","shot":"深红披风遮屏，烟尘里金盾转向镜头，面部近景。"},
+    {"start":36,"end":43,"zh":"曙光壁垒。六点护盾，挡在遗忘与你之间。","en":"Dawn Bastion. Six shield points stand between you and oblivion.","shot":"金色屏障沿盾纹扩散；撞击以碎光散开。","fact":"本回合护盾 +6。三职业主动技均首答正确后可用，每战一次。"},
+    {"start":43,"end":50,"zh":"七种元素，人人皆可驾驭。你会选择哪条路？","en":"All three wield seven elements. Which path will you choose?","shot":"三人重合为一张群像，七色光穿过所有角色，片名收束。","fact":"角色短篇为世界观演绎，职业限定主动技不等于英语组句奥义。"}
+  ]
+}

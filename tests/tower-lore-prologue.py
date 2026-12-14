@@ -1,6 +1,7 @@
 """Isolate the optional prologue from title's first-run eligibility and persistence."""
 import os
 from pathlib import Path
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright
 
 def exercise(browser, url, w, h, reduce):
@@ -10,6 +11,7 @@ def exercise(browser, url, w, h, reduce):
     errors = []
     pg.on('pageerror',lambda e: errors.append(str(e)))
     pg.goto(url)
+    skip_prologue(pg)
     if not pg.evaluate("!!window.TowerLorePrologue"):
         pg.add_style_tag(url=url+'tower-lore-prologue.css')
         pg.add_script_tag(url=url+'tower-lore-prologue.js')

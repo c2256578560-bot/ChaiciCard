@@ -1,5 +1,8 @@
 def skip_prologue(page):
-    """Older gameplay tests intentionally skip the new optional opening."""
+    """Exercise either version's real skip controls, never synthetic save flags."""
+    pv=page.locator('#introPV [data-pv-skip]')
+    if pv.is_visible():
+        pv.click()
     skip=page.locator('#lorePrologue [data-lore-skip]')
     if skip.is_visible():
         skip.click()
@@ -7,6 +10,7 @@ def skip_prologue(page):
 
 def enter_game(page):
     """Reach the tower through the visible title controls in fixture-based tests."""
+    skip_prologue(page)
     if not page.locator('#loadGame').count():
         return
     page.click('#loadGame')

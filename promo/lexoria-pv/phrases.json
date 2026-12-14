@@ -1,0 +1,310 @@
+{
+  "intro": [
+    [
+      {
+        "zh": "文字赋予世界意义，",
+        "en": "Words gave the world meaning."
+      }
+    ],
+    [
+      {
+        "zh": "遗忘却让万物归于虚无。",
+        "en": "Oblivion took it all away."
+      }
+    ],
+    [
+      {
+        "zh": "当文明即将熄灭，",
+        "en": "As civilization flickered out,"
+      }
+    ],
+    [
+      {
+        "zh": "回响者应运而生。",
+        "en": "the Echo-bearers arose."
+      }
+    ],
+    [
+      {
+        "zh": "以词为刃，重写命运。",
+        "en": "Wield words as blades. Rewrite fate."
+      }
+    ]
+  ],
+  "world": [
+    [
+      {
+        "zh": "时间还没有名字的时候，",
+        "en": "Before time had a name,"
+      },
+      {
+        "zh": "虚空里，亮起了第一枚文字。",
+        "en": "the first letter shone in the void."
+      }
+    ],
+    [
+      {
+        "zh": "火焰有了温度，海洋有了边界，",
+        "en": "Fire took on warmth. The sea found its shores."
+      },
+      {
+        "zh": "星辰从此沿着自己的轨迹运行。",
+        "en": "The stars traced their paths."
+      }
+    ],
+    [
+      {
+        "zh": "文字汇成词源。",
+        "en": "Letters flowed into the Wordsource."
+      },
+      {
+        "zh": "人们借它架起桥梁，让一座座城，在词界拔地而起。",
+        "en": "With its power, people built bridges and cities across Lexoria."
+      }
+    ],
+    [
+      {
+        "zh": "七种元素在指尖流转。",
+        "en": "Seven elements danced at their fingertips."
+      },
+      {
+        "zh": "人们把一生最珍贵的记忆，封进小小的卡牌。",
+        "en": "They sealed their dearest memories in tiny cards."
+      }
+    ],
+    [
+      {
+        "zh": "直到那天，天空裂开了。一条街的名字从路牌上消失，",
+        "en": "Then the sky split. A name vanished from a street sign."
+      },
+      {
+        "zh": "接着，整条街也消失了。",
+        "en": "A moment later, the street was gone."
+      }
+    ],
+    [
+      {
+        "zh": "后来，人们称它为大遗忘。",
+        "en": "They called it the Great Forgetting."
+      },
+      {
+        "zh": "失去意义的文字扭曲成怪物，蚀词者。",
+        "en": "Stripped of meaning, words twisted into monsters: the Word-Eaters."
+      }
+    ],
+    [
+      {
+        "zh": "无尽之塔从废墟里升起。",
+        "en": "The Endless Tower rose from the ruins."
+      },
+      {
+        "zh": "那里藏着失落的文字，还是遗忘的源头？",
+        "en": "Did it hold the lost words, or the source of the Forgetting?"
+      }
+    ],
+    [
+      {
+        "zh": "有人仍能听见文字的声音。",
+        "en": "A few could still hear the words."
+      },
+      {
+        "zh": "他们唤醒卡牌，世人称他们为回响者。",
+        "en": "They awakened the cards and came to be called Echo-bearers."
+      }
+    ],
+    [
+      {
+        "zh": "塔内，森林的尽头传来潮声。",
+        "en": "Inside, waves broke at the forest’s edge."
+      },
+      {
+        "zh": "推开港口的门，却走进了余烬中的城。",
+        "en": "A door in the harbor opened onto a city of embers."
+      }
+    ],
+    [
+      {
+        "zh": "有个怪物，在倒下前做了一个敬礼的动作。",
+        "en": "One monster saluted before it fell."
+      },
+      {
+        "zh": "它曾经，守护过谁？",
+        "en": "Who had it once sworn to protect?"
+      }
+    ],
+    [
+      {
+        "zh": "你在废墟中醒来，记不起自己的名字。",
+        "en": "You wake among the ruins with no memory of your name."
+      },
+      {
+        "zh": "怀里，只有一本空白的词典。",
+        "en": "In your arms, a blank dictionary."
+      }
+    ],
+    [
+      {
+        "zh": "如果世界终将遗忘一切，",
+        "en": "If the world is destined to forget everything,"
+      },
+      {
+        "zh": "你还愿意记住什么？",
+        "en": "what will you choose to remember?"
+      }
+    ],
+    [
+      {
+        "zh": "扉页上，为什么会有你熟悉的笔迹？",
+        "en": "Why does the handwriting on the first page look so familiar?"
+      }
+    ]
+  ],
+  "gameplay": [
+    [
+      {
+        "zh": "如果下一张牌，是你昨天背错的词呢？",
+        "en": "What if the next card is the word you missed yesterday?"
+      }
+    ],
+    [
+      {
+        "zh": "先选一位回响者。",
+        "en": "Choose your Echo-bearer."
+      },
+      {
+        "zh": "无论选谁，七种元素都能用。",
+        "en": "All three can wield all seven elements."
+      }
+    ],
+    [
+      {
+        "zh": "沿着封条撕开卡包。",
+        "en": "Tear along the seal."
+      },
+      {
+        "zh": "五张词卡，加入你的收藏。",
+        "en": "Five word cards join your collection."
+      }
+    ],
+    [
+      {
+        "zh": "每场战斗从收藏里抽牌。",
+        "en": "Each battle draws from your collection."
+      },
+      {
+        "zh": "选对词义，技能才会生效。",
+        "en": "Pick the right meaning to activate a card."
+      }
+    ],
+    [
+      {
+        "zh": "同一回合，连续答对火与岩。",
+        "en": "Get Fire and Rock right in succession in one turn."
+      },
+      {
+        "zh": "熔铸，既能进攻，又能加盾。",
+        "en": "Forge deals damage and grants a shield."
+      }
+    ],
+    [
+      {
+        "zh": "答对两张牌，",
+        "en": "Get two cards right,"
+      },
+      {
+        "zh": "再用英文组出完整的句子，释放奥义。",
+        "en": "then build a valid English sentence to unleash your Ultimate."
+      }
+    ],
+    [
+      {
+        "zh": "两个道具栏位。带上药水，还是给自己多备一层盾？",
+        "en": "Two item slots. Pack a potion, or bring an extra shield?"
+      }
+    ],
+    [
+      {
+        "zh": "前面是精英战，岔路上有营地和行商。",
+        "en": "An elite lies ahead. Other paths offer camps and merchants."
+      },
+      {
+        "zh": "下一步，你怎么选？",
+        "en": "Which way will you go?"
+      }
+    ],
+    [
+      {
+        "zh": "五片区域，四十层塔。",
+        "en": "Five regions. Forty floors."
+      },
+      {
+        "zh": "看清首领的下一招，再决定出哪张牌。",
+        "en": "Read the boss’s next move before playing your card."
+      }
+    ],
+    [
+      {
+        "zh": "回到错词本，看看那个词。",
+        "en": "Find that word in your review list."
+      },
+      {
+        "zh": "这一次，你记住了吗？",
+        "en": "Do you remember it now?"
+      }
+    ]
+  ],
+  "cast": [
+    [
+      {
+        "zh": "三个人，三种记住世界的方式。",
+        "en": "Three people. Three ways to remember the world."
+      }
+    ],
+    [
+      {
+        "zh": "博识者在残缺的星图里，寻找失落的名字。",
+        "en": "The Scholar searches a torn star chart for lost names."
+      }
+    ],
+    [
+      {
+        "zh": "群星标记。下一张答对的词卡，打出更高伤害。",
+        "en": "Star Mark. Your next correct card deals extra damage."
+      }
+    ],
+    [
+      {
+        "zh": "速记法师总说，哪怕只剩一秒，也来得及。",
+        "en": "The Chronomage always says, “One second is enough.”"
+      }
+    ],
+    [
+      {
+        "zh": "流时回拨。取回一点能量，把这一回合再延长一步。",
+        "en": "Rewind. Recover one energy for another play this turn."
+      }
+    ],
+    [
+      {
+        "zh": "圣词誓者最后一个离开废墟。",
+        "en": "The Wordwarden was the last to leave the ruins."
+      },
+      {
+        "zh": "只留下两个字：别怕。",
+        "en": "Her parting words: “Fear not.”"
+      }
+    ],
+    [
+      {
+        "zh": "曙光壁垒。六点护盾，挡在遗忘与你之间。",
+        "en": "Dawn Bastion. Six shield points stand between you and oblivion."
+      }
+    ],
+    [
+      {
+        "zh": "七种元素，人人皆可驾驭。你会选择哪条路？",
+        "en": "All three wield seven elements. Which path will you choose?"
+      }
+    ]
+  ]
+}

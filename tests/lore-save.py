@@ -11,6 +11,7 @@ import runpy
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from entry import skip_prologue
 from smoke import launch, local_page, sync_playwright, tear
 
 ROOT = Path(os.getenv('LORE_ROOT', Path(__file__).resolve().parents[1])).resolve()
@@ -33,6 +34,7 @@ def page_for(browser, url, width, storage=None):
     p.on('response', lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
     p.route('**/*', lambda r: r.continue_() if urlsplit(r.request.url).netloc == urlsplit(url).netloc else r.abort())
     p.goto(url)
+    skip_prologue(p)
     assert p.locator('#newGame').is_visible(), errors
     assert not p.locator(PRO).is_visible()
     return p, errors
@@ -150,16 +152,16 @@ def career(p):
     assert not p.locator(PRO).is_visible()
     assert p.evaluate('!readProfile().towerLorePrologue && !Number.isInteger(readProfile().towerHeroId)')
     p.tap('#deploy')
-    scene(p, 1)
-    assert p.evaluate('readProfile().towerLorePrologue===1 && readProfile().towerHeroId===0')
+    assert not p.locator(PRO).count() and p.locator('#pack').is_visible()
+    assert p.evaluate('!readProfile().towerLorePrologue && readProfile().towerHeroId===0')
 
 
 def first_fight(p, mode):
     p.tap('#prefs')
-    replay(p, 'escape')  # does not pre-consume the one automatic showing
+    replay(p, 'escape')
+    replay(p, mode)  # graphic story is now opt-in; no second opening at deployment
     p.tap('[data-back]')
     career(p)
-    watch(p, mode)
     assert p.evaluate('remaining()===5 && !collection.size && !readProfile().towerRun')
     tear(p, .82)
     p.wait_for_function("!opening && draw.length===5 && !$('reader').hidden")
@@ -236,12 +238,15 @@ def old_no_expedition(browser, url):
 def interrupted(browser, url):
     p, errors = page_for(browser, url, 320)
     career(p)
+    p.tap('.brand')
+    p.tap('#prefs')
+    p.tap('#replayPrologue')
     p.tap(PRO + ' [data-lore-next]')
     scene(p, 2)
     p.reload()
     resume(p)
     assert p.locator('#pack').is_visible()
-    assert p.evaluate('readProfile().towerLorePrologue===1 && remaining()===5 && !collection.size')
+    assert p.evaluate('!readProfile().towerLorePrologue && remaining()===5 && !collection.size')
     assert not errors, errors
     p.close()
     print('PASS reload during second scene, no interruption or pack debit')

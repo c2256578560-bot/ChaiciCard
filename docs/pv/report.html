@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影像中心 · 发行测试 | 词界回响</title><meta name="color-scheme" content="dark"><style>
+*{box-sizing:border-box}body{margin:0;background:#120e1d;color:#f8efff;font:16px/1.7 system-ui,sans-serif}main{max-width:54rem;margin:auto;padding:2.25rem 1.25rem 4rem}a{color:#f5d58e}header,section{background:#20172f;border:1px solid #644d7477;border-radius:16px;padding:1.25rem 1.5rem;margin:1rem 0}h1,h2{line-height:1.2}h2{color:#f8dfae;font-size:1.25rem}small{color:#d4c3e5}li+li{margin-top:.4rem}
+</style></head><body><main><nav><a href="./">返回影像中心</a> · <a href="../guide/">官网</a> · <a href="../">进入游戏</a></nav>
+<header><small>词界回响 · 2026-12-14</small><h1>影像发行测试</h1><p>四支正式影片，不含用来验证错误处理的测试素材。</p></header>
+<section><h2>成片规格</h2><ul><li>《序章：第一枚文字》15 秒 · 《万言之初》100 秒 · 《以词为刃》70 秒 · 《命运的回响》50 秒。</li><li>统一输出 1920×1080、60 帧/秒、H.264 MP4 + AAC 音轨，附独立中、英文 WebVTT 字幕；检验首、中、尾帧解码与影片随点随播的文件布局。</li><li>世界观与序章采用多层插画和程序化动作；群像为动态立绘与角色技能构图；玩法片主体录制自正式游戏，开头使用了一小段旧版开包影像作品牌回顾。</li><li>发行版保留原创配乐与音效，移除口播；原旁白改用中文字幕呈现。官网可切英文或关闭。视频画面不因换音轨而重新压缩。</li></ul></section>
+<section><h2>游戏首次播放</h2><ul><li>检查首次播放、跳过、点按开启声音、重复访问直达主菜单，以及加载慢、资源出错和自动播放受阻后的主菜单回退。</li><li>使用独立的观看标记，不迁移或清空存档；用已有存档测试启动前后存档内容保持不变。保留手动重看入口。</li><li>战斗规则与存档相关的 24 个 Node 测试脚本全部通过。移动布局覆盖窄屏与横屏；减少动态效果的系统偏好不会让播放界面阻断启动。</li></ul></section>
+<section><h2>官网与移动端</h2><ul><li>测试分类、播放、字幕切换、全屏、从链接打开特定影片、播放报错后重试、返回官网及立即游玩；未发布项目没有播放入口。</li><li>手机测试使用 Chromium / WebKit 的移动视口和触控模拟，不等同于真实 iPhone 微信内置浏览器或不同运营商的实机测试。</li></ul></section>
+</main></body></html>
