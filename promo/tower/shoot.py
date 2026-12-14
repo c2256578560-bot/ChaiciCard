@@ -28,6 +28,7 @@ def main(p):
         page.screenshot(path=OUT/(name+'.jpg'),quality=91)
     def play(word):
         action('play',word).click()
+        if word=='read' and not (OUT/'quiz.jpg').exists():take('quiz')
         s=state();q=s['question'];meaning=s['_cards'][word]['meaning']
         action('answer',q['options'].index(meaning)).click()
         return state()
