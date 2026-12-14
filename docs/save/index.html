@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>迁移存档 · 词界回响</title><meta name="color-scheme" content="dark"><script defer src="transfer.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#130f20;color:#f5eaff;font:16px/1.6 system-ui,sans-serif}main{padding:1.5rem 1rem 4rem;max-width:44rem;margin:auto}section{padding:1rem 1.25rem;background:#221a33;border:1px solid #64527e;border-radius:.9rem;margin:1rem 0}h1,h2{line-height:1.2}a{color:#f6d686}button,input{font:inherit}button{padding:.7rem .95rem;min-height:44px;border:0;border-radius:.5rem;background:#f6d686;color:#1a1126;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}input[type=file]{display:block;max-width:100%;margin:1rem 0}.notice{min-height:1.6em;color:#f6d686}
+</style></head><body><main>
+<nav><a href="../">游戏首页</a> · <a href="../">进入游戏</a></nav>
+<h1>迁移本机存档</h1><p>换网址后，浏览器不会自动带上旧存档。在旧地址使用原来游玩的浏览器导出，再到新网址的这个页面导入。浏览器不向服务器上传存档。</p>
+<section><h2>1. 导出当前网址的存档</h2><button id="export" type="button">下载存档 JSON</button><p id="current"></p></section>
+<section><h2>2. 导入旧存档</h2><p>只选择你自己导出的文件。若新网址已有进度，先导出一份备份。导入会覆盖当前进度，不会合并两份存档。</p><input type="file" id="file" aria-label="选择存档 JSON" accept=".json,application/json"><button type="button" id="restore" disabled>导入并覆盖当前进度</button></section>
+<p id="status" class="notice" aria-live="polite"></p></main></body></html>
