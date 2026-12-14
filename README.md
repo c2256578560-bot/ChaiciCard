@@ -2,7 +2,7 @@
 
 拆包扩充词库，带道具出战，答词打怪。闯过五大区域和 40 层分支，或随时读档接着走。保留原有图鉴、卡包和学习中心。
 
-[分享官网 · 玩法与攻略](https://c2256578560-bot.github.io/ChaiciCard/guide/) · [开始玩](https://c2256578560-bot.github.io/ChaiciCard/) · [观看前一版 30 秒竖屏实机短片](https://c2256578560-bot.github.io/ChaiciCard/watch/)
+[分享官网 · 玩法与攻略](https://c2256578560-bot.github.io/ChaiciCard/guide/) · [开始玩](https://c2256578560-bot.github.io/ChaiciCard/)
 
 [<img src="docs/watch/cover.jpg" width="240" alt="单词塔宣传片封面">](https://c2256578560-bot.github.io/ChaiciCard/watch/)
 
